@@ -124,14 +124,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <span className="text-xs uppercase tracking-wider text-brand-300 font-semibold">
               Total Amount Payable
             </span>
-            <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white mt-0.5">
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
               {formatCurrency(grandTotalPaise)}
             </div>
           </div>
           <div className="text-right">
             <span className="text-xs text-brand-200">Balance Due</span>
             <div
-              className={`text-base font-bold font-mono ${
+              className={`text-base font-bold ${
                 paymentStats.balanceDuePaise > 0 ? 'text-amber-300' : 'text-emerald-400'
               }`}
             >
@@ -255,7 +255,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   key={note}
                   type="button"
                   onClick={() => handleQuickCash(note)}
-                  className="px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-800 text-xs font-mono font-medium hover:bg-amber-100"
+                  className="px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-800 text-xs font-semibold hover:bg-amber-100"
                 >
                   ₹{note}
                 </button>

@@ -575,7 +575,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
           {/* Invoice ID, Date & Interstate Indicator */}
           <div className="flex items-center gap-2 text-xs">
-            <span className="font-mono font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded">
+            <span className="font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded">
               #{settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
             </span>
 
@@ -662,7 +662,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     className="px-2 py-1 rounded-md bg-gold-50 dark:bg-neutral-800 border border-gold-300/60 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-gold-100 text-xs shrink-0 flex items-center gap-1 font-medium transition-colors"
                   >
                     <span>{fav.name.split(' ')[0]}</span>
-                    <span className="font-mono text-neutral-500">{formatCurrency(fav.sellingPrice, { isPaise: false })}</span>
+                    <span className="font-semibold text-neutral-500">{formatCurrency(fav.sellingPrice, { isPaise: false })}</span>
                   </button>
                 ))}
               </div>
@@ -692,7 +692,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-xs font-bold font-mono text-[#162d24] dark:text-emerald-400">
+                        <span className="text-xs font-bold text-[#162d24] dark:text-emerald-400">
                           {formatCurrency(p.sellingPrice, { isPaise: false })}
                         </span>
                         <span className="text-[10px] text-neutral-400 block">
@@ -821,7 +821,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                         {/* Line Total */}
                         <div className="text-right min-w-[70px]">
-                          <span className="font-bold text-xs sm:text-sm font-mono text-neutral-900 dark:text-neutral-100">
+                          <span className="font-bold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
                             {formatCurrency(item.lineTotalPaise)}
                           </span>
                         </div>

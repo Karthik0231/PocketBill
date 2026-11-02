@@ -66,10 +66,10 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
           <span className="text-xs uppercase tracking-wider text-neutral-500 font-semibold block">
             Invoice Number
           </span>
-          <h3 className="text-xl font-bold font-mono text-[#162d24] dark:text-emerald-400">
+          <h3 className="text-xl font-bold tracking-tight text-[#162d24] dark:text-emerald-400">
             {invoice.invoiceNumber}
           </h3>
-          <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
+          <div className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-1">
             {formatCurrency(invoice.grandTotalPaise)}
           </div>
           <p className="text-xs text-neutral-500 mt-1">

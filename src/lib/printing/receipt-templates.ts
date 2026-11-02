@@ -21,7 +21,7 @@ export function generateReceiptHtml(
           size: ${isA4 ? 'A4 portrait' : is58mm ? '58mm auto' : '80mm auto'};
         }
         body {
-          font-family: ${isA4 ? 'Inter, sans-serif' : 'monospace, monospace'};
+          font-family: 'Inter', system-ui, -apple-system, sans-serif;
           color: #111;
           margin: 0;
           padding: ${isA4 ? '16px' : '4px'};
