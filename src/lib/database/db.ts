@@ -1,0 +1,94 @@
+import Dexie, { Table } from 'dexie';
+import { AppSettings, Customer, Invoice, Product, StockMovement } from '@/types/models';
+
+export interface BillDraft {
+  id: string; // 'current_draft'
+  savedAt: string;
+  data: any;
+}
+
+export class PocketBillDatabase extends Dexie {
+  products!: Table<Product, number>;
+  customers!: Table<Customer, number>;
+  invoices!: Table<Invoice, number>;
+  stockMovements!: Table<StockMovement, number>;
+  settings!: Table<AppSettings, string>;
+  drafts!: Table<BillDraft, string>;
+
+  constructor() {
+    super('PocketBillDB');
+
+    this.version(1).stores({
+      products: '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt',
+      customers: '++id, name, phone, gstin, updatedAt',
+      invoices: '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise',
+      stockMovements: '++id, productId, type, date',
+      settings: '&id',
+      drafts: '&id',
+    });
+  }
+}
+
+export const db = new PocketBillDatabase();
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  id: 'current',
+  business: {
+    name: 'Apollo Retail & Traders',
+    tagline: 'Premium Goods & Daily Essentials',
+    address: 'Shop No. 12, Commercial Plaza, M.G. Road',
+    phone: '+91 98765 43210',
+    email: 'contact@apolloretail.in',
+    gstin: '27AABCU9603R1ZM',
+    state: 'Maharashtra',
+    stateCode: '27',
+    bankDetails: {
+      bankName: 'HDFC Bank',
+      accountNumber: '50200012345678',
+      ifsc: 'HDFC0001234',
+      branch: 'M.G. Road Branch',
+      upiId: 'apolloretail@hdfcbank',
+    },
+    currencySymbol: '₹',
+    financialYearStartMonth: 4,
+  },
+  invoice: {
+    prefix: 'PB-',
+    nextNumber: 101,
+    padLength: 4,
+    invoiceFooterText: 'Thank you for your business! Please visit us again.',
+    termsAndConditions: '1. Goods once sold will not be taken back without original bill.\n2. Warranty claims as per manufacturer policy.',
+    defaultNotes: 'Authorized Signatory',
+    receiptSize: '80mm',
+    showHsn: true,
+    showGstin: true,
+    showBankDetails: true,
+    showUpiQr: true,
+  },
+  tax: {
+    gstEnabled: true,
+    defaultPricingType: 'exclusive',
+    sellerState: 'Maharashtra',
+    defaultGstRate: 18,
+    enableCompositionScheme: false,
+  },
+  billing: {
+    defaultPaymentMethod: 'cash',
+    defaultUnit: 'pcs',
+    trackInventory: true,
+    allowNegativeStock: false,
+    allowPriceEditing: true,
+    quantityDecimals: 2,
+    requireCustomer: false,
+    autoPrintAfterFinalize: false,
+    quickBillDefault: false,
+  },
+  ui: {
+    theme: 'light',
+    compactMode: false,
+    soundEffects: true,
+    confirmDelete: true,
+    confirmFinalize: true,
+  },
+};
+

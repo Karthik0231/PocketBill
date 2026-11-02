@@ -1,0 +1,321 @@
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
+import { formatCurrency, toRupees } from '@/lib/calculations/money';
+import { downloadFile } from '@/lib/export/json-backup';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Download, Calendar, Layers } from 'lucide-react';
+
+export const ReportsView: React.FC = () => {
+  const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1); // 1st of current month
+    return d.toISOString().split('T')[0];
+  });
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+  const invoices = useLiveQuery(() => db.invoices.toArray(), []) || [];
+
+  // Filter invoices for report period
+  const reportInvoices = invoices.filter((inv) => {
+    if (period === 'today') {
+      const today = new Date().toISOString().split('T')[0];
+      return inv.date === today;
+    } else if (period === '7days') {
+      const d = new Date();
+      d.setDate(d.getDate() - 7);
+      return inv.date >= d.toISOString().split('T')[0];
+    } else if (period === 'this_month') {
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      return inv.date >= startOfMonth.toISOString().split('T')[0];
+    } else {
+      return inv.date >= startDate && inv.date <= endDate;
+    }
+  });
+
+  const activeInvoices = reportInvoices.filter((inv) => inv.status !== 'cancelled');
+  const cancelledInvoices = reportInvoices.filter((inv) => inv.status === 'cancelled');
+
+  // Aggregated totals
+  let grossSalesPaise = 0;
+  let totalDiscountsPaise = 0;
+  let taxableSalesPaise = 0;
+  let cgstPaise = 0;
+  let sgstPaise = 0;
+  let igstPaise = 0;
+  let totalTaxPaise = 0;
+  let grandTotalPaise = 0;
+  let totalCollectedPaise = 0;
+  let outstandingPaise = 0;
+
+  // Rate-wise GST aggregation map
+  const rateWiseMap = new Map<number, { taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number; totalTaxPaise: number }>();
+
+  // Payment method breakdown
+  const paymentMethodMap = { cash: 0, upi: 0, card: 0, bank_transfer: 0, credit: 0, other: 0 };
+
+  activeInvoices.forEach((inv) => {
+    grossSalesPaise += inv.subtotalGrossPaise;
+    totalDiscountsPaise += inv.totalDiscountPaise;
+    taxableSalesPaise += inv.taxableTotalPaise;
+    cgstPaise += inv.cgstTotalPaise;
+    sgstPaise += inv.sgstTotalPaise;
+    igstPaise += inv.igstTotalPaise;
+    totalTaxPaise += inv.taxTotalPaise;
+    grandTotalPaise += inv.grandTotalPaise;
+    totalCollectedPaise += inv.totalPaidPaise;
+    outstandingPaise += inv.balanceDuePaise;
+
+    // Rate breakdown
+    inv.taxSummary.forEach((ts) => {
+      const cur = rateWiseMap.get(ts.gstRate) || {
+        taxablePaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 0,
+        totalTaxPaise: 0,
+      };
+      cur.taxablePaise += ts.taxablePaise;
+      cur.cgstPaise += ts.cgstPaise;
+      cur.sgstPaise += ts.sgstPaise;
+      cur.igstPaise += ts.igstPaise;
+      cur.totalTaxPaise += ts.totalTaxPaise;
+      rateWiseMap.set(ts.gstRate, cur);
+    });
+
+    inv.payments.forEach((p) => {
+      const m = p.method as keyof typeof paymentMethodMap;
+      if (paymentMethodMap[m] !== undefined) {
+        paymentMethodMap[m] += p.amountPaise;
+      } else {
+        paymentMethodMap.other += p.amountPaise;
+      }
+    });
+  });
+
+  const rateWiseList = Array.from(rateWiseMap.entries())
+    .map(([rate, vals]) => ({ rate, ...vals }))
+    .sort((a, b) => a.rate - b.rate);
+
+  // Export report to CSV
+  const handleExportGstCsv = () => {
+    const headers = ['GST Rate (%)', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Total Tax (₹)'];
+    const rows = rateWiseList.map((r) => [
+      `${r.rate}%`,
+      toRupees(r.taxablePaise).toFixed(2),
+      toRupees(r.cgstPaise).toFixed(2),
+      toRupees(r.sgstPaise).toFixed(2),
+      toRupees(r.igstPaise).toFixed(2),
+      toRupees(r.totalTaxPaise).toFixed(2),
+    ]);
+
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadFile(csv, `GST_Summary_Report_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+  };
+
+  return (
+    <div className="space-y-4 max-w-7xl mx-auto pb-8">
+      {/* Date Filter Bar */}
+      <div className="bg-white dark:bg-neutral-900 p-3.5 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
+          <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
+          {[
+            { id: 'today', label: 'Today' },
+            { id: '7days', label: 'Last 7 Days' },
+            { id: 'this_month', label: 'This Month' },
+            { id: 'custom', label: 'Custom Range' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setPeriod(tab.id as any)}
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${period === tab.id
+                  ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {period === 'custom' && (
+          <div className="flex items-center gap-2 text-xs">
+            <Input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-8 text-xs"
+            />
+            <span className="text-neutral-400">to</span>
+            <Input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-8 text-xs"
+            />
+          </div>
+        )}
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleExportGstCsv}
+          className="flex items-center gap-1.5"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>Export GST CSV</span>
+        </Button>
+      </div>
+
+      {/* Revenue & Tax Summary Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <span className="text-xs text-neutral-500 font-medium">Net Invoiced Revenue</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-[#162d24] dark:text-emerald-400 mt-1">
+            {formatCurrency(grandTotalPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 block mt-0.5">
+            {activeInvoices.length} finalized {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} cancelled)` : ''}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <span className="text-xs text-neutral-500 font-medium">Taxable Sales</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
+            {formatCurrency(taxableSalesPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 block mt-0.5">
+            Base value before GST
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <span className="text-xs text-neutral-500 font-medium">Total GST Collected</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">
+            {formatCurrency(totalTaxPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 block mt-0.5">
+            CGST+SGST: {formatCurrency(cgstPaise + sgstPaise)} • IGST: {formatCurrency(igstPaise)}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <span className="text-xs text-neutral-500 font-medium">Actual Payments Collected</span>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+            {formatCurrency(totalCollectedPaise)}
+          </div>
+          <span className="text-[11px] text-rose-500 block mt-0.5">
+            Pending Credit: {formatCurrency(outstandingPaise)}
+          </span>
+        </div>
+      </div>
+
+      {/* GST Collection Breakdown by Rate (Crucial for Indian GST Compliance) */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+              GST Collection by Tax Rate
+            </h3>
+          </div>
+          <span className="text-xs text-neutral-400">GSTR Summary</span>
+        </div>
+
+        {rateWiseList.length === 0 ? (
+          <div className="p-8 text-center text-xs text-neutral-400">
+            No GST transactions in this period
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[#FAF8F5] dark:bg-neutral-850 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold">
+                  <th className="p-2.5">GST Rate</th>
+                  <th className="p-2.5 text-right">Taxable Value</th>
+                  <th className="p-2.5 text-right">CGST</th>
+                  <th className="p-2.5 text-right">SGST</th>
+                  <th className="p-2.5 text-right">IGST</th>
+                  <th className="p-2.5 text-right">Total GST</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                {rateWiseList.map((r) => (
+                  <tr key={r.rate}>
+                    <td className="p-2.5 font-bold font-mono">{r.rate}%</td>
+                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.taxablePaise)}</td>
+                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.cgstPaise)}</td>
+                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.sgstPaise)}</td>
+                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.igstPaise)}</td>
+                    <td className="p-2.5 text-right font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                      {formatCurrency(r.totalTaxPaise)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="bg-neutral-50 dark:bg-neutral-850 font-bold border-t border-neutral-300 dark:border-neutral-700">
+                  <td className="p-2.5">Total</td>
+                  <td className="p-2.5 text-right font-mono">{formatCurrency(taxableSalesPaise)}</td>
+                  <td className="p-2.5 text-right font-mono">{formatCurrency(cgstPaise)}</td>
+                  <td className="p-2.5 text-right font-mono">{formatCurrency(sgstPaise)}</td>
+                  <td className="p-2.5 text-right font-mono">{formatCurrency(igstPaise)}</td>
+                  <td className="p-2.5 text-right font-mono text-[#162d24] dark:text-emerald-400">
+                    {formatCurrency(totalTaxPaise)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Payment Modes Collected */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3">
+        <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+          Collections by Payment Channel
+        </h3>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
+            <span className="text-[11px] text-neutral-500 block">Cash</span>
+            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+              {formatCurrency(paymentMethodMap.cash)}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
+            <span className="text-[11px] text-neutral-500 block">UPI / QR</span>
+            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+              {formatCurrency(paymentMethodMap.upi)}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
+            <span className="text-[11px] text-neutral-500 block">Card</span>
+            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+              {formatCurrency(paymentMethodMap.card)}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
+            <span className="text-[11px] text-neutral-500 block">NetBanking</span>
+            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+              {formatCurrency(paymentMethodMap.bank_transfer)}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
+            <span className="text-[11px] text-neutral-500 block">Credit / Pay Later</span>
+            <div className="font-mono font-bold text-sm text-rose-600 dark:text-rose-400 mt-0.5">
+              {formatCurrency(paymentMethodMap.credit)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

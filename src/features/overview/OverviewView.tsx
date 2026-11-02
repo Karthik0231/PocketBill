@@ -1,0 +1,306 @@
+import React, { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
+import { formatCurrency } from '@/lib/calculations/money';
+import { Invoice } from '@/types/models';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import {
+  TrendingUp,
+  Receipt,
+  Banknote,
+  QrCode,
+  Clock,
+  ArrowRight,
+  Calendar,
+  Sparkles,
+} from 'lucide-react';
+
+interface OverviewViewProps {
+  onGoToBilling: () => void;
+  onViewInvoice: (invoice: Invoice) => void;
+}
+
+export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onViewInvoice }) => {
+  const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
+
+  const invoices = useLiveQuery(() => db.invoices.toArray(), []) || [];
+
+  // Date filtering logic
+  const now = new Date();
+  const todayStr = now.toISOString().split('T')[0];
+
+  const yest = new Date();
+  yest.setDate(yest.getDate() - 1);
+  const yestStr = yest.toISOString().split('T')[0];
+
+  const d7 = new Date();
+  d7.setDate(d7.getDate() - 7);
+  const d7Str = d7.toISOString().split('T')[0];
+
+  const d30 = new Date();
+  d30.setDate(d30.getDate() - 30);
+  const d30Str = d30.toISOString().split('T')[0];
+
+  const targetDateStr =
+    filter === 'today'
+      ? todayStr
+      : filter === 'yesterday'
+      ? yestStr
+      : filter === '7days'
+      ? d7Str
+      : d30Str;
+
+  const validInvoices = invoices.filter((inv) => {
+    if (inv.status === 'cancelled') return false;
+    if (filter === 'today') return inv.date === todayStr;
+    if (filter === 'yesterday') return inv.date === yestStr;
+    return inv.date >= targetDateStr;
+  });
+
+  // Calculate actual statistics from stored records
+  const totalSalesPaise = validInvoices.reduce((acc, inv) => acc + inv.grandTotalPaise, 0);
+  const totalBillsCount = validInvoices.length;
+  const avgBillValuePaise = totalBillsCount > 0 ? Math.round(totalSalesPaise / totalBillsCount) : 0;
+
+  let cashCollectedPaise = 0;
+  let upiCollectedPaise = 0;
+  let cardCollectedPaise = 0;
+  let otherCollectedPaise = 0;
+  let pendingPaymentsPaise = 0;
+  let totalItemsCount = 0;
+
+  const productSalesMap = new Map<string, { name: string; quantity: number; revenuePaise: number }>();
+
+  validInvoices.forEach((inv) => {
+    pendingPaymentsPaise += inv.balanceDuePaise;
+
+    inv.payments.forEach((p) => {
+      if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
+      else if (p.method === 'upi') upiCollectedPaise += p.amountPaise;
+      else if (p.method === 'card') cardCollectedPaise += p.amountPaise;
+      else otherCollectedPaise += p.amountPaise;
+    });
+
+    inv.items.forEach((it) => {
+      totalItemsCount += it.quantity;
+      const key = it.productId ? String(it.productId) : it.name;
+      const exist = productSalesMap.get(key) || { name: it.name, quantity: 0, revenuePaise: 0 };
+      exist.quantity += it.quantity;
+      exist.revenuePaise += it.lineTotalPaise;
+      productSalesMap.set(key, exist);
+    });
+  });
+
+  const topProducts = Array.from(productSalesMap.values())
+    .sort((a, b) => b.revenuePaise - a.revenuePaise)
+    .slice(0, 5);
+
+  const recentInvoices = [...invoices].reverse().slice(0, 5);
+
+  return (
+    <div className="space-y-5 max-w-7xl mx-auto pb-8">
+      {/* Date Filter & CTA Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
+          <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
+          {[
+            { id: 'today', label: 'Today' },
+            { id: 'yesterday', label: 'Yesterday' },
+            { id: '7days', label: 'Last 7 Days' },
+            { id: '30days', label: 'Last 30 Days' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setFilter(tab.id as any)}
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
+                filter === tab.id
+                  ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={onGoToBilling}
+          className="flex items-center gap-1.5 shadow-sm"
+        >
+          <span>Start New Bill</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+
+      {/* Primary KPI Metrics Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Total Sales */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-neutral-500 mb-1">
+            <span className="text-xs font-medium">Total Sales</span>
+            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-[#162d24] dark:text-emerald-400">
+            {formatCurrency(totalSalesPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 mt-0.5 block">
+            {totalBillsCount} invoices generated
+          </span>
+        </div>
+
+        {/* Avg Bill Value */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-neutral-500 mb-1">
+            <span className="text-xs font-medium">Avg Bill Value</span>
+            <Receipt className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+          </div>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+            {formatCurrency(avgBillValuePaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 mt-0.5 block">
+            {totalItemsCount} items billed
+          </span>
+        </div>
+
+        {/* Cash Collected */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-neutral-500 mb-1">
+            <span className="text-xs font-medium">Cash Collected</span>
+            <Banknote className="w-4 h-4 text-emerald-500" />
+          </div>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+            {formatCurrency(cashCollectedPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 mt-0.5 block">Physical cash in drawer</span>
+        </div>
+
+        {/* Digital Collected (UPI + Card) */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between text-neutral-500 mb-1">
+            <span className="text-xs font-medium">UPI & Card</span>
+            <QrCode className="w-4 h-4 text-sky-500" />
+          </div>
+          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+            {formatCurrency(upiCollectedPaise + cardCollectedPaise)}
+          </div>
+          <span className="text-[11px] text-neutral-400 mt-0.5 block">
+            UPI: {formatCurrency(upiCollectedPaise)} • Card: {formatCurrency(cardCollectedPaise)}
+          </span>
+        </div>
+      </div>
+
+      {/* Secondary Metrics / Pending Balance Alert */}
+      {pendingPaymentsPaise > 0 && (
+        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+              Outstanding Credit Balance in selected period:
+            </span>
+          </div>
+          <span className="text-sm font-bold font-mono text-rose-600 dark:text-rose-400">
+            {formatCurrency(pendingPaymentsPaise)}
+          </span>
+        </div>
+      )}
+
+      {/* Split Grids: Top Products & Recent Invoices */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Top Selling Products (5 cols) */}
+        <div className="lg:col-span-5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-3">
+            <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-gold-400" />
+              Top Selling Items
+            </span>
+            <span className="text-[11px] text-neutral-400">By Revenue</span>
+          </div>
+
+          {topProducts.length === 0 ? (
+            <div className="p-8 text-center text-xs text-neutral-400">
+              No product sales in this period
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {topProducts.map((p, idx) => (
+                <div key={idx} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2 max-w-[200px]">
+                    <span className="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-[10px] font-bold flex items-center justify-center text-neutral-500">
+                      {idx + 1}
+                    </span>
+                    <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
+                      {p.name}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                      {formatCurrency(p.revenuePaise)}
+                    </span>
+                    <span className="text-[10px] text-neutral-400 block">{p.quantity} units</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Recent Invoices (7 cols) */}
+        <div className="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-3">
+            <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
+              Recent Transactions
+            </span>
+            <span className="text-[11px] text-neutral-400">Last 5 Invoices</span>
+          </div>
+
+          {recentInvoices.length === 0 ? (
+            <div className="p-8 text-center text-xs text-neutral-400">
+              No bills recorded yet
+            </div>
+          ) : (
+            <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              {recentInvoices.map((inv) => (
+                <div
+                  key={inv.id}
+                  onClick={() => onViewInvoice(inv)}
+                  className="py-2.5 flex items-center justify-between text-xs hover:bg-neutral-50/60 dark:hover:bg-neutral-850 cursor-pointer rounded px-1 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                        {inv.invoiceNumber}
+                      </span>
+                      {inv.paymentStatus === 'paid' ? (
+                        <Badge variant="success" size="xs">Paid</Badge>
+                      ) : inv.paymentStatus === 'partially_paid' ? (
+                        <Badge variant="warning" size="xs">Partial</Badge>
+                      ) : (
+                        <Badge variant="danger" size="xs">Unpaid</Badge>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-neutral-500">
+                      {inv.customerName || 'Walk-in'} • {inv.time}
+                    </span>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                      {formatCurrency(inv.grandTotalPaise)}
+                    </span>
+                    <span className="text-[10px] text-neutral-400 block">
+                      {inv.payments.map((p) => p.method).join(', ')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+

@@ -1,0 +1,139 @@
+import React, { useState } from 'react';
+import { Customer } from '@/types/models';
+import { Modal } from '@/components/ui/Modal';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Search, UserPlus, UserCheck } from 'lucide-react';
+import { CustomerModal } from '../customers/CustomerModal';
+
+interface CustomerSelectModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  customers: Customer[];
+  selectedCustomer: Customer | null;
+  onSelectCustomer: (customer: Customer | null) => void;
+  onSaveNewCustomer: (customer: Partial<Customer>) => Promise<Customer>;
+}
+
+export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
+  isOpen,
+  onClose,
+  customers,
+  selectedCustomer,
+  onSelectCustomer,
+  onSaveNewCustomer,
+}) => {
+  const [search, setSearch] = useState('');
+  const [isAddOpen, setIsAddOpen] = useState(false);
+
+  const filtered = customers.filter((c) => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)) || (c.gstin && c.gstin.toLowerCase().includes(q));
+  });
+
+  const handleSelectWalkIn = () => {
+    onSelectCustomer(null);
+    onClose();
+  };
+
+  const handleSelect = (c: Customer) => {
+    onSelectCustomer(c);
+    onClose();
+  };
+
+  const handleCreateCustomer = async (data: Partial<Customer>) => {
+    const created = await onSaveNewCustomer(data);
+    onSelectCustomer(created);
+    setIsAddOpen(false);
+    onClose();
+  };
+
+  return (
+    <>
+      <Modal isOpen={isOpen} onClose={onClose} title="Select Customer" maxWidth="md">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Input
+                prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
+                placeholder="Search name, phone, or GSTIN..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsAddOpen(true)}
+              className="shrink-0"
+            >
+              <UserPlus className="w-4 h-4 mr-1.5" />
+              <span>New</span>
+            </Button>
+          </div>
+
+          {/* Walk-in option */}
+          <button
+            onClick={handleSelectWalkIn}
+            className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors ${
+              !selectedCustomer
+                ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 text-neutral-900 dark:text-neutral-100'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-850'
+            }`}
+          >
+            <div>
+              <span className="font-semibold text-sm">Walk-in Customer (Default)</span>
+              <p className="text-xs text-neutral-500">No profile or contact info stored</p>
+            </div>
+            {!selectedCustomer && <UserCheck className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
+          </button>
+
+          {/* List of existing customers */}
+          <div className="max-h-64 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg">
+            {filtered.length === 0 ? (
+              <div className="p-4 text-center text-xs text-neutral-500">
+                No matching customer found
+              </div>
+            ) : (
+              filtered.map((c) => {
+                const isSelected = selectedCustomer?.id === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => handleSelect(c)}
+                    className={`w-full flex items-center justify-between p-3 text-left transition-colors ${
+                      isSelected
+                        ? 'bg-brand-50/80 dark:bg-brand-950/50'
+                        : 'hover:bg-neutral-50 dark:hover:bg-neutral-850'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
+                        {c.name}
+                      </div>
+                      <div className="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
+                        {c.phone && <span>Ph: {c.phone}</span>}
+                        {c.gstin && <span>• GST: {c.gstin}</span>}
+                      </div>
+                    </div>
+                    {isSelected && <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </Modal>
+
+      {/* Quick Add Customer sub-modal */}
+      <CustomerModal
+        isOpen={isAddOpen}
+        onClose={() => setIsAddOpen(false)}
+        onSave={handleCreateCustomer}
+      />
+    </>
+  );
+};
+

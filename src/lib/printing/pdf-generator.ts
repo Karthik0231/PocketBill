@@ -1,0 +1,220 @@
+import jsPDF from 'jspdf';
+import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
+import { formatCurrency, toRupees } from '../calculations/money';
+
+export async function generateInvoicePdf(
+  invoice: Invoice,
+  business: BusinessProfile,
+  invoiceSettings: InvoiceSettings
+): Promise<jsPDF> {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  let y = 15;
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.setTextColor(22, 45, 36); // #162d24 forest
+  doc.text(business.name, pageWidth / 2, y, { align: 'center' });
+  y += 5;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
+  if (business.tagline) {
+    doc.text(business.tagline, pageWidth / 2, y, { align: 'center' });
+    y += 4;
+  }
+  doc.text(business.address, pageWidth / 2, y, { align: 'center' });
+  y += 4;
+  doc.text(`Phone: ${business.phone} ${business.email ? `| Email: ${business.email}` : ''}`, pageWidth / 2, y, { align: 'center' });
+  y += 4;
+  if (business.gstin && invoiceSettings.showGstin) {
+    doc.text(`GSTIN: ${business.gstin} | State: ${business.state}`, pageWidth / 2, y, { align: 'center' });
+    y += 5;
+  }
+
+  // Divider line
+  y += 2;
+  doc.setDrawColor(200, 200, 200);
+  doc.setLineWidth(0.3);
+  doc.line(14, y, pageWidth - 14, y);
+  y += 6;
+
+  // Invoice & Customer Info Box
+  doc.setFontSize(9);
+  doc.setTextColor(40, 40, 40);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Tax Invoice: ${invoice.invoiceNumber}`, 14, y);
+  doc.text(`Date: ${invoice.date} ${invoice.time}`, pageWidth - 14, y, { align: 'right' });
+  y += 5;
+
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Billed To: ${invoice.customerName || 'Walk-in Customer'}`, 14, y);
+  if (invoice.customerPhone) {
+    doc.text(`Phone: ${invoice.customerPhone}`, pageWidth - 14, y, { align: 'right' });
+  }
+  y += 5;
+
+  if (invoice.customerGstin) {
+    doc.text(`Customer GSTIN: ${invoice.customerGstin} (POS: ${invoice.placeOfSupply || business.state})`, 14, y);
+    y += 5;
+  }
+
+  y += 3;
+
+  // Table Header
+  doc.setFillColor(242, 247, 244);
+  doc.rect(14, y, pageWidth - 28, 7, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(22, 45, 36);
+
+  doc.text('Item Description', 16, y + 5);
+  doc.text('Qty', 90, y + 5, { align: 'right' });
+  doc.text('Rate', 115, y + 5, { align: 'right' });
+  doc.text('Taxable', 140, y + 5, { align: 'right' });
+  doc.text('GST%', 160, y + 5, { align: 'right' });
+  doc.text('Total', pageWidth - 16, y + 5, { align: 'right' });
+  y += 8;
+
+  // Table Rows
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(40, 40, 40);
+
+  invoice.items.forEach((item) => {
+    if (y > 260) {
+      doc.addPage();
+      y = 15;
+    }
+
+    const itemLabel = item.hsnSac && invoiceSettings.showHsn
+      ? `${item.name} [HSN: ${item.hsnSac}]`
+      : item.name;
+
+    doc.text(doc.splitTextToSize(itemLabel, 65), 16, y + 4);
+    doc.text(`${item.quantity} ${item.unit}`, 90, y + 4, { align: 'right' });
+    doc.text(item.unitPrice.toFixed(2), 115, y + 4, { align: 'right' });
+    doc.text(toRupees(item.taxablePaise).toFixed(2), 140, y + 4, { align: 'right' });
+    doc.text(`${item.gstRate}%`, 160, y + 4, { align: 'right' });
+    doc.text(toRupees(item.lineTotalPaise).toFixed(2), pageWidth - 16, y + 4, { align: 'right' });
+
+    y += 7;
+    doc.setDrawColor(240, 240, 240);
+    doc.line(14, y, pageWidth - 14, y);
+  });
+
+  y += 4;
+
+  // Summary box on the right
+  const summaryX = pageWidth - 80;
+  doc.setFontSize(8.5);
+
+  const addSummaryRow = (label: string, value: string, isBold = false) => {
+    if (isBold) {
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(22, 45, 36);
+    } else {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(70, 70, 70);
+    }
+    doc.text(label, summaryX, y);
+    doc.text(value, pageWidth - 16, y, { align: 'right' });
+    y += 4.5;
+  };
+
+  addSummaryRow('Subtotal (Gross):', formatCurrency(invoice.subtotalGrossPaise));
+  if (invoice.totalDiscountPaise > 0) {
+    addSummaryRow('Total Discounts:', `-${formatCurrency(invoice.totalDiscountPaise)}`);
+  }
+  addSummaryRow('Taxable Amount:', formatCurrency(invoice.taxableTotalPaise));
+
+  if (invoice.isInterState) {
+    addSummaryRow('IGST:', formatCurrency(invoice.igstTotalPaise));
+  } else {
+    addSummaryRow('CGST:', formatCurrency(invoice.cgstTotalPaise));
+    addSummaryRow('SGST:', formatCurrency(invoice.sgstTotalPaise));
+  }
+
+  if (invoice.additionalChargesPaise > 0) {
+    addSummaryRow('Additional Charges:', formatCurrency(invoice.additionalChargesPaise));
+  }
+  if (invoice.roundOffPaise !== 0) {
+    addSummaryRow('Round Off:', `${invoice.roundOffPaise > 0 ? '+' : ''}${formatCurrency(invoice.roundOffPaise)}`);
+  }
+
+  y += 1;
+  doc.setDrawColor(22, 45, 36);
+  doc.line(summaryX, y, pageWidth - 16, y);
+  y += 4;
+
+  addSummaryRow('Grand Total:', formatCurrency(invoice.grandTotalPaise), true);
+  addSummaryRow('Paid Amount:', formatCurrency(invoice.totalPaidPaise));
+
+  if (invoice.balanceDuePaise > 0) {
+    doc.setTextColor(185, 28, 28);
+    addSummaryRow('Balance Due:', formatCurrency(invoice.balanceDuePaise), true);
+  }
+
+  y += 6;
+
+  // Footer notes & bank details
+  if (invoiceSettings.showBankDetails && business.bankDetails) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(90, 90, 90);
+    doc.text(
+      `Bank: ${business.bankDetails.bankName} | A/C: ${business.bankDetails.accountNumber} | IFSC: ${business.bankDetails.ifsc}`,
+      14,
+      y
+    );
+    y += 4;
+  }
+
+  doc.setFontSize(7.5);
+  doc.setTextColor(120, 120, 120);
+  doc.text(invoiceSettings.invoiceFooterText || 'Thank you for your business!', pageWidth / 2, y + 4, { align: 'center' });
+
+  return doc;
+}
+
+export async function downloadInvoicePdf(
+  invoice: Invoice,
+  business: BusinessProfile,
+  invoiceSettings: InvoiceSettings
+): Promise<void> {
+  const doc = await generateInvoicePdf(invoice, business, invoiceSettings);
+  doc.save(`${invoice.invoiceNumber}.pdf`);
+}
+
+export async function shareInvoicePdf(
+  invoice: Invoice,
+  business: BusinessProfile,
+  invoiceSettings: InvoiceSettings
+): Promise<void> {
+  const doc = await generateInvoicePdf(invoice, business, invoiceSettings);
+  const pdfBlob = doc.output('blob');
+  const file = new File([pdfBlob], `${invoice.invoiceNumber}.pdf`, { type: 'application/pdf' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        title: `Invoice ${invoice.invoiceNumber}`,
+        text: `Tax Invoice from ${business.name}`,
+        files: [file],
+      });
+      return;
+    } catch (err) {
+      // User cancelled share or fallback
+    }
+  }
+
+  // Fallback: download
+  doc.save(`${invoice.invoiceNumber}.pdf`);
+}
+

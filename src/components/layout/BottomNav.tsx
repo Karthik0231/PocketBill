@@ -1,0 +1,124 @@
+import React, { useState } from 'react';
+import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings } from 'lucide-react';
+import { BottomSheet } from '../ui/BottomSheet';
+
+interface BottomNavProps {
+  currentView: string;
+  onSelectView: (view: string) => void;
+  activeItemCount?: number;
+}
+
+export const BottomNav: React.FC<BottomNavProps> = ({
+  currentView,
+  onSelectView,
+  activeItemCount = 0,
+}) => {
+  const [showMore, setShowMore] = useState(false);
+
+  const navItems = [
+    { id: 'billing', label: 'New Bill', icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'products', label: 'Products', icon: Package },
+    { id: 'invoices', label: 'History', icon: FileText },
+  ];
+
+  return (
+    <>
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-neutral-900/95 border-t border-neutral-200 dark:border-neutral-800 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-center justify-around h-15 px-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = currentView === item.id;
+            const isBill = item.id === 'billing';
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => onSelectView(item.id)}
+                className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
+                  isActive
+                    ? 'text-[#162d24] dark:text-brand-300 font-semibold'
+                    : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800'
+                }`}
+              >
+                <div className={`relative p-1 rounded-lg ${isBill && isActive ? 'bg-brand-50 dark:bg-brand-950/60' : ''}`}>
+                  <Icon className={`w-5 h-5 ${isBill ? 'stroke-[2.2]' : ''}`} />
+                  {item.badge !== undefined && (
+                    <span className="absolute -top-1 -right-1 bg-brand-600 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
+              </button>
+            );
+          })}
+
+          {/* More menu button */}
+          <button
+            onClick={() => setShowMore(true)}
+            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
+              ['customers', 'reports', 'settings'].includes(currentView)
+                ? 'text-[#162d24] dark:text-brand-300 font-semibold'
+                : 'text-neutral-500 dark:text-neutral-400'
+            }`}
+          >
+            <MoreHorizontal className="w-5 h-5" />
+            <span className="text-[10px] mt-0.5 tracking-tight">More</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* More menu drawer */}
+      <BottomSheet isOpen={showMore} onClose={() => setShowMore(false)} title="Menu & Management">
+        <div className="grid grid-cols-3 gap-3 py-2">
+          <button
+            onClick={() => {
+              onSelectView('customers');
+              setShowMore(false);
+            }}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
+              currentView === 'customers'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+            }`}
+          >
+            <Users className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+            <span className="text-xs font-semibold">Customers</span>
+          </button>
+
+          <button
+            onClick={() => {
+              onSelectView('reports');
+              setShowMore(false);
+            }}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
+              currentView === 'reports'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+            }`}
+          >
+            <BarChart3 className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+            <span className="text-xs font-semibold">Reports</span>
+          </button>
+
+          <button
+            onClick={() => {
+              onSelectView('settings');
+              setShowMore(false);
+            }}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
+              currentView === 'settings'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+            }`}
+          >
+            <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+            <span className="text-xs font-semibold">Settings</span>
+          </button>
+        </div>
+      </BottomSheet>
+    </>
+  );
+};
+
