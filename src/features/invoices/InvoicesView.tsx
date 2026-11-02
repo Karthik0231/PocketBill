@@ -14,9 +14,7 @@ import {
   Search,
   Download,
   FileText,
-  Calendar,
   Eye,
-  Filter,
 } from 'lucide-react';
 
 interface InvoicesViewProps {
@@ -156,6 +154,23 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Status Filter */}
+          <div className="flex items-center rounded-lg border border-neutral-300 dark:border-neutral-700 p-0.5 bg-neutral-100 dark:bg-neutral-800 text-xs font-medium">
+            {['all', 'paid', 'unpaid', 'cancelled'].map((st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-2 py-1 rounded-md capitalize transition-all ${
+                  statusFilter === st
+                    ? 'bg-white dark:bg-neutral-900 shadow-xs text-neutral-900 dark:text-neutral-100 font-semibold'
+                    : 'text-neutral-500'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
           {/* Date Filter */}
           <div className="flex items-center rounded-lg border border-neutral-300 dark:border-neutral-700 p-0.5 bg-neutral-100 dark:bg-neutral-800 text-xs font-medium">
             <button

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
-import { Customer, Invoice, InvoiceItem, PaymentEntry, Product, TaxRate } from '@/types/models';
+import { Customer, Invoice, PaymentEntry, Product, TaxRate } from '@/types/models';
 import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { calculateInvoice } from '@/lib/calculations/invoice-calculator';
-import { determineIsInterState, STANDARD_GST_RATES } from '@/lib/calculations/gst';
+import { determineIsInterState } from '@/lib/calculations/gst';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { playSuccessChime, playBeep } from '@/lib/utils/sound';
@@ -29,7 +29,6 @@ import {
   Sparkles,
   ShoppingBag,
   ArrowRight,
-  Zap,
 } from 'lucide-react';
 
 interface BillingViewProps {
@@ -558,6 +557,20 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 Clear
               </button>
             )}
+
+            {onToggleQuickBill && (
+              <button
+                onClick={onToggleQuickBill}
+                className={`ml-2 px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
+                  isQuickBill
+                    ? 'bg-amber-500 text-white border-amber-600'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:bg-neutral-200'
+                }`}
+                title="Toggle fast Quick Bill mode"
+              >
+                ⚡ {isQuickBill ? 'Quick Bill ON' : 'Quick Bill'}
+              </button>
+            )}
           </div>
 
           {/* Invoice ID, Date & Interstate Indicator */}
@@ -616,6 +629,23 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 <span>Custom Item</span>
               </Button>
+            </div>
+
+            {/* Category Filter Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-2.5 py-1 rounded-md capitalize font-medium transition-colors shrink-0 ${
+                    selectedCategory === cat
+                      ? 'bg-[#162d24] text-white shadow-xs'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
 
             {/* Quick Favorites Row */}
