@@ -4,6 +4,7 @@ import { INDIAN_STATES } from '@/lib/calculations/gst';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { ChevronDown, ChevronUp, FileText } from 'lucide-react';
 
 interface CustomerModalProps {
   isOpen: boolean;
@@ -29,12 +30,16 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     notes: '',
   });
 
+  const [showBillingDetails, setShowBillingDetails] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (customerToEdit) {
       setFormData(customerToEdit);
+      if (customerToEdit.gstin || customerToEdit.address || customerToEdit.email) {
+        setShowBillingDetails(true);
+      }
     } else {
       setFormData({
         name: '',
@@ -46,6 +51,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         gstin: '',
         notes: '',
       });
+      setShowBillingDetails(false);
     }
     setErrors({});
   }, [customerToEdit, isOpen]);
@@ -76,88 +82,113 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={customerToEdit ? 'Edit Customer' : 'Add New Customer'}
+      title={customerToEdit ? 'Edit Customer' : 'Add Customer'}
       maxWidth="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Input
-          label="Full Name *"
-          placeholder="e.g. Rajesh Sharma"
-          value={formData.name || ''}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          error={errors.name}
-          autoFocus
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        {/* Essential Primary Fields */}
+        <div className="space-y-3">
           <Input
-            label="Phone Number"
+            label="Customer Name *"
+            placeholder="e.g. Rajesh Sharma"
+            value={formData.name || ''}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            error={errors.name}
+            autoFocus
+          />
+
+          <Input
+            label="Mobile Number (for WhatsApp bills & Khata updates)"
             type="tel"
-            placeholder="e.g. +91 98200 11223"
+            placeholder="e.g. 9822001122"
             value={formData.phone || ''}
             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
           />
-
-          <Input
-            label="Email Address"
-            type="email"
-            placeholder="e.g. rajesh@example.com"
-            value={formData.email || ''}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="GSTIN (15 Digits)"
-            placeholder="e.g. 27AABCU9603R1ZM"
-            value={formData.gstin || ''}
-            onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
-            error={errors.gstin}
-          />
+        {/* Optional Collapsible Details */}
+        <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowBillingDetails(!showBillingDetails)}
+            className="w-full p-3 bg-neutral-50 dark:bg-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-between text-left transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+              <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">
+                GSTIN, Address & Email (Optional)
+              </span>
+            </div>
+            {showBillingDetails ? (
+              <ChevronUp className="w-4 h-4 text-neutral-500" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-neutral-500" />
+            )}
+          </button>
 
-          <div>
-            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-              State (Place of Supply)
-            </label>
-            <select
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500"
-              value={formData.state || 'Maharashtra'}
-              onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-            >
-              {INDIAN_STATES.map((s) => (
-                <option key={s.code} value={s.name}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
-          </div>
+          {showBillingDetails && (
+            <div className="p-3.5 space-y-3 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="GSTIN (15 Digits)"
+                  placeholder="e.g. 27AABCU9603R1ZM"
+                  value={formData.gstin || ''}
+                  onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                  error={errors.gstin}
+                />
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                    State (Place of Supply)
+                  </label>
+                  <select
+                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-9 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
+                    value={formData.state || 'Maharashtra'}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                  >
+                    {INDIAN_STATES.map((s) => (
+                      <option key={s.code} value={s.name}>
+                        {s.name} ({s.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <Input
+                label="Email Address"
+                type="email"
+                placeholder="e.g. rajesh@example.com"
+                value={formData.email || ''}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+
+              <Input
+                label="Street Address / Shop Location"
+                placeholder="e.g. Shop 5, Market Yard"
+                value={formData.address || ''}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+              />
+
+              <Input
+                label="Notes"
+                placeholder="e.g. Regular wholesale customer / weekly settlement"
+                value={formData.notes || ''}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              />
+            </div>
+          )}
         </div>
-
-        <Input
-          label="Street Address"
-          placeholder="e.g. Flat 402, Green Acres, Bandra West"
-          value={formData.address || ''}
-          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-        />
-
-        <Input
-          label="Customer Notes"
-          placeholder="e.g. Regular wholesale buyer / prefers digital bills"
-          value={formData.notes || ''}
-          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-        />
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSaving}>
-            {isSaving ? 'Saving...' : customerToEdit ? 'Update Customer' : 'Add Customer'}
+            {isSaving ? 'Saving...' : customerToEdit ? 'Save Changes' : 'Add Customer'}
           </Button>
         </div>
       </form>
     </Modal>
   );
 };
-

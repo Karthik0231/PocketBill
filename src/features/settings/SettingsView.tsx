@@ -678,8 +678,50 @@ export const SettingsView: React.FC = () => {
 
         {/* Tab 4: Billing Preferences */}
         {activeTab === 'billing' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+          <div className="space-y-5">
+            <div>
+              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-1">
+                Point of Sale Experience Level
+              </h3>
+              <p className="text-xs text-neutral-500 mb-3">
+                Configure your billing screen complexity to match your store counter workflow:
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { id: 'simple', title: 'Simple Mode', badge: 'Kiosk / Fast Food', desc: 'Minimal controls, large touch counter, instant payment. Hides discounts & charges.' },
+                  { id: 'standard', title: 'Standard Mode', badge: 'Retail / Kirana', desc: 'Complete product catalogue, customer Khata, bill discounts, round-off, and GST summary.' },
+                  { id: 'advanced', title: 'Advanced Mode', badge: 'Wholesale / B2B', desc: 'Inline price edits, Interstate IGST toggles, delivery/packaging fees, and HSN codes.' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...formData,
+                        billing: { ...formData.billing, experienceMode: m.id as any },
+                      };
+                      setFormData(next);
+                      updateSettings(next);
+                      showToast(`POS Mode set to ${m.title}`, 'info');
+                    }}
+                    className={`p-3.5 rounded-xl border text-left transition-all ${
+                      (formData.billing.experienceMode || 'standard') === m.id
+                        ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 ring-1 ring-brand-500'
+                        : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">{m.title}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold">{m.badge}</span>
+                    </div>
+                    <p className="text-[11px] text-neutral-500 leading-relaxed mt-1">{m.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800 pt-2">
               Point of Sale Operation Controls
             </h3>
 

@@ -10,6 +10,7 @@ import {
   Zap,
   HardDrive,
   Download,
+  HelpCircle,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
@@ -21,6 +22,7 @@ interface SidebarProps {
   activeItemCount?: number;
   isQuickBill: boolean;
   onToggleQuickBill: () => void;
+  onOpenHelp?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -29,6 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeItemCount = 0,
   isQuickBill,
   onToggleQuickBill,
+  onOpenHelp,
 }) => {
   const { settings } = useSettings();
   const { showToast } = useToast();
@@ -128,6 +131,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             );
           })}
         </nav>
+        {/* Help & User Guide */}
+        {onOpenHelp && (
+          <div className="px-2 pt-2">
+            <button
+              onClick={onOpenHelp}
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+            >
+              <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+              <span>Help & User Guide</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Bottom Footer Info & Quick Backup */}

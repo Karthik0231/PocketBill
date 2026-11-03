@@ -1,10 +1,11 @@
 import React from 'react';
 import { useSettings } from '@/context/SettingsContext';
-import { Moon, Sun, Keyboard, ShieldCheck, Zap } from 'lucide-react';
+import { Moon, Sun, Keyboard, ShieldCheck, Zap, HelpCircle } from 'lucide-react';
 
 interface TopNavProps {
   currentView: string;
   onOpenShortcuts: () => void;
+  onOpenHelp?: () => void;
   isQuickBill: boolean;
   onToggleQuickBill: () => void;
 }
@@ -12,6 +13,7 @@ interface TopNavProps {
 export const TopNav: React.FC<TopNavProps> = ({
   currentView,
   onOpenShortcuts,
+  onOpenHelp,
   isQuickBill,
   onToggleQuickBill,
 }) => {
@@ -79,6 +81,17 @@ export const TopNav: React.FC<TopNavProps> = ({
         >
           <Keyboard className="w-4 h-4" />
         </button>
+
+        {/* User Guide & Help */}
+        {onOpenHelp && (
+          <button
+            onClick={onOpenHelp}
+            className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            title="Shopkeeper Help & User Guide"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+        )}
 
         {/* Theme toggle */}
         <button

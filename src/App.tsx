@@ -4,6 +4,7 @@ import { TopNav } from './components/layout/TopNav';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
+import { HelpGuideModal } from './components/layout/HelpGuideModal';
 
 import { OverviewView } from './features/overview/OverviewView';
 import { BillingView } from './features/billing/BillingView';
@@ -24,6 +25,7 @@ export const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<string>('billing');
   const [isQuickBill, setIsQuickBill] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [activeItemCount, setActiveItemCount] = useState(0);
 
   // Cross-module states
@@ -73,6 +75,7 @@ export const App: React.FC = () => {
         activeItemCount={activeItemCount}
         isQuickBill={isQuickBill}
         onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
+        onOpenHelp={() => setIsHelpOpen(true)}
       />
 
       {/* Main Workspace */}
@@ -80,6 +83,7 @@ export const App: React.FC = () => {
         <TopNav
           currentView={currentView}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          onOpenHelp={() => setIsHelpOpen(true)}
           isQuickBill={isQuickBill}
           onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
         />
@@ -120,6 +124,7 @@ export const App: React.FC = () => {
           currentView={currentView}
           onSelectView={setCurrentView}
           activeItemCount={activeItemCount}
+          onOpenHelp={() => setIsHelpOpen(true)}
         />
       </div>
 
@@ -127,6 +132,12 @@ export const App: React.FC = () => {
       <ShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
+      />
+
+      {/* Shopkeeper Help & User Guide Modal */}
+      <HelpGuideModal
+        isOpen={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
       />
 
       {/* Global Invoice Preview Modal */}
