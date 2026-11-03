@@ -60,7 +60,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         printerSettings,
         format
       );
-      if (res.message) showToast(res.message, 'info');
+      if (res.message) showToast(res.message, res.success ? 'success' : 'error');
     } catch (err: any) {
       showToast('Print failed: ' + err.message, 'error');
     } finally {

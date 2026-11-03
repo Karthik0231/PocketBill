@@ -93,6 +93,47 @@ export class EscPosBuilder {
 }
 
 /**
+ * Split text cleanly across multiple lines without truncating words
+ */
+export function wrapText(text: string, maxLen: number): string[] {
+  if (!text || text.length <= maxLen) return [text || ''];
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    if (current.length === 0) {
+      if (word.length > maxLen) {
+        for (let i = 0; i < word.length; i += maxLen) {
+          lines.push(word.slice(i, i + maxLen));
+        }
+      } else {
+        current = word;
+      }
+    } else if (current.length + 1 + word.length <= maxLen) {
+      current += ' ' + word;
+    } else {
+      lines.push(current);
+      if (word.length > maxLen) {
+        for (let i = 0; i < word.length; i += maxLen) {
+          if (i + maxLen < word.length) {
+            lines.push(word.slice(i, i + maxLen));
+          } else {
+            current = word.slice(i);
+          }
+        }
+      } else {
+        current = word;
+      }
+    }
+  }
+  if (current.length > 0) {
+    lines.push(current);
+  }
+  return lines;
+}
+
+/**
  * Generate binary ESC/POS receipt commands for 58mm (32 cols) or 80mm (48 cols)
  */
 export function encodeEscPosReceipt(
@@ -107,6 +148,12 @@ export function encodeEscPosReceipt(
 
   // 1. Header (Centered)
   builder.align('center');
+
+  if (invoice.status === 'cancelled') {
+    builder.bold(true).doubleHeight(true).line('*** CANCELLED INVOICE (VOID) ***').doubleHeight(false).bold(false);
+    builder.line('THIS INVOICE HAS BEEN CANCELLED');
+    builder.divider(cols, '=');
+  }
 
   if (printerSettings.showBusinessName) {
     builder.doubleSize(true).bold(true).line(business.name).doubleSize(false).bold(false);
@@ -163,21 +210,28 @@ export function encodeEscPosReceipt(
     const qtyUnit = `${it.quantity} ${it.unit}`;
 
     if (is58mm) {
-      // Line 1: Item Name (truncated if > 32)
-      builder.line(it.name.slice(0, 32));
+      // 58mm: wrap long item name across multiple lines (max 32 cols)
+      const nameLines = wrapText(it.name, 32);
+      for (const nl of nameLines) {
+        builder.line(nl);
+      }
       // Line 2: Qty x Rate ... Total
       const qtyRate = ` ${qtyUnit} x ${unitPrice}`;
       builder.justifyLine(qtyRate, itemTotal, cols);
     } else {
-      // 80mm: Pad columns
-      const nameCol = it.name.slice(0, 24).padEnd(25, ' ');
+      // 80mm: Pad columns. Col 1 gets 24 chars. Wrap remainder cleanly.
+      const nameLines = wrapText(it.name, 24);
+      const firstLine = (nameLines[0] || '').padEnd(25, ' ');
       const qtyCol = qtyUnit.slice(0, 6).padStart(6, ' ');
       const rateCol = unitPrice.slice(0, 8).padStart(8, ' ');
       const totalCol = itemTotal.padStart(9, ' ');
-      builder.line(`${nameCol}${qtyCol} ${rateCol} ${totalCol}`);
+      builder.line(`${firstLine}${qtyCol} ${rateCol} ${totalCol}`);
+      for (let n = 1; n < nameLines.length; n++) {
+        builder.line(nameLines[n]);
+      }
     }
 
-    if (printerSettings.showTaxBreakdown && it.gstRate > 0) {
+    if (printerSettings.showTaxBreakdown && it.gstRate > 0 && it.totalTaxPaise > 0) {
       builder.line(`  GST ${it.gstRate}% (Rs.${toRupees(it.totalTaxPaise).toFixed(2)})`);
     }
   }
@@ -194,11 +248,13 @@ export function encodeEscPosReceipt(
 
   builder.justifyLine('Taxable Amount:', `Rs.${toRupees(invoice.taxableTotalPaise).toFixed(2)}`, cols);
 
-  if (invoice.isInterState) {
-    builder.justifyLine('IGST:', `Rs.${toRupees(invoice.igstTotalPaise).toFixed(2)}`, cols);
-  } else {
-    builder.justifyLine('CGST:', `Rs.${toRupees(invoice.cgstTotalPaise).toFixed(2)}`, cols);
-    builder.justifyLine('SGST:', `Rs.${toRupees(invoice.sgstTotalPaise).toFixed(2)}`, cols);
+  if (invoice.taxTotalPaise > 0) {
+    if (invoice.isInterState) {
+      builder.justifyLine('IGST:', `Rs.${toRupees(invoice.igstTotalPaise).toFixed(2)}`, cols);
+    } else {
+      builder.justifyLine('CGST:', `Rs.${toRupees(invoice.cgstTotalPaise).toFixed(2)}`, cols);
+      builder.justifyLine('SGST:', `Rs.${toRupees(invoice.sgstTotalPaise).toFixed(2)}`, cols);
+    }
   }
 
   if (invoice.additionalChargesPaise > 0) {
@@ -219,9 +275,16 @@ export function encodeEscPosReceipt(
   builder.divider(cols, '=');
 
   // 6. Payments
-  const paymentModes = invoice.payments.map((p) => p.method.toUpperCase()).join(', ') || 'CASH';
-  builder.justifyLine('Paid Amount:', `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
-  builder.justifyLine('Payment Mode:', paymentModes, cols);
+  if (invoice.payments.length > 1) {
+    for (const p of invoice.payments) {
+      builder.justifyLine(`Paid (${p.method.toUpperCase()}):`, `Rs.${toRupees(p.amountPaise).toFixed(2)}`, cols);
+    }
+    builder.justifyLine('Total Paid:', `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+  } else if (invoice.payments.length === 1) {
+    builder.justifyLine(`Paid (${invoice.payments[0].method.toUpperCase()}):`, `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+  } else {
+    builder.justifyLine('Paid Amount:', `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+  }
 
   if (invoice.balanceDuePaise > 0) {
     builder.bold(true);
@@ -299,3 +362,4 @@ export function encodeEscPosTestReceipt(
 
   return builder.toBytes();
 }
+

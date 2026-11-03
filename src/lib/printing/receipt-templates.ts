@@ -115,6 +115,13 @@ export function generateReceiptHtml(
         ${business.gstin && invoiceSettings.showGstin ? `<div class="b-sub"><strong>GSTIN:</strong> ${business.gstin} | State: ${business.state}</div>` : ''}
       </div>
 
+      ${invoice.status === 'cancelled' ? `
+        <div style="border: 2px dashed #dc2626; color: #dc2626; font-weight: bold; text-align: center; padding: 6px; margin: 8px 0; font-size: ${isA4 ? '14px' : '11px'}; letter-spacing: 1px;">
+          *** CANCELLED INVOICE (VOID) ***
+          <div style="font-size: 9px; font-weight: normal; margin-top: 2px;">THIS TRANSACTION HAS BEEN CANCELLED AND VOIDED</div>
+        </div>
+      ` : ''}
+
       <table class="meta-table">
         <tr>
           <td><strong>Invoice:</strong> ${invoice.invoiceNumber}</td>
@@ -176,7 +183,7 @@ export function generateReceiptHtml(
           <td>Taxable Value</td>
           <td class="text-right">${formatCurrency(invoice.taxableTotalPaise)}</td>
         </tr>
-        ${invoice.isInterState ? `
+        ${invoice.taxTotalPaise > 0 ? (invoice.isInterState ? `
           <tr>
             <td>IGST</td>
             <td class="text-right">${formatCurrency(invoice.igstTotalPaise)}</td>
@@ -190,7 +197,7 @@ export function generateReceiptHtml(
             <td>SGST</td>
             <td class="text-right">${formatCurrency(invoice.sgstTotalPaise)}</td>
           </tr>
-        `}
+        `) : ''}
         ${invoice.additionalChargesPaise > 0 ? `
         <tr>
           <td>Additional Charges</td>

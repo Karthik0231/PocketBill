@@ -443,6 +443,16 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               q: '6. Using iPhone / iPad (iOS Safari)',
               a: 'Apple does not allow Web Bluetooth in Safari. Choose "Standard System Print Dialog" in settings. You can print wirelessly via AirPrint or any Bluetooth thermal printer paired to your iOS device.',
             },
+            {
+              id: 'windows_usb_lock',
+              q: '7. WebUSB cannot claim interface on Windows PC',
+              a: 'Windows assigns a dedicated driver to USB printers that locks the interface from direct browser claiming. Simply set printer connection to "Standard System Print Dialog" to print instantly using your Windows printer driver.',
+            },
+            {
+              id: 'bluetooth_classic_vs_ble',
+              q: '8. Bluetooth Classic (SPP 2.0/3.0) vs BLE (Bluetooth 4.0+)',
+              a: 'The browser Web Bluetooth standard only connects to modern BLE GATT devices. If your printer is an older Bluetooth 2.0/3.0 SPP model, pair it in your Android/Windows device settings and use "Standard System Print Dialog".',
+            },
           ].map((faq) => (
             <div key={faq.id} className="py-2.5">
               <button
@@ -483,3 +493,4 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
     </div>
   );
 };
+

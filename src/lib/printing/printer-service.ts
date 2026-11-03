@@ -19,6 +19,8 @@ export class PrinterService {
   private bluetoothDevice: any = null;
   private bluetoothCharacteristic: any = null;
   private usbDevice: any = null;
+  private usbInterfaceNumber: number | null = null;
+  private usbEndpointNumber: number | null = null;
 
   private status: PrinterConnectionStatus = 'disconnected';
   private statusListeners: Array<(status: PrinterConnectionStatus, error?: string) => void> = [];
@@ -72,11 +74,13 @@ export class PrinterService {
     const notes: string[] = [];
 
     if (isIos) {
-      notes.push('iOS Safari does not support direct Web Bluetooth or WebUSB. Standard System Print (AirPrint / Bluetooth paired printer) works smoothly.');
+      notes.push('iOS Safari blocks direct Web Bluetooth and WebUSB. Choose "Standard System Print Dialog" for AirPrint or Bluetooth paired printers.');
     } else if (isAndroid) {
-      notes.push('Android Chrome supports direct Web Bluetooth wireless printing and standard system printing.');
+      notes.push('Android Chrome supports BLE (Bluetooth 4.0+) wireless thermal printing and standard system printing.');
+      notes.push('For older Bluetooth 2.0/3.0 Classic printers, pair in Android Settings first, then choose "Standard System Print Dialog".');
     } else {
-      notes.push('Desktop Chromium browsers (Chrome, Edge) support Web Bluetooth, WebUSB, and System Print.');
+      notes.push('Chromium browsers on PC support Web Bluetooth (BLE 4.0+) and System Print.');
+      notes.push('Windows USB notice: If your USB printer already has a Windows driver installed, the OS locks WebUSB. In that case, choose "Standard System Print Dialog".');
     }
 
     if (isBrowser && typeof window !== 'undefined' && !window.isSecureContext) {
@@ -94,6 +98,8 @@ export class PrinterService {
 
   /**
    * Connect to a Bluetooth ESC/POS Thermal Printer (58mm / 80mm)
+   * Note: Web Bluetooth standard strictly supports BLE GATT (Bluetooth 4.0+).
+   * Bluetooth Classic (RFCOMM/SPP 2.0/3.0) is not supported by Web Bluetooth specification.
    */
   async connectBluetooth(): Promise<{ success: boolean; deviceName?: string; error?: string }> {
     const nav = navigator as any;
@@ -105,13 +111,17 @@ export class PrinterService {
     try {
       this.setStatus('searching');
 
-      // Common Bluetooth Serial Port Profile (SPP) and vendor BLE thermal printer services
+      // Comprehensive ESC/POS BLE Service UUIDs (including Nordic UART and vendor UUIDs)
       const serviceUuids = [
         '000018f0-0000-1000-8000-00805f9b34fb', // Standard ESC/POS Service
         '49535343-fe7d-4ae5-8fa9-9fafd205e455', // ISSC transparent serial
         'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
-        '0000ffe0-0000-1000-8000-00805f9b34fb', // Common HM-10 / HC-05
+        '0000ffe0-0000-1000-8000-00805f9b34fb', // HM-10 / HC-05 BLE
         '0000ff00-0000-1000-8000-00805f9b34fb',
+        '6e400001-b5a3-f393-e0a9-e50e24dcca9e', // Nordic UART Service (NUS)
+        '0000fee7-0000-1000-8000-00805f9b34fb', // Tencent / WeChat BLE POS
+        '0000fff0-0000-1000-8000-00805f9b34fb', // Chinese ESC/POS vendor UUID
+        '0000af30-0000-1000-8000-00805f9b34fb',
       ];
 
       const device = await nav.bluetooth.requestDevice({
@@ -221,10 +231,46 @@ export class PrinterService {
       if (device.configuration === null) {
         await device.selectConfiguration(1);
       }
-      // Claim first available interface
-      await device.claimInterface(0);
+
+      // Dynamically locate interface and OUT bulk/interrupt endpoint
+      let targetInterfaceNumber: number | null = null;
+      let targetEndpointNumber: number | null = null;
+
+      if (device.configuration && Array.isArray(device.configuration.interfaces)) {
+        for (const iface of device.configuration.interfaces) {
+          const alternates = iface.alternates || (iface.alternate ? [iface.alternate] : []);
+          for (const alt of alternates) {
+            const endpoints = alt.endpoints || [];
+            const outEp = endpoints.find((ep: any) => ep.direction === 'out');
+            if (outEp) {
+              targetInterfaceNumber = iface.interfaceNumber;
+              targetEndpointNumber = outEp.endpointNumber;
+              break;
+            }
+          }
+          if (targetInterfaceNumber !== null) break;
+        }
+      }
+
+      // Default fallback
+      if (targetInterfaceNumber === null || targetEndpointNumber === null) {
+        targetInterfaceNumber = 0;
+        targetEndpointNumber = 1;
+      }
+
+      try {
+        await device.claimInterface(targetInterfaceNumber);
+      } catch (claimErr: any) {
+        const msg = claimErr.message || '';
+        if (msg.includes('unable to claim') || claimErr.name === 'NetworkError' || claimErr.name === 'SecurityError') {
+          throw new Error('USB interface locked by OS printer driver. On Windows, installed printer drivers claim exclusive access. Use "Standard System Print Dialog" in settings.');
+        }
+        throw claimErr;
+      }
 
       this.usbDevice = device;
+      this.usbInterfaceNumber = targetInterfaceNumber;
+      this.usbEndpointNumber = targetEndpointNumber;
       this.activeDeviceName = device.productName || 'USB Thermal Printer';
       this.setStatus('connected');
 
@@ -256,6 +302,8 @@ export class PrinterService {
       this.bluetoothDevice = null;
       this.bluetoothCharacteristic = null;
       this.usbDevice = null;
+      this.usbInterfaceNumber = null;
+      this.usbEndpointNumber = null;
       this.activeDeviceName = '';
       this.setStatus('disconnected');
     }
@@ -271,9 +319,14 @@ export class PrinterService {
       const chunkSize = 128;
       for (let i = 0; i < bytes.length; i += chunkSize) {
         const chunk = bytes.slice(i, i + chunkSize);
-        if (this.bluetoothCharacteristic.writeValueWithoutResponse) {
-          await this.bluetoothCharacteristic.writeValueWithoutResponse(chunk);
-        } else {
+        try {
+          if (this.bluetoothCharacteristic.properties?.writeWithoutResponse && typeof this.bluetoothCharacteristic.writeValueWithoutResponse === 'function') {
+            await this.bluetoothCharacteristic.writeValueWithoutResponse(chunk);
+          } else {
+            await this.bluetoothCharacteristic.writeValue(chunk);
+          }
+        } catch {
+          // Fallback if writeWithoutResponse threw error
           await this.bluetoothCharacteristic.writeValue(chunk);
         }
         await new Promise((r) => setTimeout(r, 20));
@@ -282,15 +335,9 @@ export class PrinterService {
     }
 
     // 2. Direct WebUSB
-    if (this.usbDevice && this.usbDevice.opened) {
-      // Find OUT endpoint on interface 0
-      const iface = this.usbDevice.configuration?.interfaces[0];
-      const alt = iface?.alternate;
-      const endpoint = alt?.endpoints.find((ep: any) => ep.direction === 'out');
-      if (endpoint) {
-        await this.usbDevice.transferOut(endpoint.endpointNumber, bytes);
-        return true;
-      }
+    if (this.usbDevice && this.usbDevice.opened && this.usbEndpointNumber !== null) {
+      await this.usbDevice.transferOut(this.usbEndpointNumber, bytes);
+      return true;
     }
 
     return false;
@@ -446,13 +493,24 @@ export class PrinterService {
             method: 'direct',
             message: `Sent to ${this.activeDeviceName || printerSettings.printerName}`,
           };
+        } else {
+          return {
+            success: false,
+            method: 'direct',
+            message: 'Direct transmission failed. Please reconnect printer or choose System Print.',
+          };
         }
       } catch (err: any) {
-        console.warn('Direct hardware print failed, falling back to system dialog:', err);
+        console.warn('Direct hardware print failed:', err);
+        return {
+          success: false,
+          method: 'direct',
+          message: `Hardware print error: ${err.message || 'Transmission failed'}. Try System Print.`,
+        };
       }
     }
 
-    // 2. Fallback: standard system browser print dialog
+    // 2. Standard system browser print dialog (for system printer mode or A4 format)
     printReceipt(invoice, business, invoiceSettings, targetWidth);
     return {
       success: true,

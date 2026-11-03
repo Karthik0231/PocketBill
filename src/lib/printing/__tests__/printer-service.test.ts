@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EscPosBuilder, encodeEscPosReceipt, encodeEscPosTestReceipt } from '../escpos';
+import { EscPosBuilder, encodeEscPosReceipt, encodeEscPosTestReceipt, wrapText } from '../escpos';
 import { printerService } from '../printer-service';
+import { generateReceiptHtml } from '../receipt-templates';
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 
 describe('Printer Service & ESC/POS Protocol Tests', () => {
@@ -208,7 +209,8 @@ describe('Printer Service & ESC/POS Protocol Tests', () => {
     const bytes = encodeEscPosReceipt(largeInvoice, mockBusiness, mockInvoiceSettings, DEFAULT_PRINTER_SETTINGS);
     expect(bytes.length).toBeGreaterThan(3000);
     const decoded = new TextDecoder().decode(bytes);
-    expect(decoded).toContain('Grocery Product Line Ite');
+    expect(decoded).toContain('Grocery Product Line');
+    expect(decoded).toContain('Item Number 100');
     expect(decoded).toContain('GRAND TOTAL:');
   });
 
@@ -229,5 +231,74 @@ describe('Printer Service & ESC/POS Protocol Tests', () => {
 
     expect(printerService.getStatus()).toBe('disconnected');
     unsub();
+  });
+
+  it('wrapText cleanly breaks long product names across lines', () => {
+    const longName = 'Cadbury Dairy Milk Silk Roast Almond Chocolate 143g Bar';
+    const lines58 = wrapText(longName, 32);
+    expect(lines58.length).toBeGreaterThan(1);
+    for (const l of lines58) {
+      expect(l.length).toBeLessThanOrEqual(32);
+    }
+    expect(lines58.join(' ')).toBe(longName);
+  });
+
+  it('prints prominent CANCELLED INVOICE (VOID) watermark for cancelled bills', () => {
+    const cancelledInvoice: Invoice = {
+      ...mockInvoice,
+      status: 'cancelled',
+    };
+
+    const bytes = encodeEscPosReceipt(cancelledInvoice, mockBusiness, mockInvoiceSettings, DEFAULT_PRINTER_SETTINGS);
+    const text = new TextDecoder().decode(bytes);
+    expect(text).toContain('*** CANCELLED INVOICE (VOID) ***');
+    expect(text).toContain('THIS INVOICE HAS BEEN CANCELLED');
+
+    const html = generateReceiptHtml(cancelledInvoice, mockBusiness, mockInvoiceSettings, '80mm');
+    expect(html).toContain('*** CANCELLED INVOICE (VOID) ***');
+    expect(html).toContain('THIS TRANSACTION HAS BEEN CANCELLED AND VOIDED');
+  });
+
+  it('omits CGST and SGST lines for non-GST / composition invoices (taxTotalPaise === 0)', () => {
+    const nonGstInvoice: Invoice = {
+      ...mockInvoice,
+      cgstTotalPaise: 0,
+      sgstTotalPaise: 0,
+      igstTotalPaise: 0,
+      taxTotalPaise: 0,
+    };
+
+    const bytes = encodeEscPosReceipt(nonGstInvoice, mockBusiness, mockInvoiceSettings, DEFAULT_PRINTER_SETTINGS);
+    const text = new TextDecoder().decode(bytes);
+    expect(text).not.toContain('CGST:');
+    expect(text).not.toContain('SGST:');
+    expect(text).not.toContain('IGST:');
+
+    const html = generateReceiptHtml(nonGstInvoice, mockBusiness, mockInvoiceSettings, '80mm');
+    expect(html).not.toContain('<td>CGST</td>');
+    expect(html).not.toContain('<td>SGST</td>');
+  });
+
+  it('correctly formats split payments and Khata Udhar balance', () => {
+    const splitInvoice: Invoice = {
+      ...mockInvoice,
+      payments: [
+        { id: 'p-1', method: 'cash', amountPaise: 30000, date: '2026-11-03' },
+        { id: 'p-2', method: 'upi', amountPaise: 10000, date: '2026-11-03' },
+      ],
+      totalPaidPaise: 40000,
+      balanceDuePaise: 10000,
+    };
+
+    const bytes = encodeEscPosReceipt(splitInvoice, mockBusiness, mockInvoiceSettings, DEFAULT_PRINTER_SETTINGS);
+    const text = new TextDecoder().decode(bytes);
+    expect(text).toContain('Paid (CASH):');
+    expect(text).toContain('Rs.300.00');
+    expect(text).toContain('Paid (UPI):');
+    expect(text).toContain('Rs.100.00');
+    expect(text).toContain('Total Paid:');
+    expect(text).toContain('Rs.400.00');
+    expect(text).toContain('BALANCE DUE (UDHAR):');
+    expect(text).toContain('Rs.100.00');
   });
 });

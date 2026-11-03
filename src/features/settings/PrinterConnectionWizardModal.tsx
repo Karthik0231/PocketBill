@@ -275,12 +275,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
-                      Bluetooth Wireless
+                      Bluetooth Wireless (BLE GATT)
                     </span>
                     <Badge variant="brand" size="xs">Recommended for Mobile</Badge>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Fast 1-tap wireless printing from Android phones and Chrome laptops. Direct ESC/POS printing.
+                    Fast 1-tap wireless printing for BLE (Bluetooth 4.0+) thermal printers. For older Bluetooth 2.0/3.0 Classic printers, pair in device settings and choose System Print.
                   </p>
                 </div>
               </button>
@@ -300,12 +300,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
-                      USB Cable (WebUSB)
+                      USB Cable (WebUSB / Android OTG)
                     </span>
                     <Badge variant="neutral" size="xs">Desktop / OTG</Badge>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Connect directly via USB cable or USB-C OTG adapter on Chromium browsers.
+                    Direct USB cable or OTG connection. Note: On Windows, existing printer drivers lock WebUSB; if locked, choose System Print.
                   </p>
                 </div>
               </button>
@@ -584,3 +584,4 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
     </Modal>
   );
 };
+
