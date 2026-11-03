@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { usePwa } from '@/context/PwaContext';
 import { INDIAN_STATES, STANDARD_GST_RATES } from '@/lib/calculations/gst';
 import { exportDatabaseToJson, restoreDatabaseFromJson, downloadFile } from '@/lib/export/json-backup';
 import { exportInvoicesToCsv, exportProductsToCsv } from '@/lib/export/csv-export';
@@ -46,6 +47,7 @@ interface StorageMetrics {
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
+  const { isInstalled, openInstallGuide, promptInstall, canDirectInstall } = usePwa();
 
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'business' | 'printer' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
@@ -936,6 +938,58 @@ export const SettingsView: React.FC = () => {
                     </Button>
                   )}
                 </div>
+              )}
+            </div>
+
+            {/* PWA App Installation & Offline Status Card */}
+            <div className="p-4 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center shrink-0 shadow-xs">
+                  PB
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                      PocketBill Offline App (PWA)
+                    </h4>
+                    {isInstalled ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-200 dark:bg-emerald-800 text-emerald-950 dark:text-emerald-100 text-[10px] font-bold">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
+                        Installed
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                        Web Browser Mode
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                    {isInstalled
+                      ? 'PocketBill is running as an installed standalone app with direct hardware and offline storage access.'
+                      : 'Install PocketBill to launch full-screen directly from your desktop or phone home screen without internet.'}
+                  </p>
+                </div>
+              </div>
+
+              {!isInstalled ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={canDirectInstall ? promptInstall : openInstallGuide}
+                  className="gap-1.5 shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Install App</span>
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={openInstallGuide}
+                  className="gap-1.5 shrink-0 text-xs"
+                >
+                  <span>Installation Guide</span>
+                </Button>
               )}
             </div>
 

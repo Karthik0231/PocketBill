@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#162d24" />
+      <stop offset="100%" stop-color="#0a1611" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+  </defs>
+  <!-- Background with rounded corners -->
+  <rect width="512" height="512" rx="112.64" fill="url(#grad)" />
+  <rect x="10.24" y="10.24" width="491.52" height="491.52" rx="102.4" fill="none" stroke="url(#gold)" stroke-width="12.8" stroke-opacity="0.4" />
+  
+  <!-- PB Letters & Retail Cart Icon -->
+  <g fill="none" stroke="url(#gold)" stroke-width="20.48" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 153.6 194.56 L 153.6 368.64" />
+    <path d="M 153.6 194.56 C 245.76 194.56, 245.76 266.24, 153.6 266.24" />
+    <path d="M 276.48 194.56 L 276.48 368.64" />
+    <path d="M 276.48 194.56 C 368.64 194.56, 368.64 266.24, 276.48 266.24" />
+    <path d="M 276.48 266.24 C 378.88 266.24, 378.88 368.64, 276.48 368.64" />
+  </g>
+  <!-- Small Rupee / Indian Retail Accent dot -->
+  <circle cx="368.64" cy="143.36" r="23.04" fill="#10b981" />
+</svg>

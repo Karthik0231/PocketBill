@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle } from 'lucide-react';
+import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download } from 'lucide-react';
 import { BottomSheet } from '../ui/BottomSheet';
+import { usePwa } from '@/context/PwaContext';
 
 interface BottomNavProps {
   currentView: string;
@@ -16,6 +17,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onOpenHelp,
 }) => {
   const [showMore, setShowMore] = useState(false);
+  const { isInstalled, openInstallGuide } = usePwa();
 
   const navItems = [
     { id: 'billing', label: 'New Bill', icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
@@ -118,6 +120,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">Settings</span>
           </button>
+
+          {!isInstalled && (
+            <button
+              onClick={() => {
+                setShowMore(false);
+                openInstallGuide();
+              }}
+              className="flex items-center justify-center gap-2 p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-center transition-colors col-span-3 font-bold text-xs"
+            >
+              <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>Install PocketBill App (Offline POS)</span>
+            </button>
+          )}
 
           <button
             onClick={() => {

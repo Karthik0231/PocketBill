@@ -348,8 +348,8 @@ export function DataTable<T extends Record<string, any>>({
               </button>
             </div>
 
-            {/* Column Visibility Menu */}
-            <div className="relative">
+            {/* Column Visibility Menu (Desktop & Tablet) */}
+            <div className="relative hidden sm:block">
               <Button
                 variant="outline"
                 size="sm"
@@ -358,7 +358,7 @@ export function DataTable<T extends Record<string, any>>({
                 title="Customize table columns"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-500" />
-                <span className="hidden sm:inline">Columns</span>
+                <span>Columns</span>
               </Button>
 
               {isColumnPickerOpen && (

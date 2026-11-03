@@ -24,6 +24,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { printerService, PrinterConnectionStatus } from '@/lib/printing/printer-service';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
+import { usePwa } from '@/context/PwaContext';
 
 interface PosTopUtilityBarProps {
   onSelectView: (view: string) => void;
@@ -46,6 +47,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
 }) => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
+  const { isInstalled, openInstallGuide } = usePwa();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [printerStatus, setPrinterStatus] = useState<PrinterConnectionStatus>(printerService.getStatus());
@@ -183,6 +185,19 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             <span>100% Offline</span>
           </div>
 
+          {/* Persistent Install App Button on desktop */}
+          {!isInstalled && (
+            <button
+              type="button"
+              onClick={openInstallGuide}
+              className="hidden md:flex items-center gap-1 px-2 h-7 rounded-md bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/70 text-[11px] font-semibold transition-colors"
+              title="Install PocketBill onto this PC / tablet"
+            >
+              <Download className="w-3.5 h-3.5 text-gold-300" />
+              <span>Install App</span>
+            </button>
+          )}
+
           {/* Keyboard Shortcuts (Desktop) */}
           <button
             onClick={onOpenShortcuts}
@@ -246,6 +261,27 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                   </div>
 
                   <div className="p-1.5 space-y-0.5">
+                    {!isInstalled && (
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          openInstallGuide();
+                        }}
+                        className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 text-left hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors mb-1"
+                      >
+                        <div className="w-8 h-8 rounded-md bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                          <Download className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-xs text-emerald-950 dark:text-emerald-100 block leading-tight">
+                            Install PocketBill App
+                          </span>
+                          <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block truncate">
+                            Run offline with home-screen launch
+                          </span>
+                        </div>
+                      </button>
+                    )}
                     {managementNavItems.map((item) => {
                       const Icon = item.icon;
                       return (

@@ -363,14 +363,14 @@ export const ProductsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Category & Stock Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${
                 selectedCategory === cat
                   ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
@@ -381,13 +381,13 @@ export const ProductsView: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 justify-end">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5 sm:pb-0 sm:justify-end no-scrollbar">
           <button
             type="button"
             onClick={() =>
               setStockFilter(stockFilter === 'low_stock' ? 'all' : 'low_stock')
             }
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${
               stockFilter === 'low_stock'
                 ? 'bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
@@ -402,7 +402,7 @@ export const ProductsView: React.FC = () => {
             onClick={() =>
               setStockFilter(stockFilter === 'out_of_stock' ? 'all' : 'out_of_stock')
             }
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${
               stockFilter === 'out_of_stock'
                 ? 'bg-rose-500/20 border-rose-500 text-rose-900 dark:text-rose-200 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'

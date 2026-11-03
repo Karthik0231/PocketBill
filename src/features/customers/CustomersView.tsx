@@ -263,13 +263,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Top Filter & View Toggle Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
         {/* Balance Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
             type="button"
             onClick={() => setBalanceFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'all'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
@@ -281,7 +281,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           <button
             type="button"
             onClick={() => setBalanceFilter('has_balance')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'has_balance'
                 ? 'bg-rose-700 text-white font-semibold shadow-xs'
                 : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100'
@@ -296,7 +296,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           <button
             type="button"
             onClick={() => setBalanceFilter('zero_balance')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'zero_balance'
                 ? 'bg-emerald-700 text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'

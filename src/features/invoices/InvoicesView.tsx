@@ -344,13 +344,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Date & Status Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
         {/* Date Filters */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
             type="button"
             onClick={() => setDateFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === 'all'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'all'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
@@ -360,7 +360,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('today')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === 'today'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'today'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
@@ -370,7 +370,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('7days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === '7days'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '7days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
@@ -380,7 +380,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('30days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === '30days'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '30days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
@@ -390,11 +390,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         </div>
 
         {/* Status Filters */}
-        <div className="flex items-center gap-1.5 shrink-0 justify-end text-xs">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5 sm:pb-0 sm:justify-end text-xs no-scrollbar">
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'paid'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'paid'
                 ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
@@ -404,7 +404,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'unpaid' ? 'all' : 'unpaid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'unpaid'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'unpaid'
                 ? 'bg-amber-700 text-white border-amber-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
@@ -414,7 +414,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'cancelled'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'cancelled'
                 ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}

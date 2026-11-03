@@ -141,9 +141,9 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-8">
       {/* Date Filter Bar */}
-      <div className="bg-white dark:bg-neutral-900 p-3.5 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-          <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
+      <div className="bg-white dark:bg-neutral-900 p-2.5 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5 no-scrollbar">
+          <Calendar className="w-4 h-4 text-neutral-400 mr-1 shrink-0" />
           {[
             { id: 'today', label: 'Today' },
             { id: '7days', label: 'Last 7 Days' },
@@ -153,7 +153,7 @@ export const ReportsView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setPeriod(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${period === tab.id
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 whitespace-nowrap ${period === tab.id
                   ? 'bg-[#162d24] text-white shadow-xs font-semibold'
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
                 }`}
@@ -164,29 +164,29 @@ export const ReportsView: React.FC = () => {
         </div>
 
         {period === 'custom' && (
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs overflow-x-auto pb-0.5">
             <Input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-8 text-xs"
+              className="h-8 text-xs shrink-0"
             />
-            <span className="text-neutral-400">to</span>
+            <span className="text-neutral-400 shrink-0">to</span>
             <Input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-8 text-xs"
+              className="h-8 text-xs shrink-0"
             />
           </div>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsDayCloseOpen(true)}
-            className="flex items-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-100"
+            className="flex items-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-100 shrink-0 whitespace-nowrap"
             title="Daily Cash Drawer Reconciliation & Galla Report"
           >
             <Banknote className="w-3.5 h-3.5 text-emerald-600" />
@@ -197,7 +197,7 @@ export const ReportsView: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleExportGstCsv}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export GST CSV</span>

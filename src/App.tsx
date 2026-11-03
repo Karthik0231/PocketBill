@@ -7,6 +7,8 @@ import { BottomNav } from './components/layout/BottomNav';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { HelpGuideModal } from './components/layout/HelpGuideModal';
 import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
+import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
+import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 
 import { OverviewView } from './features/overview/OverviewView';
 import { BillingView } from './features/billing/BillingView';
@@ -195,6 +197,10 @@ export const App: React.FC = () => {
           showToast(`Switched to ${mode.toUpperCase()} billing mode`, 'info');
         }}
       />
+
+      {/* PWA First-Visit Offer Banner & Persistent Install Modal */}
+      <PwaInstallBanner />
+      <PwaInstallModal />
 
       {/* Global Invoice Preview Modal */}
       {selectedInvoiceForModal && (

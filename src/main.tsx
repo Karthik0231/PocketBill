@@ -3,13 +3,20 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { SettingsProvider } from './context/SettingsContext';
 import { ToastProvider } from './context/ToastContext';
+import { PwaProvider } from './context/PwaContext';
+import { registerSW } from 'virtual:pwa-register';
 import './index.css';
+
+// Auto-register service worker for offline PWA functionality
+registerSW({ immediate: true });
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
       <ToastProvider>
-        <App />
+        <PwaProvider>
+          <App />
+        </PwaProvider>
       </ToastProvider>
     </SettingsProvider>
   </React.StrictMode>

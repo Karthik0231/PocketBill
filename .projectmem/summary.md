@@ -6,6 +6,7 @@ _Last updated: 2026-11-03_
 Replace this placeholder with a concise description of what this project does, who it serves, and the main technologies or runtime assumptions.
 
 ## Recent issues
+- [DONE] #0011 Add PWA install prompt with first-visit banner, persistent install button, and fix mobile topbar spacing/pills on management and POS pages [src/] (fixed)
 - [DONE] #0010 Separate desktop into dedicated full-screen POS terminal workspace and collapsible management workspace [src/App.tsx] (fixed)
 - [DONE] #0009 Post-redesign visual QA and UX polish: investigate catalogue count, fix clipped categories, advance POS card and cart styling, create reusable data table system, overhaul Help guide and Settings, ensure responsive and accessible layouts. [src/] (fixed)
 - [DONE] #0008 PocketBill 2.0 UX Redesign: full product catalogue in POS, Quick Bill unification, simplified modals, onboarding help guide [src/features/billing/BillingView.tsx] (fixed)
@@ -15,7 +16,7 @@ Replace this placeholder with a concise description of what this project does, w
 - [DONE] #0004 Backup missing 4 new PocketBill 2.0 tables (heldBills, khataTransactions, cashShifts, cashMovements) [src/lib/export/json-backup.ts:24] (fixed)
 - [DONE] #0003 Invoice cancellation rolls back customer balance but does not record offsetting Khata transaction or cash refund movement [src/features/invoices/InvoicesView.tsx:117] (fixed)
 - [DONE] #0002 Resuming parked bill when cart is not empty overwrites active cart without warning or parking [src/features/billing/BillingView.tsx:325] (fixed)
-- [DONE] #0001 Backup and restore missing new tables: khataTransactions, cashMovements, cashShifts, heldBills [src/lib/export/json-backup.ts:7] (fixed)
+- ...and 1 older fixed issue not shown (`pjm search`, or `get_issue(issue_id)` via MCP)
 
 ## Decisions
 - Initialize PocketBill - Premium Offline Billing & POS Application [package.json:1]

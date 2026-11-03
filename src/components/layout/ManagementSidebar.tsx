@@ -17,6 +17,7 @@ import {
 import { useSettings } from '@/context/SettingsContext';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { useToast } from '@/context/ToastContext';
+import { usePwa } from '@/context/PwaContext';
 
 interface ManagementSidebarProps {
   currentView: string;
@@ -37,6 +38,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
 }) => {
   const { settings } = useSettings();
   const { showToast } = useToast();
+  const { isInstalled, openInstallGuide } = usePwa();
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -164,6 +166,15 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+            {!isInstalled && (
+              <button
+                onClick={openInstallGuide}
+                title="Install PocketBill App"
+                className="p-1.5 rounded-md text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={handleQuickBackup}
               title="Download full JSON backup of local database"
@@ -174,6 +185,17 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
           </div>
         ) : (
           <div>
+            {!isInstalled && (
+              <button
+                type="button"
+                onClick={openInstallGuide}
+                className="w-full mb-2 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-xs"
+                title="Install PocketBill onto your PC or tablet"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-100" />
+                <span>Install App</span>
+              </button>
+            )}
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300 truncate">
                 <HardDrive className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
