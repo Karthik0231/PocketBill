@@ -192,11 +192,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       render: (inv) => (
         <div className="flex items-center gap-2">
           <span
-            className={`font-bold px-2 py-0.5 rounded-md text-xs border ${
-              inv.status === 'cancelled'
+            className={`font-bold px-2 py-0.5 rounded-md text-xs border ${inv.status === 'cancelled'
                 ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-900 text-rose-700 dark:text-rose-300 line-through'
                 : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
-            }`}
+              }`}
           >
             #{inv.invoiceNumber}
           </span>
@@ -258,11 +257,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         return (
           <div className="space-y-1">
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                isPaid
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isPaid
                   ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
                   : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-              }`}
+                }`}
             >
               {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
               {isPaid ? 'Paid' : 'Unpaid'}
@@ -308,11 +306,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       render: (inv) => (
         <div className="text-right">
           <span
-            className={`font-bold text-sm tabular-nums block ${
-              inv.status === 'cancelled'
+            className={`font-bold text-sm tabular-nums block ${inv.status === 'cancelled'
                 ? 'text-neutral-400 line-through'
                 : 'text-neutral-900 dark:text-neutral-100'
-            }`}
+              }`}
           >
             {formatCurrency(inv.grandTotalPaise)}
           </span>
@@ -353,44 +350,40 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
-              dateFilter === 'all'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === 'all'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
-            }`}
+              }`}
           >
             All Dates ({invoices.length})
           </button>
           <button
             type="button"
             onClick={() => setDateFilter('today')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
-              dateFilter === 'today'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === 'today'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
-            }`}
+              }`}
           >
             Today
           </button>
           <button
             type="button"
             onClick={() => setDateFilter('7days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
-              dateFilter === '7days'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === '7days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
-            }`}
+              }`}
           >
             Last 7 Days
           </button>
           <button
             type="button"
             onClick={() => setDateFilter('30days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
-              dateFilter === '30days'
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${dateFilter === '30days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
-            }`}
+              }`}
           >
             Last 30 Days
           </button>
@@ -401,33 +394,30 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-              statusFilter === 'paid'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'paid'
                 ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-            }`}
+              }`}
           >
             Paid Only
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'unpaid' ? 'all' : 'unpaid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-              statusFilter === 'unpaid'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'unpaid'
                 ? 'bg-amber-700 text-white border-amber-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-            }`}
+              }`}
           >
             Unpaid (Khata)
           </button>
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-              statusFilter === 'cancelled'
+            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${statusFilter === 'cancelled'
                 ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-            }`}
+              }`}
           >
             Cancelled
           </button>
