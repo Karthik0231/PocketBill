@@ -71,7 +71,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
   };
 
   return (
-    <header className="h-13 bg-white/95 dark:bg-neutral-900/95 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 backdrop-blur-xs select-none">
+    <header className="h-12 bg-white/95 dark:bg-neutral-900/95 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 backdrop-blur-xs select-none">
       {/* Title & Subtitle */}
       <div className="flex items-center gap-2 min-w-0 pr-2">
         <div className="min-w-0">
@@ -87,44 +87,43 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
 
       {/* Actions */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        {/* Prominent Back to POS Button */}
+        {/* Back to POS Button */}
         <button
           type="button"
           onClick={onGoToBilling}
-          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-8 sm:h-8.5 rounded-full sm:rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs transition-all active:scale-[0.98] shrink-0"
+          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-8 rounded-full sm:rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs transition-all active:scale-[0.98] shrink-0"
           title="Return to active POS billing terminal [F1]"
         >
-          <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-100" />
-          <span className="hidden sm:inline">Back to POS Terminal</span>
+          <ShoppingCart className="w-3.5 h-3.5 text-emerald-100" />
+          <span className="hidden sm:inline">Back to POS</span>
           <span className="sm:hidden font-bold">POS</span>
           {activeItemCount > 0 && (
-            <span className="bg-amber-400 text-neutral-950 font-extrabold text-[10px] px-1.5 py-0.2 rounded-full">
+            <span className="bg-amber-400 text-neutral-950 font-extrabold text-[10px] px-1.5 rounded-full leading-5">
               {activeItemCount}
             </span>
           )}
         </button>
 
-        {/* Offline Badge (Desktop) */}
-        <div className="hidden md:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
+        {/* Offline Badge — desktop only */}
+        <div className="hidden md:flex items-center gap-1 px-2.5 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           <span>Local Storage</span>
         </div>
 
-        {/* Install App Button if not standalone installed */}
+        {/* Install App — desktop only (mobile has it in the More drawer) */}
         {!isInstalled && (
           <button
             type="button"
             onClick={openInstallGuide}
-            className="flex items-center gap-1 px-2 sm:px-2.5 h-8 sm:h-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-semibold transition-colors shrink-0"
+            className="hidden sm:flex items-center gap-1 px-2.5 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-semibold transition-colors shrink-0"
             title="Install PocketBill App for offline desktop & mobile launch"
           >
             <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="hidden sm:inline">Install App</span>
-            <span className="sm:hidden">App</span>
+            <span>Install App</span>
           </button>
         )}
 
-        {/* Keyboard shortcuts (Desktop only - hidden on mobile) */}
+        {/* Keyboard shortcuts — desktop only */}
         <button
           type="button"
           onClick={onOpenShortcuts}
@@ -134,7 +133,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           <Keyboard className="w-4 h-4" />
         </button>
 
-        {/* User Guide & Help (Desktop only - mobile accesses via BottomNav) */}
+        {/* Help — desktop only (mobile has it in the More drawer) */}
         {onOpenHelp && (
           <button
             type="button"
