@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download } from 'lucide-react';
 import { BottomSheet } from '../ui/BottomSheet';
 import { usePwa } from '@/context/PwaContext';
+import { BackupBadge } from '@/components/layout/BackupBadge';
 
 interface BottomNavProps {
   currentView: string;
@@ -120,6 +121,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">Settings</span>
           </button>
+
+          {/* Mobile Last Backup Indicator in More Drawer */}
+          <div className="col-span-3 flex items-center justify-between p-2.5 rounded-xl border border-border bg-surface-subtle">
+            <span className="text-xs font-medium text-content">Database Backup Status:</span>
+            <BackupBadge />
+          </div>
 
           {!isInstalled && (
             <button

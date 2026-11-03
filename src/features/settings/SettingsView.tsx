@@ -3,7 +3,15 @@ import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
 import { INDIAN_STATES, STANDARD_GST_RATES } from '@/lib/calculations/gst';
-import { exportDatabaseToJson, restoreDatabaseFromJson, downloadFile } from '@/lib/export/json-backup';
+import {
+  exportDatabaseToJson,
+  downloadFile,
+  inspectBackupPreview,
+  createPreRestoreSafetySnapshot,
+  restoreDatabaseAtomically,
+  BackupPreview,
+  BackupData,
+} from '@/lib/export/json-backup';
 import { exportInvoicesToCsv, exportProductsToCsv } from '@/lib/export/csv-export';
 import { clearDemoData, resetDatabase } from '@/lib/database/seed';
 import { db } from '@/lib/database/db';
@@ -55,6 +63,11 @@ export const SettingsView: React.FC = () => {
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
+  const [pendingBackupData, setPendingBackupData] = useState<BackupData | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [snapshotDownloaded, setSnapshotDownloaded] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -176,6 +189,7 @@ export const SettingsView: React.FC = () => {
       const dateStr = new Date().toISOString().split('T')[0];
       downloadFile(json, `PocketBill_Backup_${dateStr}.json`, 'application/json');
       showToast('Backup JSON downloaded successfully', 'success');
+      loadStorageMetrics();
     } catch (e: any) {
       showToast('Backup export failed: ' + e.message, 'error');
     }
@@ -188,18 +202,48 @@ export const SettingsView: React.FC = () => {
     const reader = new FileReader();
     reader.onload = async (event) => {
       const content = event.target?.result as string;
-      const res = await restoreDatabaseFromJson(content);
-      if (res.success) {
-        showToast(res.message, 'success');
-        // reload settings
-        const fresh = await db.settings.get('current');
-        if (fresh) setFormData(fresh);
-      } else {
-        showToast('Restore failed: ' + res.message, 'error');
+      const previewRes = await inspectBackupPreview(content);
+      if (!previewRes.success || !previewRes.preview || !previewRes.parsedData) {
+        showToast('Invalid backup file: ' + (previewRes.message || 'Cannot inspect contents'), 'error');
+        return;
       }
+
+      setBackupPreview(previewRes.preview);
+      setPendingBackupData(previewRes.parsedData);
+      setSnapshotDownloaded(false);
+      setPreviewModalOpen(true);
     };
     reader.readAsText(file);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingBackupData) return;
+    setIsRestoring(true);
+    try {
+      // 1. Create emergency safety snapshot in separate local store and offer download
+      const snapshot = await createPreRestoreSafetySnapshot();
+      downloadFile(snapshot, `PocketBill_SafetySnapshot_BeforeRestore_${Date.now()}.json`, 'application/json');
+      setSnapshotDownloaded(true);
+
+      // 2. Perform atomic restore inside single read-write transaction
+      const res = await restoreDatabaseAtomically(pendingBackupData);
+      if (res.success) {
+        showToast(res.message, 'success');
+        setPreviewModalOpen(false);
+        setPendingBackupData(null);
+        setBackupPreview(null);
+        const fresh = await db.settings.get('current');
+        if (fresh) setFormData(fresh);
+        loadStorageMetrics();
+      } else {
+        showToast('Restore aborted: ' + res.message, 'error');
+      }
+    } catch (err: any) {
+      showToast('Unexpected restore failure: ' + (err?.message || err), 'error');
+    } finally {
+      setIsRestoring(false);
+    }
   };
 
   const handleClearDemoData = async () => {
@@ -1229,6 +1273,84 @@ export const SettingsView: React.FC = () => {
           });
         }}
       />
+
+      {/* Restore Dry-Run Preview Modal */}
+      {previewModalOpen && backupPreview && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-surface-raised border border-border rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 text-content">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-5 h-5 text-amber-600" />
+                <h3 className="text-base font-bold text-content">Restore Dry-Run Preview</h3>
+              </div>
+              <Pill variant="warning" size="sm" className="font-bold">
+                Pre-Validation Complete
+              </Pill>
+            </div>
+
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs space-y-1">
+              <p className="font-bold text-amber-950 dark:text-amber-200">
+                ⚠️ Review Incoming Data Counts
+              </p>
+              <p className="text-amber-900/90 dark:text-amber-300">
+                Backup file date: <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> (DB v{backupPreview.version}).
+                No changes have been written to IndexedDB.
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-400">
+                Safety snapshot will be saved in separate local storage (<code className="font-mono">pocketbill_pre_restore_snapshot</code>) and auto-downloaded before any overwrite.
+              </p>
+            </div>
+
+            {/* Per-Table Diff Comparison Table */}
+            <div className="max-h-56 overflow-y-auto border border-border rounded-xl">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="bg-surface-subtle border-b border-border text-content-muted">
+                  <tr>
+                    <th className="p-2 font-semibold">Table</th>
+                    <th className="p-2 font-semibold text-right">Current Records</th>
+                    <th className="p-2 font-semibold text-right text-emerald-700 dark:text-emerald-400">After Restore</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {Object.entries(backupPreview.tableCounts).map(([table, counts]) => (
+                    <tr key={table} className="hover:bg-surface-subtle/50">
+                      <td className="p-2 font-medium capitalize">{table}</td>
+                      <td className="p-2 text-right tabular-nums text-content-muted">{counts.current}</td>
+                      <td className="p-2 text-right tabular-nums font-bold text-content">
+                        {counts.incoming}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPreviewModalOpen(false);
+                  setPendingBackupData(null);
+                  setBackupPreview(null);
+                }}
+                disabled={isRestoring}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleConfirmRestore}
+                disabled={isRestoring}
+                className="gap-2 bg-rose-700 hover:bg-rose-800 text-white font-bold"
+              >
+                {isRestoring ? 'Restoring Atomically...' : 'Confirm & Restore Overwrite'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

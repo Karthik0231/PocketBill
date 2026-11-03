@@ -26,6 +26,7 @@ import { printerService, PrinterConnectionStatus } from '@/lib/printing/printer-
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { usePwa } from '@/context/PwaContext';
 import { Pill } from '@/components/ui/Pill';
+import { BackupBadge } from '@/components/layout/BackupBadge';
 
 interface PosTopUtilityBarProps {
   onSelectView: (view: string) => void;
@@ -178,6 +179,11 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
               }`}
             />
           </button>
+
+          {/* Last Backup Badge — Desktop / Tablet from 640px up */}
+          <div className="hidden sm:flex items-center">
+            <BackupBadge showIconOnlyOnCompact />
+          </div>
 
           {/* Offline local storage badge */}
           <div

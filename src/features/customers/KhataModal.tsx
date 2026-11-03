@@ -149,9 +149,9 @@ export const KhataModal: React.FC<KhataModalProps> = ({
         note: `Payment to ${settings.business.name}`,
       });
       if (upiRes.success) {
-        upiNote = `\n💳 Pay via UPI: ${upiId}\nDirect Pay Link: ${upiRes.uri}`;
+        upiNote = `\n💳 *Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*\n• Instant Pay Link: ${upiRes.uri}`;
       } else {
-        upiNote = `\n💳 Pay via UPI ID: ${upiId}`;
+        upiNote = `\n💳 *Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*`;
       }
     }
 

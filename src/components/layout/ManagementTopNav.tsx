@@ -3,6 +3,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { usePwa } from '@/context/PwaContext';
 import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } from 'lucide-react';
 import { Pill } from '@/components/ui/Pill';
+import { BackupBadge } from '@/components/layout/BackupBadge';
 
 interface ManagementTopNavProps {
   currentView: string;
@@ -104,6 +105,11 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
             </Pill>
           )}
         </button>
+
+        {/* Last Backup Badge — Desktop / Tablet from 640px up */}
+        <div className="hidden sm:flex items-center">
+          <BackupBadge />
+        </div>
 
         {/* Offline Badge — desktop only */}
         <div className="hidden md:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-surface-subtle border border-border text-[11px] text-content font-medium">

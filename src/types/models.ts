@@ -391,5 +391,6 @@ export interface AppSettings {
   billing: BillingPreferences;
   ui: UiPreferences;
   printer?: PrinterSettings;
+  lastBackupAt?: string; // ISO timestamp of last successful backup
 }
 

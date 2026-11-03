@@ -12,6 +12,18 @@ import {
   DEFAULT_PRINTER_SETTINGS,
 } from '@/types/models';
 
+// Global diagnostic flag to surface upgrade errors to the UI
+export interface MigrationDiagnostic {
+  hasError: boolean;
+  version?: number;
+  error?: string;
+  timestamp?: string;
+}
+
+export let lastMigrationDiagnostic: MigrationDiagnostic = {
+  hasError: false,
+};
+
 export interface BillDraft {
   id: string; // 'current_draft'
   savedAt: string;
@@ -95,8 +107,15 @@ export class PocketBillDatabase extends Dexie {
               await settingsTable.put(current);
             }
           }
-        } catch (e) {
-          console.warn('Migration upgrade hook note:', e);
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 2,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          // Do not swallow: rethrow to abort migration transaction and refuse to mark DB as upgraded
+          throw new Error(`Database migration to version 2 failed: ${e?.message || e}`);
         }
       });
   }

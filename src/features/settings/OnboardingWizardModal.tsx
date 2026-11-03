@@ -41,7 +41,51 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
     try {
       setIsApplying(true);
 
-      // 1. Update settings
+      const now = new Date().toISOString();
+      const items = (seedProducts && activePreset.starterProducts.length > 0)
+        ? activePreset.starterProducts.map((p) => ({
+            name: p.name,
+            category: p.category,
+            unit: p.unit as any,
+            sellingPrice: p.sellingPrice,
+            mrp: p.mrp,
+            gstRate: p.gstRate as any,
+            pricingType: p.pricingType,
+            stockQuantity: 50,
+            isActive: true,
+            trackInventory: true,
+            createdAt: now,
+            updatedAt: now,
+          }))
+        : [];
+
+      // Single atomic Dexie transaction for settings update AND starter products seeding
+      await db.transaction('rw', [db.settings, db.products], async () => {
+        const currentSettings = await db.settings.get('current');
+        if (currentSettings) {
+          await db.settings.put({
+            ...currentSettings,
+            billing: {
+              ...currentSettings.billing,
+              defaultUnit: activePreset.defaultUnit,
+              quantityDecimals: activePreset.quantityDecimals,
+              experienceMode: activePreset.experienceMode,
+              industry: selectedIndustry,
+            },
+            tax: {
+              ...currentSettings.tax,
+              defaultPricingType: activePreset.defaultPricingType,
+              defaultGstRate: activePreset.defaultGstRate,
+            },
+          });
+        }
+
+        if (items.length > 0) {
+          await db.products.bulkAdd(items);
+        }
+      });
+
+      // Update in-memory context to match persisted DB state
       await updateSettings({
         billing: {
           ...settings.billing,
@@ -57,31 +101,11 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
         },
       });
 
-      // 2. Optionally seed starter products
-      if (seedProducts && activePreset.starterProducts.length > 0) {
-        const now = new Date().toISOString();
-        const items = activePreset.starterProducts.map((p) => ({
-          name: p.name,
-          category: p.category,
-          unit: p.unit as any,
-          sellingPrice: p.sellingPrice,
-          mrp: p.mrp,
-          gstRate: p.gstRate as any,
-          pricingType: p.pricingType,
-          stockQuantity: 50,
-          isActive: true,
-          trackInventory: true,
-          createdAt: now,
-          updatedAt: now,
-        }));
-        await db.products.bulkAdd(items);
-      }
-
       showToast(`Configured for ${activePreset.name}!`, 'success');
       onClose();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to apply preset:', err);
-      showToast('Could not apply preset', 'error');
+      showToast('Could not apply preset: ' + (err?.message || 'Database transaction error'), 'error');
     } finally {
       setIsApplying(false);
     }

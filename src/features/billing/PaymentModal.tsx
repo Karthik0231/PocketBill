@@ -51,10 +51,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null);
   const [upiError, setUpiError] = useState<string | null>(null);
+  const [upiConfirmed, setUpiConfirmed] = useState(false);
+  const [upiRefInput, setUpiRefInput] = useState('');
 
   // Initialize with full amount allocated to default method
   useEffect(() => {
     if (isOpen) {
+      setUpiConfirmed(false);
+      setUpiRefInput('');
       const grandTotalRupees = toRupees(grandTotalPaise);
       setPayments([
         {
@@ -168,6 +172,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    // If UPI is selected with active amount, ensure shopkeeper explicitly confirmed receipt
+    if (upiPayments.length > 0 && totalUpiPaise > 0 && !upiConfirmed) {
+      showToast('Please confirm UPI receipt before recording payment, or switch to cash/credit.', 'error');
+      return;
+    }
+
     setIsFinalizing(true);
     try {
       await onFinalizeBill(payments, cashTenderedPaise);
@@ -356,6 +366,60 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 <strong>UPI Setup Notice:</strong> {upiError} You can still record this payment manually after receiving cash or bank confirmation.
               </div>
             ) : null}
+
+            {/* Explicit Shopkeeper Confirmation Step for UPI */}
+            {upiPayments.length > 0 && upiId && (
+              <div className="p-3 bg-surface-raised rounded-lg border border-sky-300 dark:border-sky-800 space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span>Customer paid via UPI?</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUpiConfirmed(true);
+                        // Assign reference to UPI payment entry
+                        setPayments((prev) =>
+                          prev.map((p) => (p.method === 'upi' ? { ...p, reference: upiRefInput || p.reference } : p))
+                        );
+                      }}
+                      className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${
+                        upiConfirmed
+                          ? 'bg-emerald-700 text-white shadow-xs'
+                          : 'bg-surface-subtle border border-border text-content hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                      }`}
+                    >
+                      ✓ Yes, Confirmed
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUpiConfirmed(false)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                        !upiConfirmed
+                          ? 'bg-neutral-200 dark:bg-neutral-700 text-content'
+                          : 'bg-surface-subtle border border-border text-content-muted'
+                      }`}
+                    >
+                      Not Yet
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <Input
+                    placeholder="Enter UPI UTR / RRN Ref (Optional)"
+                    value={upiRefInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setUpiRefInput(val);
+                      setPayments((prev) =>
+                        prev.map((p) => (p.method === 'upi' ? { ...p, reference: val } : p))
+                      );
+                    }}
+                    className="text-xs py-1"
+                  />
+                </div>
+              </div>
+            )}
 
             {upiPayments.length > 0 && upiId && (
               <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">

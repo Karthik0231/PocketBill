@@ -138,7 +138,7 @@ export async function generateQrDataUrl(
   text: string,
   options?: QrOptions
 ): Promise<string> {
-  const width = options?.width || 220;
+  const width = options?.width || 228; // 57 modules * 4px integer scale
   const margin = options?.margin ?? 4; // ISO standard 4 modules
   const errorCorrectionLevel = options?.errorCorrectionLevel || 'M';
 
