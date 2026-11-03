@@ -10,6 +10,10 @@ export interface BackupData {
     invoices: any[];
     stockMovements: any[];
     settings: any[];
+    heldBills?: any[];
+    khataTransactions?: any[];
+    cashShifts?: any[];
+    cashMovements?: any[];
   };
 }
 
@@ -19,10 +23,14 @@ export async function exportDatabaseToJson(): Promise<string> {
   const invoices = await db.invoices.toArray();
   const stockMovements = await db.stockMovements.toArray();
   const settings = await db.settings.toArray();
+  const heldBills = await db.heldBills.toArray();
+  const khataTransactions = await db.khataTransactions.toArray();
+  const cashShifts = await db.cashShifts.toArray();
+  const cashMovements = await db.cashMovements.toArray();
 
   const backup: BackupData = {
-    version: 1,
-    pocketBillVersion: '1.0.0',
+    version: 2,
+    pocketBillVersion: '2.0.0',
     exportedAt: new Date().toISOString(),
     data: {
       products,
@@ -30,6 +38,10 @@ export async function exportDatabaseToJson(): Promise<string> {
       invoices,
       stockMovements,
       settings,
+      heldBills,
+      khataTransactions,
+      cashShifts,
+      cashMovements,
     },
   };
 
@@ -48,7 +60,9 @@ export function downloadFile(content: string, fileName: string, contentType: str
   URL.revokeObjectURL(url);
 }
 
-export async function restoreDatabaseFromJson(jsonContent: string): Promise<{ success: boolean; message: string }> {
+export async function restoreDatabaseFromJson(
+  jsonContent: string
+): Promise<{ success: boolean; message: string }> {
   try {
     const parsed = JSON.parse(jsonContent);
 
@@ -56,37 +70,76 @@ export async function restoreDatabaseFromJson(jsonContent: string): Promise<{ su
       return { success: false, message: 'Invalid backup file format: missing data field' };
     }
 
-    const { products, customers, invoices, stockMovements, settings } = parsed.data;
+    const {
+      products,
+      customers,
+      invoices,
+      stockMovements,
+      settings,
+      heldBills,
+      khataTransactions,
+      cashShifts,
+      cashMovements,
+    } = parsed.data;
 
-    await db.transaction('rw', [db.products, db.customers, db.invoices, db.stockMovements, db.settings], async () => {
-      if (Array.isArray(products)) {
-        await db.products.clear();
-        if (products.length > 0) await db.products.bulkAdd(products);
+    await db.transaction(
+      'rw',
+      [
+        db.products,
+        db.customers,
+        db.invoices,
+        db.stockMovements,
+        db.settings,
+        db.heldBills,
+        db.khataTransactions,
+        db.cashShifts,
+        db.cashMovements,
+      ],
+      async () => {
+        if (Array.isArray(products)) {
+          await db.products.clear();
+          if (products.length > 0) await db.products.bulkAdd(products);
+        }
+        if (Array.isArray(customers)) {
+          await db.customers.clear();
+          if (customers.length > 0) await db.customers.bulkAdd(customers);
+        }
+        if (Array.isArray(invoices)) {
+          await db.invoices.clear();
+          if (invoices.length > 0) await db.invoices.bulkAdd(invoices);
+        }
+        if (Array.isArray(stockMovements)) {
+          await db.stockMovements.clear();
+          if (stockMovements.length > 0) await db.stockMovements.bulkAdd(stockMovements);
+        }
+        if (Array.isArray(settings) && settings.length > 0) {
+          await db.settings.clear();
+          await db.settings.bulkAdd(settings);
+        }
+        if (Array.isArray(heldBills)) {
+          await db.heldBills.clear();
+          if (heldBills.length > 0) await db.heldBills.bulkAdd(heldBills);
+        }
+        if (Array.isArray(khataTransactions)) {
+          await db.khataTransactions.clear();
+          if (khataTransactions.length > 0) await db.khataTransactions.bulkAdd(khataTransactions);
+        }
+        if (Array.isArray(cashShifts)) {
+          await db.cashShifts.clear();
+          if (cashShifts.length > 0) await db.cashShifts.bulkAdd(cashShifts);
+        }
+        if (Array.isArray(cashMovements)) {
+          await db.cashMovements.clear();
+          if (cashMovements.length > 0) await db.cashMovements.bulkAdd(cashMovements);
+        }
       }
-      if (Array.isArray(customers)) {
-        await db.customers.clear();
-        if (customers.length > 0) await db.customers.bulkAdd(customers);
-      }
-      if (Array.isArray(invoices)) {
-        await db.invoices.clear();
-        if (invoices.length > 0) await db.invoices.bulkAdd(invoices);
-      }
-      if (Array.isArray(stockMovements)) {
-        await db.stockMovements.clear();
-        if (stockMovements.length > 0) await db.stockMovements.bulkAdd(stockMovements);
-      }
-      if (Array.isArray(settings) && settings.length > 0) {
-        await db.settings.clear();
-        await db.settings.bulkAdd(settings);
-      }
-    });
+    );
 
     return {
       success: true,
-      message: `Restored: ${products?.length || 0} products, ${customers?.length || 0} customers, ${invoices?.length || 0} invoices.`,
+      message: `Restored successfully: ${products?.length || 0} products, ${customers?.length || 0} customers, ${invoices?.length || 0} invoices, ${khataTransactions?.length || 0} khata records.`,
     };
   } catch (err: any) {
     return { success: false, message: `Failed to parse backup JSON: ${err?.message || 'Invalid format'}` };
   }
 }
-

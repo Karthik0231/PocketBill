@@ -56,3 +56,4 @@ export function formatFriendlyQuantity(qty: number, unit: string): string {
   }
   return `${qty} ${unit}`;
 }
+

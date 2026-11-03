@@ -200,3 +200,4 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
     </Modal>
   );
 };
+

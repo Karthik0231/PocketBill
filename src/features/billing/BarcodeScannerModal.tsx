@@ -86,36 +86,42 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   const startScanningLoop = () => {
     // Check if browser native BarcodeDetector is supported
     if ('BarcodeDetector' in window) {
-      const barcodeDetector = new (window as any).BarcodeDetector({
-        formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'],
-      });
+      try {
+        const barcodeDetector = new (window as any).BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code'],
+        });
 
-      const detectFrame = async () => {
-        if (!videoRef.current || videoRef.current.readyState < 2) {
-          animationFrameRef.current = requestAnimationFrame(detectFrame);
-          return;
-        }
-
-        try {
-          const barcodes = await barcodeDetector.detect(videoRef.current);
-          if (barcodes.length > 0) {
-            const rawValue = barcodes[0].rawValue;
-            if (rawValue) {
-              playBeep();
-              stopCamera();
-              onDetected(rawValue);
-              onClose();
-              return;
-            }
+        const detectFrame = async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) {
+            animationFrameRef.current = requestAnimationFrame(detectFrame);
+            return;
           }
-        } catch (e) {
-          // ignore frame scan failure
-        }
+
+          try {
+            const barcodes = await barcodeDetector.detect(videoRef.current);
+            if (barcodes.length > 0) {
+              const rawValue = barcodes[0].rawValue;
+              if (rawValue) {
+                playBeep();
+                stopCamera();
+                onDetected(rawValue);
+                onClose();
+                return;
+              }
+            }
+          } catch (e) {
+            // ignore frame scan failure
+          }
+
+          animationFrameRef.current = requestAnimationFrame(detectFrame);
+        };
 
         animationFrameRef.current = requestAnimationFrame(detectFrame);
-      };
-
-      animationFrameRef.current = requestAnimationFrame(detectFrame);
+      } catch (err) {
+        console.warn('BarcodeDetector initialization note:', err);
+      }
+    } else {
+      setCameraError('Live camera scanning requires Chrome/Edge/Android. Use the manual entry or physical barcode scanner below.');
     }
   };
 
@@ -216,3 +222,4 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     </Modal>
   );
 };
+

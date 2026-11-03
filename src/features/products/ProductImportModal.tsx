@@ -26,6 +26,30 @@ interface ParsedRow {
   error?: string;
 }
 
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (char === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
 export const ProductImportModal: React.FC<ProductImportModalProps> = ({
   isOpen,
   onClose,
@@ -74,7 +98,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
       return;
     }
 
-    const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+    const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
     const nameIdx = headers.findIndex((h) => h.includes('name'));
     const catIdx = headers.findIndex((h) => h.includes('cat'));
     const unitIdx = headers.findIndex((h) => h.includes('unit'));
@@ -86,9 +110,10 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
     const stockIdx = headers.findIndex((h) => h.includes('stock') || h.includes('qty'));
 
     const rows: ParsedRow[] = [];
+    const seenBarcodes = new Set<string>();
 
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',').map((c) => c.trim());
+      const cols = parseCsvLine(lines[i]);
       const name = nameIdx !== -1 ? cols[nameIdx] : cols[0];
       const sellingPrice = parseFloat(sellPriceIdx !== -1 ? cols[sellPriceIdx] : cols[3]) || 0;
       const mrp = mrpIdx !== -1 && cols[mrpIdx] ? parseFloat(cols[mrpIdx]) : undefined;
@@ -102,12 +127,19 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
       let isValid = true;
       let error = '';
 
-      if (!name) {
+      if (!name || !name.trim()) {
         isValid = false;
         error = 'Missing product name';
       } else if (sellingPrice <= 0) {
         isValid = false;
         error = 'Selling price must be > 0';
+      } else if (barcode && seenBarcodes.has(barcode)) {
+        isValid = false;
+        error = `Duplicate barcode "${barcode}" in file`;
+      }
+
+      if (barcode && isValid) {
+        seenBarcodes.add(barcode);
       }
 
       rows.push({
@@ -278,3 +310,4 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
     </Modal>
   );
 };
+

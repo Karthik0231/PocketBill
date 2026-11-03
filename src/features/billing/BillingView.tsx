@@ -376,17 +376,43 @@ export const BillingView: React.FC<BillingViewProps> = ({
   };
 
   // Resume Parked Bill
-  const handleResumeBill = (cartData: any) => {
-    if (cartData) {
-      if (cartData.billItems) setBillItems(cartData.billItems);
-      if (cartData.selectedCustomer) setSelectedCustomer(cartData.selectedCustomer);
-      if (cartData.billDiscountType) setBillDiscountType(cartData.billDiscountType);
-      if (cartData.billDiscountValue) setBillDiscountValue(cartData.billDiscountValue);
-      if (cartData.deliveryCharge) setDeliveryCharge(cartData.deliveryCharge);
-      if (cartData.packagingCharge) setPackagingCharge(cartData.packagingCharge);
-      if (cartData.serviceCharge) setServiceCharge(cartData.serviceCharge);
-      if (cartData.billNotes) setBillNotes(cartData.billNotes);
+  const handleResumeBill = async (cartData: any) => {
+    if (!cartData) return;
+
+    // Safety: If active cart currently has items, auto-park it first so cashier never loses current customer's items
+    if (billItems.length > 0) {
+      try {
+        await db.heldBills.add({
+          heldAt: new Date().toISOString(),
+          customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in',
+          customerPhone: selectedCustomer?.phone,
+          itemsCount: billItems.reduce((acc, it) => acc + it.quantity, 0),
+          estimatedTotalPaise: computedInvoice.grandTotalPaise,
+          cartData: {
+            billItems,
+            selectedCustomer,
+            billDiscountType,
+            billDiscountValue,
+            deliveryCharge,
+            packagingCharge,
+            serviceCharge,
+            billNotes,
+          },
+        });
+        showToast('Active bill was parked before resuming', 'info');
+      } catch (e) {
+        console.error('Failed to auto-park active bill:', e);
+      }
     }
+
+    if (cartData.billItems) setBillItems(cartData.billItems);
+    if (cartData.selectedCustomer) setSelectedCustomer(cartData.selectedCustomer);
+    if (cartData.billDiscountType) setBillDiscountType(cartData.billDiscountType);
+    if (cartData.billDiscountValue) setBillDiscountValue(cartData.billDiscountValue);
+    if (cartData.deliveryCharge) setDeliveryCharge(cartData.deliveryCharge);
+    if (cartData.packagingCharge) setPackagingCharge(cartData.packagingCharge);
+    if (cartData.serviceCharge) setServiceCharge(cartData.serviceCharge);
+    if (cartData.billNotes) setBillNotes(cartData.billNotes);
   };
 
   // Update Item fields

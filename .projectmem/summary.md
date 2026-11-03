@@ -1,12 +1,16 @@
 # projectmem - billibob
 
-_Last updated: 2026-11-02_
+_Last updated: 2026-11-03_
 
 ## Project purpose
 Replace this placeholder with a concise description of what this project does, who it serves, and the main technologies or runtime assumptions.
 
 ## Recent issues
-- No issues logged yet.
+- [DONE] #0005 Invoice cancellation did not offset Khata balance or record cash drawer refund [src/features/invoices/InvoicesView.tsx:136] (fixed)
+- [DONE] #0004 Backup missing 4 new PocketBill 2.0 tables (heldBills, khataTransactions, cashShifts, cashMovements) [src/lib/export/json-backup.ts:24] (fixed)
+- [DONE] #0003 Invoice cancellation rolls back customer balance but does not record offsetting Khata transaction or cash refund movement [src/features/invoices/InvoicesView.tsx:117] (fixed)
+- [DONE] #0002 Resuming parked bill when cart is not empty overwrites active cart without warning or parking [src/features/billing/BillingView.tsx:325] (fixed)
+- [DONE] #0001 Backup and restore missing new tables: khataTransactions, cashMovements, cashShifts, heldBills [src/lib/export/json-backup.ts:7] (fixed)
 
 ## Decisions
 - Initialize PocketBill - Premium Offline Billing & POS Application [package.json:1]
@@ -14,9 +18,11 @@ Replace this placeholder with a concise description of what this project does, w
 
 ## Notes
 - gotcha: PocketBill complete with zero server costs, client-side PDF, PWA precache, and 11 passed calculation tests [package.json:1]
+- gotcha: Dexie.js unit tests in Vitest node environment require fake-indexeddb/auto to simulate IndexedDB transactions [package.json]
 
 ## Key files
-- No key files logged yet.
+- `2.0`
+- `Dexie.js`
 
 ## Open questions
 - None logged yet.

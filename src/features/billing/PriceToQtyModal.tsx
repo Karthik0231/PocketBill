@@ -126,3 +126,4 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
     </Modal>
   );
 };
+

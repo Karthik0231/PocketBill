@@ -329,6 +329,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 <strong>UPI ID not configured:</strong> Go to <em>Settings &rarr; Business Profile</em> and set your UPI ID (e.g. yourname@okhdfcbank) to show customer scan-and-pay QR codes here automatically.
               </div>
             ) : null}
+
+            {upiPayments.length > 0 && upiId && (
+              <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
+                ⚠️ <strong>Verification Notice:</strong> Customer scanning this QR sends money directly to your UPI ID. Please check your own UPI app or bank SMS notification to confirm receipt before finalizing.
+              </div>
+            )}
           </div>
         )}
 

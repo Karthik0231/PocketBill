@@ -81,38 +81,40 @@ export const KhataModal: React.FC<KhataModalProps> = ({
       const newBalancePaise = Math.max(0, outstandingPaise - paidPaise);
       const newBalanceRupees = toRupees(newBalancePaise);
 
-      // Record credit entry in ledger
-      const tx: KhataTransaction = {
-        customerId: customer.id,
-        customerName: customer.name,
-        customerPhone: customer.phone,
-        type: 'credit', // payment received from customer
-        amountPaise: paidPaise,
-        balanceAfterPaise: newBalancePaise,
-        paymentMethod: collectMethod,
-        notes: collectNote || 'Payment collected towards outstanding balance',
-        date: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString(),
-      };
-
-      await db.khataTransactions.add(tx);
-
-      // Update customer record
-      await db.customers.update(customer.id, {
-        outstandingBalance: newBalanceRupees,
-        updatedAt: new Date().toISOString(),
-      });
-
-      // Also record in cash movements if paid in cash
-      if (collectMethod === 'cash') {
-        await db.cashMovements.add({
-          type: 'in',
+      await db.transaction('rw', [db.khataTransactions, db.customers, db.cashMovements], async () => {
+        // 1. Record credit entry in ledger
+        const tx: KhataTransaction = {
+          customerId: customer.id!,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          type: 'credit', // payment received from customer
           amountPaise: paidPaise,
-          reason: `Khata collection: ${customer.name}`,
+          balanceAfterPaise: newBalancePaise,
+          paymentMethod: collectMethod,
+          notes: collectNote || 'Payment collected towards outstanding balance',
           date: new Date().toISOString().split('T')[0],
           createdAt: new Date().toISOString(),
+        };
+
+        await db.khataTransactions.add(tx);
+
+        // 2. Update customer record
+        await db.customers.update(customer.id!, {
+          outstandingBalance: newBalanceRupees,
+          updatedAt: new Date().toISOString(),
         });
-      }
+
+        // 3. Also record in cash movements if paid in cash
+        if (collectMethod === 'cash') {
+          await db.cashMovements.add({
+            type: 'in',
+            amountPaise: paidPaise,
+            reason: `Khata collection: ${customer.name}`,
+            date: new Date().toISOString().split('T')[0],
+            createdAt: new Date().toISOString(),
+          });
+        }
+      });
 
       showToast(`Collected ${formatCurrency(paidPaise)} from ${customer.name}`, 'success');
       setShowCollectForm(false);
@@ -362,3 +364,4 @@ Kindly clear this at your earliest convenience. Thank you for your continued pat
     </Modal>
   );
 };
+

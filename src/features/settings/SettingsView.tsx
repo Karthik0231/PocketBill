@@ -3,6 +3,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { INDIAN_STATES, STANDARD_GST_RATES } from '@/lib/calculations/gst';
 import { exportDatabaseToJson, restoreDatabaseFromJson, downloadFile } from '@/lib/export/json-backup';
+import { exportInvoicesToCsv, exportProductsToCsv } from '@/lib/export/csv-export';
 import { clearDemoData, resetDatabase } from '@/lib/database/seed';
 import { db } from '@/lib/database/db';
 import { Button } from '@/components/ui/Button';
@@ -20,9 +21,25 @@ import {
   Trash2,
   CheckCircle2,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Volume2,
+  Database,
+  Layers,
 } from 'lucide-react';
+
+interface StorageMetrics {
+  productsCount: number;
+  productsSizeKB: number;
+  invoicesCount: number;
+  invoicesSizeKB: number;
+  customersCount: number;
+  khataCount: number;
+  customersSizeKB: number;
+  logoSizeKB: number;
+  totalAppSizeKB: number;
+  isPersisted: boolean;
+}
 
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings } = useSettings();
@@ -32,6 +49,7 @@ export const SettingsView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'business' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
+  const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -39,18 +57,93 @@ export const SettingsView: React.FC = () => {
     setFormData(settings);
   }, [settings]);
 
-  useEffect(() => {
-    if (navigator.storage && navigator.storage.estimate) {
-      navigator.storage.estimate().then((est) => {
+  const loadStorageMetrics = async () => {
+    try {
+      const [products, invoices, customers, khata, settingsRows] = await Promise.all([
+        db.products.toArray(),
+        db.invoices.toArray(),
+        db.customers.toArray(),
+        db.khataTransactions.toArray(),
+        db.settings.toArray(),
+      ]);
+
+      const productsSize = Math.round(new Blob([JSON.stringify(products)]).size / 1024);
+      const invoicesSize = Math.round(new Blob([JSON.stringify(invoices)]).size / 1024);
+      const customersSize = Math.round(new Blob([JSON.stringify({ customers, khata })]).size / 1024);
+      const logoSize = settingsRows[0]?.business?.logo
+        ? Math.round(new Blob([settingsRows[0].business.logo]).size / 1024)
+        : 0;
+      const totalSize = productsSize + invoicesSize + customersSize + logoSize;
+
+      let isPersisted = false;
+      if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persisted) {
+        isPersisted = await navigator.storage.persisted();
+      }
+
+      setStorageMetrics({
+        productsCount: products.length,
+        productsSizeKB: productsSize,
+        invoicesCount: invoices.length,
+        invoicesSizeKB: invoicesSize,
+        customersCount: customers.length,
+        khataCount: khata.length,
+        customersSizeKB: customersSize,
+        logoSizeKB: logoSize,
+        totalAppSizeKB: totalSize,
+        isPersisted,
+      });
+
+      if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.estimate) {
+        const est = await navigator.storage.estimate();
         if (est.usage !== undefined && est.quota !== undefined) {
           setStorageEstimate({
             usageMB: Math.round((est.usage / (1024 * 1024)) * 100) / 100,
             quotaMB: Math.round(est.quota / (1024 * 1024)),
           });
         }
-      });
+      }
+    } catch (err) {
+      console.warn('Failed to calculate storage metrics:', err);
     }
-  }, []);
+  };
+
+  useEffect(() => {
+    loadStorageMetrics();
+  }, [activeTab]);
+
+  const handleRequestPersistence = async () => {
+    if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
+      const isGranted = await navigator.storage.persist();
+      if (isGranted) {
+        showToast('Persistent storage granted! Browser will protect PocketBill data.', 'success');
+      } else {
+        showToast('Browser could not grant persistence. Regular JSON backups recommended.', 'info');
+      }
+      loadStorageMetrics();
+    } else {
+      showToast('Storage persistence API not supported on this browser.', 'warning');
+    }
+  };
+
+  const handleExportInvoicesCsv = async () => {
+    const list = await db.invoices.toArray();
+    if (list.length === 0) {
+      showToast('No invoices found to export', 'info');
+      return;
+    }
+    exportInvoicesToCsv(list);
+    showToast(`Exported ${list.length} invoices to CSV`, 'success');
+  };
+
+  const handleExportProductsCsv = async () => {
+    const list = await db.products.toArray();
+    if (list.length === 0) {
+      showToast('No products found to export', 'info');
+      return;
+    }
+    exportProductsToCsv(list);
+    showToast(`Exported ${list.length} products to CSV`, 'success');
+  };
 
   const handleSave = async () => {
     try {
@@ -722,97 +815,230 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 5: Data Management, Backup & Restore */}
+        {/* Tab 5: Storage Intelligence, Data Management & Backup */}
         {activeTab === 'data' && (
           <div className="space-y-5">
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
-              Offline Storage & Database Safety
-            </h3>
-
-            {/* Warning banner */}
-            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-800 dark:text-amber-300 space-y-1">
-                <span className="font-bold block">Local Data Notice</span>
-                <p>
-                  PocketBill stores all your products, customers, and invoices exclusively inside your browser's IndexedDB. No data is ever transmitted to any cloud or external server.
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+              <div>
+                <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  Storage Intelligence & Data Management
+                </h3>
+                <p className="text-xs text-neutral-500">
+                  Inspect real IndexedDB storage footprint, configure browser persistence, and export safety backups.
                 </p>
-                <p className="font-semibold">
-                  Regularly export a JSON backup to protect against browser data cleaning!
+              </div>
+
+              {storageMetrics && (
+                <div className="flex items-center gap-2">
+                  {storageMetrics.isPersisted ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Persistent Storage Active</span>
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleRequestPersistence}
+                      className="text-xs py-1 h-7 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 bg-amber-50/50 hover:bg-amber-100"
+                      title="Ask browser to protect IndexedDB data from automatic cleanup under storage pressure"
+                    >
+                      <ShieldAlert className="w-3.5 h-3.5 text-amber-600 mr-1" />
+                      <span>Enable Persistent Storage</span>
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Storage Usage Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+                <p className="text-[11px] text-neutral-500 font-medium">Product Catalog</p>
+                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                  {storageMetrics?.productsCount || 0} items
+                </p>
+                <p className="text-[10px] text-neutral-400">
+                  ~{storageMetrics?.productsSizeKB || 0} KB data
+                </p>
+              </div>
+
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+                <p className="text-[11px] text-neutral-500 font-medium">Invoices & Bills</p>
+                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                  {storageMetrics?.invoicesCount || 0} bills
+                </p>
+                <p className="text-[10px] text-neutral-400">
+                  ~{storageMetrics?.invoicesSizeKB || 0} KB data
+                </p>
+              </div>
+
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+                <p className="text-[11px] text-neutral-500 font-medium">Customers & Khata</p>
+                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                  {storageMetrics?.customersCount || 0} customers
+                </p>
+                <p className="text-[10px] text-neutral-400">
+                  {storageMetrics?.khataCount || 0} txns (~{storageMetrics?.customersSizeKB || 0} KB)
+                </p>
+              </div>
+
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+                <p className="text-[11px] text-neutral-500 font-medium">Est. PocketBill Footprint</p>
+                <p className="text-lg font-bold text-brand-700 dark:text-brand-400">
+                  ~{storageMetrics?.totalAppSizeKB || 0} KB
+                </p>
+                <p className="text-[10px] text-neutral-400">
+                  Logo: ~{storageMetrics?.logoSizeKB || 0} KB
                 </p>
               </div>
             </div>
 
-            {/* Storage usage indicator */}
+            {/* Browser Storage Quota Bar */}
             {storageEstimate && (
-              <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-neutral-500">Local Browser Storage Used:</span>
-                  <div className="font-bold text-neutral-900 dark:text-neutral-100 mt-0.5">
-                    {storageEstimate.usageMB} MB / ~{storageEstimate.quotaMB} MB available
-                  </div>
+              <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
+                    <HardDrive className="w-4 h-4 text-emerald-600" />
+                    <span>Browser-Reported Storage Quota</span>
+                  </span>
+                  <span className="text-neutral-500">
+                    {storageEstimate.usageMB} MB used of ~{storageEstimate.quotaMB} MB available (
+                    {Math.max(0.01, (storageEstimate.usageMB / storageEstimate.quotaMB) * 100).toFixed(2)}%)
+                  </span>
                 </div>
-                <HardDrive className="w-5 h-5 text-emerald-500" />
+                <div className="w-full bg-neutral-100 dark:bg-neutral-800 h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-emerald-500 h-full rounded-full transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.max(1, (storageEstimate.usageMB / storageEstimate.quotaMB) * 100))}%`,
+                    }}
+                  />
+                </div>
+                <p className="text-[11px] text-neutral-400">
+                  * Note: Browser-reported quota includes cached PWA application shell, fonts, and IndexedDB data.
+                </p>
               </div>
             )}
 
-            {/* Backup & Restore Controls */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl space-y-2">
-                <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 block">
-                  Export JSON Backup
-                </span>
-                <p className="text-[11px] text-neutral-500">
-                  Download complete snapshot of products, customers, invoices, and settings.
+            {/* Offline Data Notice */}
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+              <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <span className="font-bold">Zero-Cloud Offline Invariant:</span>
+                <p>
+                  All business data lives 100% on your device. Clearing browser history or website cookies may delete local IndexedDB tables. Download regular JSON safety backups to your phone, pendrive, or PC!
                 </p>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  fullWidth
-                  onClick={handleExportBackup}
-                  className="flex items-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Backup (.json)</span>
-                </Button>
               </div>
+            </div>
 
-              <div className="p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl space-y-2">
-                <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 block">
-                  Restore from JSON Backup
-                </span>
-                <p className="text-[11px] text-neutral-500">
-                  Upload a previously saved PocketBill JSON backup file.
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".json"
-                  className="hidden"
-                  onChange={handleImportFile}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  fullWidth
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-1.5"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>Select Backup File</span>
-                </Button>
+            {/* Backup & Export Hub */}
+            <div className="space-y-2 pt-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 block">
+                Data Backup & Spreadsheet Exports
+              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                      Full System JSON Backup
+                    </span>
+                    <span className="text-[10px] text-neutral-400">v2.0 Compatible</span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    Saves all products, customers, invoices, Khata ledgers, and cash drawer history in one file.
+                  </p>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    fullWidth
+                    onClick={handleExportBackup}
+                    className="gap-1.5"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Full Backup (.json)</span>
+                  </Button>
+                </div>
+
+                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                      Restore System from Backup
+                    </span>
+                    <span className="text-[10px] text-neutral-400">Safe Merge</span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    Upload a previously saved PocketBill JSON backup to restore all business data.
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json"
+                    className="hidden"
+                    onChange={handleImportFile}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={() => fileInputRef.current?.click()}
+                    className="gap-1.5"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Select & Restore File (.json)</span>
+                  </Button>
+                </div>
+
+                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 block">
+                    Export Invoices to CSV
+                  </span>
+                  <p className="text-[11px] text-neutral-500">
+                    Spreadsheet of all invoices with customer details, taxable breakdown, and GST.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={handleExportInvoicesCsv}
+                    className="gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Invoices Spreadsheet (.csv)</span>
+                  </Button>
+                </div>
+
+                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 block">
+                    Export Products to CSV
+                  </span>
+                  <p className="text-[11px] text-neutral-500">
+                    Inventory list with selling price, cost price, GST rates, HSN, and stock quantity.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={handleExportProductsCsv}
+                    className="gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Products Spreadsheet (.csv)</span>
+                  </Button>
+                </div>
               </div>
             </div>
 
             {/* Clear Data & Reset */}
-            <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
-              <span className="text-xs font-semibold text-rose-600 block">Danger Zone</span>
+            <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2.5">
+              <span className="text-xs font-bold text-rose-600 block">Danger Zone</span>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleClearDemoData}
-                  className="text-neutral-600 dark:text-neutral-400"
+                  className="text-neutral-600 dark:text-neutral-400 text-xs"
                 >
                   <Trash2 className="w-3.5 h-3.5 mr-1" />
                   <span>Clear Demo Products & Customers</span>
@@ -822,6 +1048,7 @@ export const SettingsView: React.FC = () => {
                   variant="danger"
                   size="sm"
                   onClick={handleFactoryReset}
+                  className="text-xs"
                 >
                   <RefreshCw className="w-3.5 h-3.5 mr-1" />
                   <span>Factory Reset Database</span>

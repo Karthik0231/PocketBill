@@ -41,18 +41,59 @@ export class PocketBillDatabase extends Dexie {
       drafts: '&id',
     });
 
-    this.version(2).stores({
-      products: '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt',
-      customers: '++id, name, phone, gstin, updatedAt',
-      invoices: '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise',
-      stockMovements: '++id, productId, type, date',
-      settings: '&id',
-      drafts: '&id',
-      heldBills: '++id, heldAt, customerName',
-      khataTransactions: '++id, customerId, date, type, createdAt',
-      cashShifts: '++id, date, status, openedAt',
-      cashMovements: '++id, shiftId, type, date',
-    });
+    this.version(2)
+      .stores({
+        products: '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt',
+        customers: '++id, name, phone, gstin, updatedAt',
+        invoices: '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise',
+        stockMovements: '++id, productId, type, date',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date',
+      })
+      .upgrade(async (tx) => {
+        // Safe migration: populate new PocketBill 2.0 defaults into existing v1 settings without overwriting user data
+        try {
+          const settingsTable = tx.table('settings');
+          const current = await settingsTable.get('current');
+          if (current) {
+            let changed = false;
+            if (!current.billing) current.billing = {} as any;
+            if (!current.billing.experienceMode) {
+              current.billing.experienceMode = 'standard';
+              changed = true;
+            }
+            if (!current.billing.industry) {
+              current.billing.industry = 'kirana';
+              changed = true;
+            }
+            if (current.billing.voiceAnnounce === undefined) {
+              current.billing.voiceAnnounce = true;
+              changed = true;
+            }
+            if (current.billing.voiceLanguage === undefined) {
+              current.billing.voiceLanguage = 'en-IN';
+              changed = true;
+            }
+            if (current.billing.showSavingsOnReceipt === undefined) {
+              current.billing.showSavingsOnReceipt = true;
+              changed = true;
+            }
+            if (current.billing.showMrpOnReceipt === undefined) {
+              current.billing.showMrpOnReceipt = true;
+              changed = true;
+            }
+            if (changed) {
+              await settingsTable.put(current);
+            }
+          }
+        } catch (e) {
+          console.warn('Migration upgrade hook note:', e);
+        }
+      });
   }
 }
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Invoice } from '@/types/models';
-import { formatCurrency, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, toRupees, toPaise } from '@/lib/calculations/money';
 import { exportInvoicesToCsv } from '@/lib/export/csv-export';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
@@ -71,60 +71,102 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
     let alreadyCancelled = false;
 
-    await db.transaction('rw', [db.invoices, db.products, db.stockMovements, db.customers], async () => {
-      // Check if already cancelled to prevent duplicate inventory restoration
-      const current = await db.invoices.get(invoice.id!);
-      if (!current || current.status === 'cancelled') {
-        alreadyCancelled = true;
-        return;
-      }
+    await db.transaction(
+      'rw',
+      [db.invoices, db.products, db.stockMovements, db.customers, db.khataTransactions, db.cashMovements],
+      async () => {
+        // Check if already cancelled to prevent duplicate inventory restoration
+        const current = await db.invoices.get(invoice.id!);
+        if (!current || current.status === 'cancelled') {
+          alreadyCancelled = true;
+          return;
+        }
 
-      // 1. Mark invoice cancelled
-      await db.invoices.update(invoice.id!, {
-        status: 'cancelled',
-        isCancelled: true,
-        cancelReason: reason,
-        cancelledAt: new Date().toISOString(),
-        paymentStatus: 'refunded',
-      });
+        const now = new Date();
+        const todayStr = now.toISOString().split('T')[0];
 
-      // 2. Restore stock
-      if (settings.billing.trackInventory) {
-        for (const it of invoice.items) {
-          if (it.productId) {
-            const p = await db.products.get(it.productId);
-            if (p && p.trackInventory) {
-              const prev = p.stockQuantity;
-              const restored = Math.round((prev + it.quantity) * 10000) / 10000;
-              await db.products.update(p.id!, { stockQuantity: restored });
+        // 1. Mark invoice cancelled
+        await db.invoices.update(invoice.id!, {
+          status: 'cancelled',
+          isCancelled: true,
+          cancelReason: reason,
+          cancelledAt: now.toISOString(),
+          paymentStatus: 'refunded',
+        });
 
-              await db.stockMovements.add({
-                productId: p.id!,
-                productName: p.name,
-                change: it.quantity,
-                previousStock: prev,
-                newStock: restored,
-                type: 'cancellation_restored',
-                referenceId: invoice.invoiceNumber,
-                notes: `Invoice cancelled: ${reason}`,
-                date: new Date().toISOString(),
+        // 2. Restore stock
+        if (settings.billing.trackInventory) {
+          for (const it of invoice.items) {
+            if (it.productId) {
+              const p = await db.products.get(it.productId);
+              if (p && p.trackInventory) {
+                const prev = p.stockQuantity;
+                const restored = Math.round((prev + it.quantity) * 10000) / 10000;
+                await db.products.update(p.id!, { stockQuantity: restored });
+
+                await db.stockMovements.add({
+                  productId: p.id!,
+                  productName: p.name,
+                  change: it.quantity,
+                  previousStock: prev,
+                  newStock: restored,
+                  type: 'cancellation_restored',
+                  referenceId: invoice.invoiceNumber,
+                  notes: `Invoice cancelled: ${reason}`,
+                  date: now.toISOString(),
+                });
+              }
+            }
+          }
+        }
+
+        // 3. Rollback customer ledger & record Khata reversal if applicable
+        if (invoice.customerId) {
+          const c = await db.customers.get(invoice.customerId);
+          if (c) {
+            const newOutstandingRupees = Math.max(
+              0,
+              (c.outstandingBalance || 0) - toRupees(invoice.balanceDuePaise)
+            );
+            await db.customers.update(c.id!, {
+              totalPurchases: Math.max(0, (c.totalPurchases || 0) - toRupees(invoice.grandTotalPaise)),
+              outstandingBalance: newOutstandingRupees,
+            });
+
+            if (invoice.balanceDuePaise > 0) {
+              await db.khataTransactions.add({
+                customerId: invoice.customerId,
+                customerName: invoice.customerName,
+                customerPhone: invoice.customerPhone,
+                type: 'credit',
+                amountPaise: invoice.balanceDuePaise,
+                balanceAfterPaise: toPaise(newOutstandingRupees),
+                invoiceNumber: invoice.invoiceNumber,
+                paymentMethod: 'other',
+                notes: `Reversal for cancelled invoice #${invoice.invoiceNumber}: ${reason}`,
+                date: todayStr,
+                createdAt: now.toISOString(),
               });
             }
           }
         }
-      }
 
-      // 3. Rollback customer ledger if applicable
-      if (invoice.customerId) {
-        const c = await db.customers.get(invoice.customerId);
-        if (c) {
-          await db.customers.update(c.id!, {
-            totalPurchases: Math.max(0, (c.totalPurchases || 0) - toRupees(invoice.grandTotalPaise)),
-            outstandingBalance: Math.max(0, (c.outstandingBalance || 0) - toRupees(invoice.balanceDuePaise)),
+        // 4. Record cash refund in drawer movements if cash was tendered
+        const cashPaidPaise = invoice.payments
+          .filter((p) => p.method === 'cash')
+          .reduce((acc, p) => acc + p.amountPaise, 0);
+
+        if (cashPaidPaise > 0) {
+          await db.cashMovements.add({
+            type: 'out',
+            amountPaise: cashPaidPaise,
+            reason: `Cash refund for cancelled invoice #${invoice.invoiceNumber}`,
+            date: todayStr,
+            createdAt: now.toISOString(),
           });
         }
       }
-    });
+    );
 
     if (alreadyCancelled) {
       showToast(`Invoice #${invoice.invoiceNumber} was already cancelled`, 'warning');
