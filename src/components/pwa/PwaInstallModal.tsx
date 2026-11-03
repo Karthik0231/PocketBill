@@ -204,3 +204,4 @@ export const PwaInstallModal: React.FC = () => {
     </Modal>
   );
 };
+

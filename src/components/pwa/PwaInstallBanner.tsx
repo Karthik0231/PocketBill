@@ -60,3 +60,4 @@ export const PwaInstallBanner: React.FC = () => {
     </aside>
   );
 };
+
