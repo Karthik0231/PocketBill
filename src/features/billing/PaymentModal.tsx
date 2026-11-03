@@ -50,6 +50,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [cashTenderedRupees, setCashTenderedRupees] = useState<number>(0);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null);
+  const [upiError, setUpiError] = useState<string | null>(null);
 
   // Initialize with full amount allocated to default method
   useEffect(() => {
@@ -80,34 +81,60 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   // Generate dynamic offline UPI QR code whenever UPI is active
   useEffect(() => {
-    if (!isOpen || upiPayments.length === 0 || !upiId || totalUpiPaise <= 0) {
+    if (!isOpen || upiPayments.length === 0) {
       setUpiQrUrl(null);
+      setUpiError(null);
       return;
     }
 
-    const uri = buildUpiPayUri({
+    if (!upiId) {
+      setUpiQrUrl(null);
+      setUpiError('UPI ID not configured in Settings → Business Profile.');
+      return;
+    }
+
+    if (totalUpiPaise <= 0) {
+      setUpiQrUrl(null);
+      setUpiError('UPI allocation must be greater than ₹0.00.');
+      return;
+    }
+
+    const res = buildUpiPayUri({
       upiId,
       businessName: settings.business.name,
-      amountRupees: toRupees(totalUpiPaise),
+      amountPaise: totalUpiPaise,
     });
 
-    generateQrDataUrl(uri, { width: 170 })
+    if (!res.success) {
+      setUpiQrUrl(null);
+      setUpiError(res.error);
+      return;
+    }
+
+    setUpiError(null);
+    generateQrDataUrl(res.uri, { width: 180, margin: 4, errorCorrectionLevel: 'M' })
       .then((url) => setUpiQrUrl(url))
       .catch((err) => {
         console.error('Failed to generate UPI QR:', err);
         setUpiQrUrl(null);
+        setUpiError('Failed to render QR code image.');
       });
   }, [isOpen, upiPayments.length, totalUpiPaise, upiId, settings.business.name]);
 
   const handleCopyUpiLink = () => {
     if (!upiId) return;
-    const uri = buildUpiPayUri({
+    const res = buildUpiPayUri({
       upiId,
       businessName: settings.business.name,
-      amountRupees: toRupees(totalUpiPaise),
+      amountPaise: totalUpiPaise,
     });
-    navigator.clipboard.writeText(uri);
-    showToast('UPI payment URI copied to clipboard', 'info');
+
+    if (res.success) {
+      navigator.clipboard.writeText(res.uri);
+      showToast('UPI payment URI copied to clipboard', 'info');
+    } else {
+      showToast(res.error, 'error');
+    }
   };
 
   const handleUpdatePayment = (index: number, updates: Partial<PaymentEntry>) => {
@@ -324,9 +351,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   </div>
                 </div>
               </div>
-            ) : !upiId ? (
-              <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-amber-200 dark:border-amber-900/40 text-xs text-amber-800 dark:text-amber-300">
-                <strong>UPI ID not configured:</strong> Go to <em>Settings &rarr; Business Profile</em> and set your UPI ID (e.g. yourname@okhdfcbank) to show customer scan-and-pay QR codes here automatically.
+            ) : upiError ? (
+              <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+                <strong>UPI Setup Notice:</strong> {upiError} You can still record this payment manually after receiving cash or bank confirmation.
               </div>
             ) : null}
 

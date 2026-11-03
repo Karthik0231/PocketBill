@@ -4,6 +4,7 @@ import { Customer, KhataTransaction, PaymentMethod } from '@/types/models';
 import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { buildUpiPayUri } from '@/lib/utils/qr';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -136,8 +137,23 @@ export const KhataModal: React.FC<KhataModalProps> = ({
       targetPhone = '91' + targetPhone;
     }
 
-    const upiId = settings.business.bankDetails?.upiId;
-    const upiNote = upiId ? `\n💳 Pay via UPI: ${upiId}` : '';
+    const upiId = settings.business.bankDetails?.upiId?.trim();
+    let upiNote = '';
+    if (upiId) {
+      // TODO: outstandingBalance stored as float rupees; convert to integer paise until customer money-to-paise migration
+      const duePaise = Math.round((customer.outstandingBalance || 0) * 100);
+      const upiRes = buildUpiPayUri({
+        upiId,
+        businessName: settings.business.name,
+        amountPaise: duePaise > 0 ? duePaise : undefined,
+        note: `Payment to ${settings.business.name}`,
+      });
+      if (upiRes.success) {
+        upiNote = `\n💳 Pay via UPI: ${upiId}\nDirect Pay Link: ${upiRes.uri}`;
+      } else {
+        upiNote = `\n💳 Pay via UPI ID: ${upiId}`;
+      }
+    }
 
     const text = `Namaste *${customer.name}* 🙏,
 
