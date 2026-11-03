@@ -6,6 +6,7 @@ _Last updated: 2026-11-03_
 Replace this placeholder with a concise description of what this project does, who it serves, and the main technologies or runtime assumptions.
 
 ## Recent issues
+- [DONE] #0010 Separate desktop into dedicated full-screen POS terminal workspace and collapsible management workspace [src/App.tsx] (fixed)
 - [DONE] #0009 Post-redesign visual QA and UX polish: investigate catalogue count, fix clipped categories, advance POS card and cart styling, create reusable data table system, overhaul Help guide and Settings, ensure responsive and accessible layouts. [src/] (fixed)
 - [DONE] #0008 PocketBill 2.0 UX Redesign: full product catalogue in POS, Quick Bill unification, simplified modals, onboarding help guide [src/features/billing/BillingView.tsx] (fixed)
 - [DONE] #0007 Printer audit: missing line wrap, missing cancelled banner, non-GST 0% tax lines, WebUSB hardcoded interface, silent retry duplicate risk [src/lib/printing/escpos.ts] (fixed)

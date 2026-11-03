@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useSettings } from './context/SettingsContext';
-import { TopNav } from './components/layout/TopNav';
-import { Sidebar } from './components/layout/Sidebar';
+import { PosTopUtilityBar } from './components/layout/PosTopUtilityBar';
+import { ManagementSidebar } from './components/layout/ManagementSidebar';
+import { ManagementTopNav } from './components/layout/ManagementTopNav';
 import { BottomNav } from './components/layout/BottomNav';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { HelpGuideModal } from './components/layout/HelpGuideModal';
+import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
 
 import { OverviewView } from './features/overview/OverviewView';
 import { BillingView } from './features/billing/BillingView';
@@ -14,26 +16,27 @@ import { InvoicesView } from './features/invoices/InvoicesView';
 import { ReportsView } from './features/reports/ReportsView';
 import { SettingsView } from './features/settings/SettingsView';
 import { HelpView } from './features/help/HelpView';
-import { Customer, Invoice } from './types/models';
+import { Customer, ExperienceMode, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
 import { useToast } from './context/ToastContext';
 
 export const App: React.FC = () => {
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
 
   const [currentView, setCurrentView] = useState<string>('billing');
   const [isQuickBill, setIsQuickBill] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [activeItemCount, setActiveItemCount] = useState(0);
 
   // Cross-module states
   const [selectedInvoiceForModal, setSelectedInvoiceForModal] = useState<Invoice | null>(null);
 
   const handleDuplicateInvoice = async (invoice: Invoice) => {
-    // Put draft with invoice items
     await db.drafts.put({
       id: 'current_draft',
       savedAt: new Date().toISOString(),
@@ -58,84 +61,113 @@ export const App: React.FC = () => {
       },
     });
     setCurrentView('billing');
-    window.location.reload(); // reload draft
+    window.location.reload();
   };
 
   const handleBillCustomer = (customer: Customer) => {
-    // Navigate to billing with customer
     setCurrentView('billing');
     showToast(`Billing customer: ${customer.name}`, 'info');
   };
 
+  const isPosWorkspace = currentView === 'billing';
+
   return (
     <div
-      className={`flex h-screen w-full bg-[#FAF8F5] dark:bg-[#121614] text-neutral-800 dark:text-neutral-100 overflow-hidden ${
+      className={`h-screen w-full bg-[#FAF8F5] dark:bg-[#121614] text-neutral-800 dark:text-neutral-100 overflow-hidden ${
         settings.ui?.textSize === 'large' ? 'text-[15px]' : ''
       }`}
     >
-      {/* Desktop & Tablet Sidebar */}
-      <Sidebar
-        currentView={currentView}
-        onSelectView={setCurrentView}
-        activeItemCount={activeItemCount}
-        isQuickBill={isQuickBill}
-        onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
-        onOpenHelp={() => setIsHelpOpen(true)}
-      />
+      {/* 1. DEDICATED POS TERMINAL WORKSPACE */}
+      {isPosWorkspace ? (
+        <div className="flex flex-col h-full w-full overflow-hidden">
+          {/* POS Terminal Top Utility Strip */}
+          <PosTopUtilityBar
+            onSelectView={setCurrentView}
+            activeItemCount={activeItemCount}
+            isQuickBill={isQuickBill}
+            onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
+            onOpenShortcuts={() => setIsShortcutsOpen(true)}
+            onOpenHelp={() => setIsHelpOpen(true)}
+            onOpenExperienceModal={() => setIsExperienceModalOpen(true)}
+          />
 
-      {/* Main Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        <TopNav
-          currentView={currentView}
-          onOpenShortcuts={() => setIsShortcutsOpen(true)}
-          onOpenHelp={() => setIsHelpOpen(true)}
-          isQuickBill={isQuickBill}
-          onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
-        />
-
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
-          {currentView === 'billing' && (
+          {/* Full-Screen Billing Terminal Body */}
+          <main className="flex-1 min-h-0 overflow-hidden relative">
             <BillingView
               isQuickBill={isQuickBill}
               onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
               onItemCountChange={setActiveItemCount}
             />
-          )}
+          </main>
 
-          {currentView === 'overview' && (
-            <OverviewView
+          {/* Mobile Bottom Navigation for phone screens */}
+          <BottomNav
+            currentView={currentView}
+            onSelectView={setCurrentView}
+            activeItemCount={activeItemCount}
+            onOpenHelp={() => setIsHelpOpen(true)}
+          />
+        </div>
+      ) : (
+        /* 2. DEDICATED MANAGEMENT WORKSPACE */
+        <div className="flex h-full w-full overflow-hidden">
+          {/* Collapsible Management Sidebar Rail */}
+          <ManagementSidebar
+            currentView={currentView}
+            onSelectView={setCurrentView}
+            activeItemCount={activeItemCount}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            onOpenHelp={() => setIsHelpOpen(true)}
+          />
+
+          {/* Management Content Area */}
+          <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <ManagementTopNav
+              currentView={currentView}
               onGoToBilling={() => setCurrentView('billing')}
-              onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
+              activeItemCount={activeItemCount}
+              onOpenShortcuts={() => setIsShortcutsOpen(true)}
+              onOpenHelp={() => setIsHelpOpen(true)}
             />
-          )}
 
-          {currentView === 'products' && <ProductsView />}
+            <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
+              {currentView === 'overview' && (
+                <OverviewView
+                  onGoToBilling={() => setCurrentView('billing')}
+                  onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
+                />
+              )}
 
-          {currentView === 'customers' && (
-            <CustomersView onSelectForBilling={handleBillCustomer} />
-          )}
+              {currentView === 'products' && <ProductsView />}
 
-          {currentView === 'invoices' && (
-            <InvoicesView onDuplicateInvoice={handleDuplicateInvoice} />
-          )}
+              {currentView === 'customers' && (
+                <CustomersView onSelectForBilling={handleBillCustomer} />
+              )}
 
-          {currentView === 'reports' && <ReportsView />}
+              {currentView === 'invoices' && (
+                <InvoicesView onDuplicateInvoice={handleDuplicateInvoice} />
+              )}
 
-          {currentView === 'settings' && <SettingsView />}
+              {currentView === 'reports' && <ReportsView />}
 
-          {currentView === 'help' && <HelpView />}
-        </main>
+              {currentView === 'settings' && <SettingsView />}
 
-        {/* Mobile Bottom Navigation */}
-        <BottomNav
-          currentView={currentView}
-          onSelectView={setCurrentView}
-          activeItemCount={activeItemCount}
-          onOpenHelp={() => setIsHelpOpen(true)}
-        />
-      </div>
+              {currentView === 'help' && <HelpView />}
+            </main>
 
-      {/* Shortcuts Modal */}
+            {/* Mobile Bottom Navigation */}
+            <BottomNav
+              currentView={currentView}
+              onSelectView={setCurrentView}
+              activeItemCount={activeItemCount}
+              onOpenHelp={() => setIsHelpOpen(true)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Global Shortcuts Modal */}
       <ShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
@@ -145,6 +177,23 @@ export const App: React.FC = () => {
       <HelpGuideModal
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
+      />
+
+      {/* Billing Experience Mode Selector Modal */}
+      <ExperienceModeModal
+        isOpen={isExperienceModalOpen}
+        onClose={() => setIsExperienceModalOpen(false)}
+        currentMode={settings.billing.experienceMode || 'standard'}
+        onSelectMode={(mode: ExperienceMode) => {
+          updateSettings({
+            billing: {
+              ...settings.billing,
+              experienceMode: mode,
+            },
+          });
+          setIsExperienceModalOpen(false);
+          showToast(`Switched to ${mode.toUpperCase()} billing mode`, 'info');
+        }}
       />
 
       {/* Global Invoice Preview Modal */}
@@ -164,4 +213,3 @@ export const App: React.FC = () => {
     </div>
   );
 };
-

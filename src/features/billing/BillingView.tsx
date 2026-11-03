@@ -855,160 +855,70 @@ export const BillingView: React.FC<BillingViewProps> = ({
   };
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-24 sm:pb-6">
-      {/* 1. TOP STATUS TOOLBAR */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          {/* Customer Selection & Mode Badges */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsCustomerModalOpen(true)}
-              className="flex-1 sm:flex-initial flex items-center gap-2 px-3 h-9 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-750 transition-colors"
-              title="Select customer for billing [F4]"
-            >
-              <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
-              <span className="truncate max-w-[130px] sm:max-w-[180px]">
-                {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
-              </span>
-              {selectedCustomer?.phone && (
-                <span className="hidden md:inline text-[10px] text-neutral-400">
-                  ({selectedCustomer.phone})
-                </span>
-              )}
-            </button>
-
-            {/* Experience Mode Badge (Desktop/Tablet) */}
-            <button
-              onClick={() => setIsExperienceModalOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-850 text-xs text-neutral-700 dark:text-neutral-300 hover:border-brand-500 font-medium transition-colors"
-              title="Switch Billing Experience Level"
-            >
-              <span className="capitalize font-bold text-brand-700 dark:text-brand-300">
-                {experienceMode}
-              </span>
-              <HelpCircle className="w-3 h-3 text-neutral-400" />
-            </button>
-
-            {/* Quick Bill Toggle (Mobile inline) */}
-            <button
-              onClick={onToggleQuickBill}
-              className={`sm:hidden flex items-center gap-1 px-2.5 h-9 rounded-lg border text-xs font-bold transition-all ${
-                isQuickBill
-                  ? 'bg-amber-500/15 border-amber-500 text-amber-900 dark:text-amber-200'
-                  : 'bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-              }`}
-              title="Toggle Quick Bill Mode"
-            >
-              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-amber-600 fill-amber-500' : 'text-neutral-400'}`} />
-              <span>Quick</span>
-            </button>
-          </div>
-
-          {/* Parked Bills, Next Invoice Number & Quick Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs justify-between sm:justify-end">
-            {/* Quick Bill Toggle (Desktop/Tablet) */}
-            <button
-              onClick={onToggleQuickBill}
-              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-lg border text-xs font-bold transition-all ${
-                isQuickBill
-                  ? 'bg-amber-500/15 border-amber-500 text-amber-900 dark:text-amber-200'
-                  : 'bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50'
-              }`}
-              title="Toggle Quick Bill Mode for high speed counter rush"
-            >
-              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-amber-600 fill-amber-500' : 'text-neutral-400'}`} />
-              <span>Quick Bill</span>
-            </button>
-
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleHoldCurrentBill}
-              disabled={billItems.length === 0}
-              className="gap-1 sm:gap-1.5 h-9 text-xs font-semibold px-2 sm:px-3"
-              title="Park current bill and serve next customer [F6]"
-            >
-              <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
-              <span>Hold</span>
-            </Button>
-
-            <button
-              onClick={() => setIsHeldBillsOpen(true)}
-              className={`flex items-center gap-1 px-2 sm:px-2.5 h-9 rounded-lg border text-xs font-semibold transition-colors ${
-                heldBillsCount > 0
-                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-                  : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-              }`}
-              title="View parked bills"
-            >
-              <PlayCircle className="w-3.5 h-3.5" />
-              <span>Parked</span>
-              {heldBillsCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
-                  {heldBillsCount}
-                </span>
-              )}
-            </button>
-
-            <span className="font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2 sm:px-2.5 h-9 flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs">
-              #{settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
+    <div className="h-full w-full flex flex-col lg:flex-row overflow-hidden bg-[#FAF8F5] dark:bg-neutral-950">
+      {/* 1. MOBILE TOP STATUS TOOLBAR (<lg) */}
+      <div className="lg:hidden bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 p-2.5 flex items-center justify-between gap-2 shrink-0">
+        <button
+          onClick={() => setIsCustomerModalOpen(true)}
+          className="flex-1 flex items-center gap-2 px-2.5 h-8.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-semibold truncate"
+          title="Select customer for billing [F4]"
+        >
+          <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+          <span className="truncate">
+            {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
+          </span>
+          {selectedCustomer?.phone && (
+            <span className="text-[10px] text-neutral-400">
+              ({selectedCustomer.phone})
             </span>
+          )}
+        </button>
 
-            <span className="hidden md:inline-flex">
-              {isInterState ? (
-                <Badge variant="warning" size="xs">IGST</Badge>
-              ) : (
-                <Badge variant="brand" size="xs">CGST+SGST</Badge>
-              )}
-            </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleHoldCurrentBill}
+            disabled={billItems.length === 0}
+            className="h-8.5 px-2 text-xs"
+            title="Park current bill and serve next customer [F6]"
+          >
+            <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
+            <span className="hidden sm:inline">Hold</span>
+          </Button>
 
-            {billItems.length > 0 && (
-              <button
-                onClick={handleClearBill}
-                className="p-2 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                title="Clear current bill"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
+          <button
+            onClick={() => setIsHeldBillsOpen(true)}
+            className={`flex items-center gap-1 px-2 h-8.5 rounded-lg border text-xs font-semibold ${
+              heldBillsCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-800 dark:text-amber-300'
+                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+            }`}
+            title="View parked bills"
+          >
+            <PlayCircle className="w-3.5 h-3.5" />
+            {heldBillsCount > 0 && (
+              <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
+                {heldBillsCount}
+              </span>
             )}
-          </div>
-        </div>
+          </button>
 
-        {/* Quick Bill Notice Banner when active */}
-        {isQuickBill && (
-          <div className="mt-3 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
-            <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-600 fill-amber-500 shrink-0" />
-              <span>
-                <strong>Quick Bill Mode Active:</strong> Scan barcode or type name, press <kbd className="px-1 py-0.5 bg-white dark:bg-neutral-800 border rounded text-[10px]">Enter</kbd> to add. Full GST & stock tracking retained.
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] text-neutral-500 font-medium">Add Qty:</span>
-              {[1, 2, 5, 10].map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => setQuickBillMultiplier(q)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold border transition-colors ${
-                    quickBillMultiplier === q
-                      ? 'bg-amber-600 text-white border-amber-700'
-                      : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700'
-                  }`}
-                >
-                  {q}x
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+          {billItems.length > 0 && (
+            <button
+              onClick={handleClearBill}
+              className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 transition-colors"
+              title="Clear current bill"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 2. MAIN POS WORKSPACE: CATALOGUE (LEFT) & CART SUMMARY (RIGHT) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* LEFT COLUMN: PRODUCT DISCOVERY & CATALOGUE (7 cols) */}
-        <div className="lg:col-span-7 space-y-3.5">
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 sm:p-4 shadow-xs space-y-3">
+      {/* 2. LEFT PANE: PRODUCT DISCOVERY & CATALOGUE */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden border-r border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5] dark:bg-neutral-950">
+        <div className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 p-3 sm:p-3.5 space-y-2.5 shrink-0 shadow-2xs">
             {/* Search, Scan, Custom Item & Grid/List Toggle */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -1217,21 +1127,23 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 </select>
               </div>
             </div>
+          </div>
 
-            {/* PRODUCT CATALOGUE BROWSING CONTAINER */}
-            {totalDisplayProducts === 0 ? (
-              <div className="p-10 text-center rounded-xl bg-neutral-50 dark:bg-neutral-850 border border-dashed border-neutral-200 dark:border-neutral-800">
-                <Package className="w-10 h-10 text-neutral-300 dark:text-neutral-600 mx-auto mb-2" />
-                <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
-                  {productSearch ? `No products matching "${productSearch}"` : 'No products found'}
-                </p>
-                <p className="text-[11px] text-neutral-500 mt-1 max-w-xs mx-auto">
-                  Click "+ Custom" above to bill an item manually, or reset filters.
-                </p>
-              </div>
-            ) : catalogueLayout === 'grid' ? (
-              /* GRID VIEW: 2 to 3 columns for balanced card widths without text truncation */
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3 max-h-[540px] overflow-y-auto pr-1">
+        {/* Scrollable Product Catalogue Grid Body (Takes full available height) */}
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 pb-24 lg:pb-4">
+          {totalDisplayProducts === 0 ? (
+            <div className="p-10 text-center rounded-xl bg-white dark:bg-neutral-900 border border-dashed border-neutral-200 dark:border-neutral-800 max-w-md mx-auto my-6">
+              <Package className="w-10 h-10 text-neutral-300 dark:text-neutral-600 mx-auto mb-2" />
+              <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
+                {productSearch ? `No products matching "${productSearch}"` : 'No products found'}
+              </p>
+              <p className="text-[11px] text-neutral-500 mt-1 max-w-xs mx-auto">
+                Click "+ Custom" above to bill an item manually, or reset filters.
+              </p>
+            </div>
+          ) : catalogueLayout === 'grid' ? (
+            /* Responsive Grid filling available width: 2, 3, 4, 5 columns */
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5">
                 {paginatedProducts.map((p) => {
                   const cartItem = billItems.find((it) => it.productId === p.id);
                   const isOutOfStock = p.trackInventory && p.stockQuantity <= 0;
@@ -1395,27 +1307,91 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 </div>
               </div>
             )}
+        </div>
+      </div>
+
+      {/* 3. RIGHT PANE: DEDICATED DESKTOP POS CART & CHECKOUT TERMINAL */}
+      <div className="hidden lg:flex w-[390px] xl:w-[420px] 2xl:w-[460px] shrink-0 flex-col h-full bg-white dark:bg-neutral-900 border-l border-neutral-200 dark:border-neutral-800 shadow-md overflow-hidden">
+        {/* Pinned Cart Top Header */}
+        <div className="p-3 bg-neutral-50 dark:bg-neutral-850/90 border-b border-neutral-200 dark:border-neutral-800 shrink-0 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              onClick={() => setIsCustomerModalOpen(true)}
+              className="flex-1 flex items-center gap-2 px-2.5 h-8.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold hover:border-emerald-500 transition-colors truncate"
+              title="Select customer for billing [F4]"
+            >
+              <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+              <span className="truncate">
+                {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
+              </span>
+              {selectedCustomer?.phone && (
+                <span className="text-[10px] text-neutral-400 shrink-0">
+                  ({selectedCustomer.phone})
+                </span>
+              )}
+            </button>
+
+            <span className="text-xs text-neutral-500 font-semibold shrink-0">
+              {isInterState ? (
+                <Badge variant="warning" size="xs">IGST</Badge>
+              ) : (
+                <Badge variant="brand" size="xs">CGST+SGST</Badge>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1.5">
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={handleHoldCurrentBill}
+                disabled={billItems.length === 0}
+                className="gap-1 h-7 text-xs font-medium"
+                title="Park bill [F6]"
+              >
+                <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
+                <span>Hold [F6]</span>
+              </Button>
+
+              <button
+                onClick={() => setIsHeldBillsOpen(true)}
+                className={`flex items-center gap-1 px-2 h-7 rounded-md border text-xs font-semibold transition-colors ${
+                  heldBillsCount > 0
+                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                    : 'bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                }`}
+                title="View parked bills"
+              >
+                <PlayCircle className="w-3.5 h-3.5 text-amber-600" />
+                <span>Parked</span>
+                {heldBillsCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
+                    {heldBillsCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-neutral-500 text-[11px]">
+              <span>Items: <strong>{billItems.length}</strong></span>
+              <span>•</span>
+              <span>Units: <strong>{billItems.reduce((acc, it) => acc + it.quantity, 0)}</strong></span>
+              {billItems.length > 0 && (
+                <button
+                  onClick={handleClearBill}
+                  className="p-1 rounded text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  title="Clear bill"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: ACTIVE CART & BILL SUMMARY (5 cols desktop) */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3.5 sticky top-16">
-            {/* Header with Clear Action */}
-            <div className="flex items-center justify-between pb-2.5 border-b border-neutral-100 dark:border-neutral-800">
-              <div className="flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                <h3 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
-                  Current Bill ({billItems.length})
-                </h3>
-              </div>
-              <span className="text-xs text-neutral-500 font-medium">
-                Total Units: <strong>{billItems.reduce((acc, it) => acc + it.quantity, 0)}</strong>
-              </span>
-            </div>
-
-            {/* CART ITEMS SCROLLABLE LIST */}
-            <div className="max-h-[320px] overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 -mx-1 px-1">
+        {/* Scrollable Cart Items List */}
+        <div className="flex-1 overflow-y-auto p-3 divide-y divide-neutral-100 dark:divide-neutral-800">
               {billItems.length === 0 ? (
                 <div className="py-12 text-center text-neutral-400">
                   <ShoppingBag className="w-9 h-9 mx-auto mb-2 opacity-40 text-neutral-400" />
@@ -1549,7 +1525,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
               )}
             </div>
 
-            {/* BILL ADJUSTMENTS (Discounts & Charges) */}
+        {/* Pinned Sticky Cart Footer */}
+        <div className="shrink-0 p-3 bg-neutral-50 dark:bg-neutral-850/95 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
+          {/* BILL ADJUSTMENTS (Discounts & Charges) */}
             {experienceMode !== 'simple' && !isQuickBill && (
               <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
                 {/* Overall Discount */}
@@ -1686,7 +1664,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
           </div>
         </div>
-      </div>
 
       {/* 3. MOBILE FLOATING CART ACTION BAR (<1024px) */}
       <div className="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-[#162d24] text-white px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">

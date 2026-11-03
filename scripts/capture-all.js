@@ -13,148 +13,144 @@ async function run() {
   const browser = await puppeteer.launch({
     executablePath: CHROME_PATH,
     headless: 'new',
-    args: ['--no-sandbox', '--disable-gpu', '--window-size=1280,800'],
+    args: ['--no-sandbox', '--disable-gpu', '--window-size=1440,900'],
   });
 
   const page = await browser.newPage();
-  await page.setViewport({ width: 1280, height: 800 });
+  await page.setViewport({ width: 1440, height: 900 });
 
   console.log('Navigating to http://localhost:5173...');
   await page.goto('http://localhost:5173', { waitUntil: 'networkidle0' });
-  await new Promise((r) => setTimeout(r, 1800));
+  await new Promise((r) => setTimeout(r, 1500));
 
-  // 1. Normal POS with product catalogue
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01-pos-catalogue.png'), fullPage: false });
-  console.log('Saved 01-pos-catalogue.png');
+  // 1. POS Terminal with Empty Cart at 1440px
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-empty-cart-1440px.png'), fullPage: false });
+  console.log('Saved pos-empty-cart-1440px.png');
 
-  // Add multiple items to cart by clicking product cards
+  // 2. POS Terminal at 1920px (Full HD)
+  await page.setViewport({ width: 1920, height: 1080 });
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-empty-cart-1920px.png'), fullPage: false });
+  console.log('Saved pos-empty-cart-1920px.png');
+
+  // 3. POS Terminal at 1366px (Standard Laptop)
+  await page.setViewport({ width: 1366, height: 768 });
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-empty-cart-1366px.png'), fullPage: false });
+  console.log('Saved pos-empty-cart-1366px.png');
+
+  // 4. POS Terminal at 1024px (Tablet Landscape / Compact Counter)
+  await page.setViewport({ width: 1024, height: 768 });
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-empty-cart-1024px.png'), fullPage: false });
+  console.log('Saved pos-empty-cart-1024px.png');
+
+  // Reset to 1440px for interaction testing
+  await page.setViewport({ width: 1440, height: 900 });
+  await new Promise((r) => setTimeout(r, 400));
+
+  // 5. Add Multiple Products to Cart
   await page.evaluate(() => {
     const cards = Array.from(document.querySelectorAll('.grid button'));
-    if (cards.length > 0) cards[0].click();
-    if (cards.length > 1) cards[1].click();
+    if (cards[0]) cards[0].click();
+    if (cards[1]) cards[1].click();
+    if (cards[2]) cards[2].click();
   });
   await new Promise((r) => setTimeout(r, 600));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-multiple-items.png'), fullPage: false });
+  console.log('Saved pos-multiple-items.png');
 
-  // 2. POS with multiple cart items
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '02-pos-cart-multiple.png'), fullPage: false });
-  console.log('Saved 02-pos-cart-multiple.png');
-
-  // 3. Quick Bill mode
+  // 6. Add many items to test internal scroll without pushing checkout button
   await page.evaluate(() => {
-    const btns = Array.from(document.querySelectorAll('button'));
-    const quickBillBtn = btns.find((b) => (b.title && b.title.includes('Quick Bill')) || (b.textContent && b.textContent.includes('Quick Bill')));
-    if (quickBillBtn) quickBillBtn.click();
+    const cards = Array.from(document.querySelectorAll('.grid button'));
+    for (let i = 3; i < Math.min(cards.length, 10); i++) {
+      cards[i].click();
+    }
   });
   await new Promise((r) => setTimeout(r, 600));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '03-pos-quick-bill.png'), fullPage: false });
-  console.log('Saved 03-pos-quick-bill.png');
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-many-items-scroll.png'), fullPage: false });
+  console.log('Saved pos-many-items-scroll.png');
 
-  // Toggle back to normal POS
+  // 7. Quick Bill Mode Active
   await page.evaluate(() => {
-    const btns = Array.from(document.querySelectorAll('button'));
-    const quickBillBtn = btns.find((b) => (b.title && b.title.includes('Quick Bill')) || (b.textContent && b.textContent.includes('Quick Bill')));
-    if (quickBillBtn) quickBillBtn.click();
+    const btns = Array.from(document.querySelectorAll('header button'));
+    const qbBtn = btns.find((b) => b.textContent && b.textContent.includes('Quick Bill'));
+    if (qbBtn) qbBtn.click();
+  });
+  await new Promise((r) => setTimeout(r, 600));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'pos-quick-bill-mode.png'), fullPage: false });
+  console.log('Saved pos-quick-bill-mode.png');
+
+  // Turn off Quick Bill mode
+  await page.evaluate(() => {
+    const btns = Array.from(document.querySelectorAll('header button'));
+    const qbBtn = btns.find((b) => b.textContent && b.textContent.includes('Quick Bill'));
+    if (qbBtn) qbBtn.click();
   });
   await new Promise((r) => setTimeout(r, 400));
 
-  // 4. Dashboard (Overview)
+  // 8. Open Management Menu Dropdown from POS
   await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Overview'));
+    const btns = Array.from(document.querySelectorAll('header button'));
+    const mgmtBtn = btns.find((b) => b.textContent && b.textContent.includes('Management'));
+    if (mgmtBtn) mgmtBtn.click();
+  });
+  await new Promise((r) => setTimeout(r, 500));
+
+  // Navigate to Overview & Insights
+  await page.evaluate(() => {
+    const items = Array.from(document.querySelectorAll('button'));
+    const overviewItem = items.find((b) => b.textContent && b.textContent.includes('Overview & Insights'));
+    if (overviewItem) overviewItem.click();
+  });
+  await new Promise((r) => setTimeout(r, 800));
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'management-overview.png'), fullPage: false });
+  console.log('Saved management-overview.png');
+
+  // 9. Products & Stock in Management Workspace
+  await page.evaluate(() => {
+    const sideBtns = Array.from(document.querySelectorAll('aside nav button'));
+    const btn = sideBtns.find((b) => b.textContent && b.textContent.includes('Products & Stock'));
     if (btn) btn.click();
   });
   await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-dashboard.png'), fullPage: false });
-  console.log('Saved 04-dashboard.png');
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'management-products-datatable.png'), fullPage: false });
+  console.log('Saved management-products-datatable.png');
 
-  // 5. Products view with Advanced DataTable
+  // 10. Customers & Khata in Management Workspace
   await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Products & Stock'));
+    const sideBtns = Array.from(document.querySelectorAll('aside nav button'));
+    const btn = sideBtns.find((b) => b.textContent && b.textContent.includes('Customers'));
     if (btn) btn.click();
   });
   await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '05-products-datatable.png'), fullPage: false });
-  console.log('Saved 05-products-datatable.png');
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'management-customers-datatable.png'), fullPage: false });
+  console.log('Saved management-customers-datatable.png');
 
-  // 6. Add/edit product modal
+  // 11. Invoice History in Management Workspace
   await page.evaluate(() => {
-    const addBtn = Array.from(document.querySelectorAll('button')).find((b) => b.textContent && b.textContent.includes('Add Product'));
-    if (addBtn) addBtn.click();
-  });
-  await new Promise((r) => setTimeout(r, 600));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '06-product-modal.png'), fullPage: false });
-  console.log('Saved 06-product-modal.png');
-
-  // Close modal
-  await page.keyboard.press('Escape');
-  await new Promise((r) => setTimeout(r, 400));
-
-  // 7. Customers view with DataTable
-  await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Customers'));
+    const sideBtns = Array.from(document.querySelectorAll('aside nav button'));
+    const btn = sideBtns.find((b) => b.textContent && b.textContent.includes('Invoice History'));
     if (btn) btn.click();
   });
   await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '07-customers-datatable.png'), fullPage: false });
-  console.log('Saved 07-customers-datatable.png');
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'management-invoices-datatable.png'), fullPage: false });
+  console.log('Saved management-invoices-datatable.png');
 
-  // 8. Invoices view with DataTable
+  // 12. Return to POS Terminal via Emerald Button
   await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Invoice History'));
+    const btn = Array.from(document.querySelectorAll('button')).find(
+      (b) => b.textContent && (b.textContent.includes('Back to POS') || b.textContent.includes('Billing Terminal'))
+    );
     if (btn) btn.click();
   });
   await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '08-invoices-datatable.png'), fullPage: false });
-  console.log('Saved 08-invoices-datatable.png');
 
-  // 10. Reports view
-  await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Reports & GST'));
-    if (btn) btn.click();
-  });
-  await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '10-reports.png'), fullPage: false });
-  console.log('Saved 10-reports.png');
-
-  // 11. Settings view
-  await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Settings'));
-    if (btn) btn.click();
-  });
-  await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '11-settings.png'), fullPage: false });
-  console.log('Saved 11-settings.png');
-
-  // 12. Printer setup in settings
-  await page.evaluate(() => {
-    const tabs = Array.from(document.querySelectorAll('button'));
-    const printerTab = tabs.find((b) => b.textContent && b.textContent.includes('Printer'));
-    if (printerTab) printerTab.click();
-  });
-  await new Promise((r) => setTimeout(r, 600));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '12-printer-setup.png'), fullPage: false });
-  console.log('Saved 12-printer-setup.png');
-
-  // 13. Dedicated Help Guide View
-  await page.evaluate(() => {
-    const navItems = Array.from(document.querySelectorAll('aside nav button'));
-    const btn = navItems.find((b) => b.textContent && b.textContent.includes('Help & User Guide'));
-    if (btn) btn.click();
-  });
-  await new Promise((r) => setTimeout(r, 800));
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, '13-help-guide.png'), fullPage: false });
-  console.log('Saved 13-help-guide.png');
-
-  // MOBILE TESTS: 360px, 390px, 430px
+  // MOBILE TESTS: 390px, 360px, 430px
   const viewports = [
-    { name: '14-mobile-360px.png', width: 360, height: 780 },
-    { name: '14-mobile-390px.png', width: 390, height: 844 },
-    { name: '14-mobile-430px.png', width: 430, height: 932 },
+    { name: 'mobile-pos-390px.png', width: 390, height: 844 },
+    { name: 'mobile-pos-360px.png', width: 360, height: 780 },
+    { name: 'mobile-pos-430px.png', width: 430, height: 932 },
   ];
 
   for (const vp of viewports) {
@@ -180,8 +176,8 @@ async function run() {
         if (reviewBtn) reviewBtn.click();
       });
       await new Promise((r) => setTimeout(r, 600));
-      await mPage.screenshot({ path: path.join(SCREENSHOT_DIR, '15-mobile-cart-bottom-sheet.png'), fullPage: false });
-      console.log('Saved 15-mobile-cart-bottom-sheet.png');
+      await mPage.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-cart-bottom-sheet.png'), fullPage: false });
+      console.log('Saved mobile-cart-bottom-sheet.png');
     }
 
     await mPage.close();
