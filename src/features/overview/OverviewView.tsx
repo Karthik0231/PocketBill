@@ -143,7 +143,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <span className="text-xs font-medium">Total Sales</span>
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-[#162d24] dark:text-emerald-400">
+          <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400">
             {formatCurrency(totalSalesPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">
@@ -157,7 +157,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <span className="text-xs font-medium">Avg Bill Value</span>
             <Receipt className="w-4 h-4 text-brand-600 dark:text-brand-400" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100">
             {formatCurrency(avgBillValuePaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">
@@ -171,7 +171,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <span className="text-xs font-medium">Cash Collected</span>
             <Banknote className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100">
             {formatCurrency(cashCollectedPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">Physical cash in drawer</span>
@@ -183,7 +183,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <span className="text-xs font-medium">UPI & Card</span>
             <QrCode className="w-4 h-4 text-sky-500" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100">
+          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100">
             {formatCurrency(upiCollectedPaise + cardCollectedPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">
@@ -201,7 +201,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               Outstanding Credit Balance in selected period:
             </span>
           </div>
-          <span className="text-sm font-bold font-mono text-rose-600 dark:text-rose-400">
+          <span className="text-sm font-bold text-rose-600 dark:text-rose-400">
             {formatCurrency(pendingPaymentsPaise)}
           </span>
         </div>
@@ -236,7 +236,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                    <span className="font-bold text-neutral-900 dark:text-neutral-100">
                       {formatCurrency(p.revenuePaise)}
                     </span>
                     <span className="text-[10px] text-neutral-400 block">{p.quantity} units</span>
@@ -270,7 +270,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                      <span className="font-bold text-neutral-900 dark:text-neutral-100">
                         {inv.invoiceNumber}
                       </span>
                       {inv.paymentStatus === 'paid' ? (
@@ -287,7 +287,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                   </div>
 
                   <div className="text-right">
-                    <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                    <span className="font-bold text-neutral-900 dark:text-neutral-100">
                       {formatCurrency(inv.grandTotalPaise)}
                     </span>
                     <span className="text-[10px] text-neutral-400 block">

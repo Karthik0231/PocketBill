@@ -149,9 +149,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     {it.hsnSac && <span className="text-[10px] text-neutral-400">HSN: {it.hsnSac}</span>}
                   </td>
                   <td className="p-2.5 text-right">{it.quantity} {it.unit}</td>
-                  <td className="p-2.5 text-right font-mono">₹{it.unitPrice.toFixed(2)}</td>
+                  <td className="p-2.5 text-right font-medium">₹{it.unitPrice.toFixed(2)}</td>
                   <td className="p-2.5 text-right">{it.gstRate}%</td>
-                  <td className="p-2.5 text-right font-mono font-medium">{formatCurrency(it.lineTotalPaise)}</td>
+                  <td className="p-2.5 text-right font-semibold">{formatCurrency(it.lineTotalPaise)}</td>
                 </tr>
               ))}
             </tbody>
@@ -162,32 +162,32 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-lg space-y-1 text-xs">
           <div className="flex justify-between">
             <span className="text-neutral-500">Taxable Amount:</span>
-            <span className="font-mono">{formatCurrency(invoice.taxableTotalPaise)}</span>
+            <span className="font-semibold">{formatCurrency(invoice.taxableTotalPaise)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-neutral-500">Total Tax (GST):</span>
-            <span className="font-mono">{formatCurrency(invoice.taxTotalPaise)}</span>
+            <span className="font-semibold">{formatCurrency(invoice.taxTotalPaise)}</span>
           </div>
           {invoice.roundOffPaise !== 0 && (
             <div className="flex justify-between">
               <span className="text-neutral-500">Round Off:</span>
-              <span className="font-mono">
+              <span className="font-semibold">
                 {invoice.roundOffPaise > 0 ? '+' : ''}{formatCurrency(invoice.roundOffPaise)}
               </span>
             </div>
           )}
           <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral-200 dark:border-neutral-700 text-[#162d24] dark:text-emerald-400">
             <span>Grand Total:</span>
-            <span className="font-mono">{formatCurrency(invoice.grandTotalPaise)}</span>
+            <span className="font-bold">{formatCurrency(invoice.grandTotalPaise)}</span>
           </div>
           <div className="flex justify-between text-xs pt-1">
             <span className="text-neutral-500">Paid Amount:</span>
-            <span className="font-mono">{formatCurrency(invoice.totalPaidPaise)}</span>
+            <span className="font-medium">{formatCurrency(invoice.totalPaidPaise)}</span>
           </div>
           {invoice.balanceDuePaise > 0 && (
             <div className="flex justify-between text-xs font-semibold text-rose-600">
               <span>Balance Due:</span>
-              <span className="font-mono">{formatCurrency(invoice.balanceDuePaise)}</span>
+              <span className="font-bold">{formatCurrency(invoice.balanceDuePaise)}</span>
             </div>
           )}
         </div>

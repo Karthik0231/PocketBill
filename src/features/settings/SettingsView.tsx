@@ -649,7 +649,7 @@ export const SettingsView: React.FC = () => {
               <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850 flex items-center justify-between text-xs">
                 <div>
                   <span className="text-neutral-500">Local Browser Storage Used:</span>
-                  <div className="font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-0.5">
+                  <div className="font-bold text-neutral-900 dark:text-neutral-100 mt-0.5">
                     {storageEstimate.usageMB} MB / ~{storageEstimate.quotaMB} MB available
                   </div>
                 </div>

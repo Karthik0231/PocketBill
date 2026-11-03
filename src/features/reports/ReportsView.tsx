@@ -174,7 +174,7 @@ export const ReportsView: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <span className="text-xs text-neutral-500 font-medium">Net Invoiced Revenue</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-[#162d24] dark:text-emerald-400 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 mt-1">
             {formatCurrency(grandTotalPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
@@ -184,7 +184,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <span className="text-xs text-neutral-500 font-medium">Taxable Sales</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-neutral-900 dark:text-neutral-100 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 mt-1">
             {formatCurrency(taxableSalesPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
@@ -194,7 +194,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <span className="text-xs text-neutral-500 font-medium">Total GST Collected</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {formatCurrency(totalTaxPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
@@ -204,7 +204,7 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <span className="text-xs text-neutral-500 font-medium">Actual Payments Collected</span>
-          <div className="text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+          <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {formatCurrency(totalCollectedPaise)}
           </div>
           <span className="text-[11px] text-rose-500 block mt-0.5">
@@ -245,12 +245,12 @@ export const ReportsView: React.FC = () => {
               <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {rateWiseList.map((r) => (
                   <tr key={r.rate}>
-                    <td className="p-2.5 font-bold font-mono">{r.rate}%</td>
-                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.taxablePaise)}</td>
-                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.cgstPaise)}</td>
-                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.sgstPaise)}</td>
-                    <td className="p-2.5 text-right font-mono">{formatCurrency(r.igstPaise)}</td>
-                    <td className="p-2.5 text-right font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                    <td className="p-2.5 font-bold">{r.rate}%</td>
+                    <td className="p-2.5 text-right">{formatCurrency(r.taxablePaise)}</td>
+                    <td className="p-2.5 text-right">{formatCurrency(r.cgstPaise)}</td>
+                    <td className="p-2.5 text-right">{formatCurrency(r.sgstPaise)}</td>
+                    <td className="p-2.5 text-right">{formatCurrency(r.igstPaise)}</td>
+                    <td className="p-2.5 text-right font-bold text-neutral-900 dark:text-neutral-100">
                       {formatCurrency(r.totalTaxPaise)}
                     </td>
                   </tr>
@@ -259,11 +259,11 @@ export const ReportsView: React.FC = () => {
               <tfoot>
                 <tr className="bg-neutral-50 dark:bg-neutral-850 font-bold border-t border-neutral-300 dark:border-neutral-700">
                   <td className="p-2.5">Total</td>
-                  <td className="p-2.5 text-right font-mono">{formatCurrency(taxableSalesPaise)}</td>
-                  <td className="p-2.5 text-right font-mono">{formatCurrency(cgstPaise)}</td>
-                  <td className="p-2.5 text-right font-mono">{formatCurrency(sgstPaise)}</td>
-                  <td className="p-2.5 text-right font-mono">{formatCurrency(igstPaise)}</td>
-                  <td className="p-2.5 text-right font-mono text-[#162d24] dark:text-emerald-400">
+                  <td className="p-2.5 text-right">{formatCurrency(taxableSalesPaise)}</td>
+                  <td className="p-2.5 text-right">{formatCurrency(cgstPaise)}</td>
+                  <td className="p-2.5 text-right">{formatCurrency(sgstPaise)}</td>
+                  <td className="p-2.5 text-right">{formatCurrency(igstPaise)}</td>
+                  <td className="p-2.5 text-right text-[#162d24] dark:text-emerald-400">
                     {formatCurrency(totalTaxPaise)}
                   </td>
                 </tr>
@@ -282,35 +282,35 @@ export const ReportsView: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
             <span className="text-[11px] text-neutral-500 block">Cash</span>
-            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.cash)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
             <span className="text-[11px] text-neutral-500 block">UPI / QR</span>
-            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.upi)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
             <span className="text-[11px] text-neutral-500 block">Card</span>
-            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.card)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
             <span className="text-[11px] text-neutral-500 block">NetBanking</span>
-            <div className="font-mono font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.bank_transfer)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
             <span className="text-[11px] text-neutral-500 block">Credit / Pay Later</span>
-            <div className="font-mono font-bold text-sm text-rose-600 dark:text-rose-400 mt-0.5">
+            <div className="font-bold text-sm text-rose-600 dark:text-rose-400 mt-0.5">
               {formatCurrency(paymentMethodMap.credit)}
             </div>
           </div>

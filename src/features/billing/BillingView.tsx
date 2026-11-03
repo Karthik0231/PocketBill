@@ -923,35 +923,35 @@ export const BillingView: React.FC<BillingViewProps> = ({
             <div className="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
               <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                 <span>Gross Amount</span>
-                <span className="font-mono">{formatCurrency(computedInvoice.subtotalGrossPaise)}</span>
+                <span className="font-semibold">{formatCurrency(computedInvoice.subtotalGrossPaise)}</span>
               </div>
 
               {computedInvoice.totalDiscountPaise > 0 && (
                 <div className="flex justify-between text-amber-600 dark:text-amber-400 font-medium">
                   <span>Total Discounts</span>
-                  <span className="font-mono">-{formatCurrency(computedInvoice.totalDiscountPaise)}</span>
+                  <span className="font-semibold">-{formatCurrency(computedInvoice.totalDiscountPaise)}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                 <span>Taxable Value</span>
-                <span className="font-mono">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
+                <span className="font-semibold">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
               </div>
 
               {isInterState ? (
                 <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                   <span>IGST</span>
-                  <span className="font-mono">{formatCurrency(computedInvoice.igstTotalPaise)}</span>
+                  <span className="font-semibold">{formatCurrency(computedInvoice.igstTotalPaise)}</span>
                 </div>
               ) : (
                 <>
                   <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                     <span>CGST</span>
-                    <span className="font-mono">{formatCurrency(computedInvoice.cgstTotalPaise)}</span>
+                    <span className="font-semibold">{formatCurrency(computedInvoice.cgstTotalPaise)}</span>
                   </div>
                   <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                     <span>SGST</span>
-                    <span className="font-mono">{formatCurrency(computedInvoice.sgstTotalPaise)}</span>
+                    <span className="font-semibold">{formatCurrency(computedInvoice.sgstTotalPaise)}</span>
                   </div>
                 </>
               )}
@@ -959,14 +959,14 @@ export const BillingView: React.FC<BillingViewProps> = ({
               {computedInvoice.additionalChargesPaise > 0 && (
                 <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                   <span>Additional Charges</span>
-                  <span className="font-mono">+{formatCurrency(computedInvoice.additionalChargesPaise)}</span>
+                  <span className="font-semibold">+{formatCurrency(computedInvoice.additionalChargesPaise)}</span>
                 </div>
               )}
 
               {computedInvoice.roundOffPaise !== 0 && (
                 <div className="flex justify-between text-neutral-500">
                   <span>Round Off</span>
-                  <span className="font-mono">
+                  <span className="font-semibold">
                     {computedInvoice.roundOffPaise > 0 ? '+' : ''}
                     {formatCurrency(computedInvoice.roundOffPaise)}
                   </span>
@@ -980,11 +980,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <span className="text-[11px] uppercase tracking-wider text-brand-300 font-semibold block">
                   Grand Total
                 </span>
-                <span className="text-xs text-neutral-300 font-mono">
+                <span className="text-xs text-neutral-300 font-medium">
                   {billItems.length} items
                 </span>
               </div>
-              <div className="text-2xl font-bold font-mono tracking-tight text-white">
+              <div className="text-2xl font-bold tracking-tight text-white">
                 {formatCurrency(computedInvoice.grandTotalPaise)}
               </div>
             </div>
@@ -1010,7 +1010,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       <div className="sm:hidden fixed bottom-14 left-0 right-0 z-30 bg-[#162d24] text-white px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
         <div>
           <span className="text-[10px] text-brand-300 font-semibold uppercase block">Grand Total</span>
-          <div className="text-lg font-bold font-mono text-white">
+          <div className="text-lg font-bold text-white">
             {formatCurrency(computedInvoice.grandTotalPaise)}
           </div>
         </div>

@@ -245,7 +245,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                     className="hover:bg-neutral-50/70 dark:hover:bg-neutral-850/60 transition-colors cursor-pointer"
                     onClick={() => setViewingInvoice(inv)}
                   >
-                    <td className="py-3 px-3 sm:px-4 font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                    <td className="py-3 px-3 sm:px-4 font-bold text-neutral-900 dark:text-neutral-100">
                       {inv.invoiceNumber}
                       {inv.status === 'cancelled' && (
                         <span className="block text-[10px] text-rose-500 font-normal">Cancelled</span>
@@ -281,15 +281,15 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                       </div>
                     </td>
 
-                    <td className="py-3 px-3 sm:px-4 text-right font-mono text-neutral-600 dark:text-neutral-400">
+                    <td className="py-3 px-3 sm:px-4 text-right text-neutral-600 dark:text-neutral-400">
                       {formatCurrency(inv.taxableTotalPaise)}
                     </td>
 
-                    <td className="py-3 px-3 sm:px-4 text-right font-mono text-neutral-600 dark:text-neutral-400">
+                    <td className="py-3 px-3 sm:px-4 text-right text-neutral-600 dark:text-neutral-400">
                       {formatCurrency(inv.taxTotalPaise)}
                     </td>
 
-                    <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-neutral-900 dark:text-neutral-100">
+                    <td className="py-3 px-3 sm:px-4 text-right font-bold text-neutral-900 dark:text-neutral-100">
                       {formatCurrency(inv.grandTotalPaise)}
                     </td>
 
