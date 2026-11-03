@@ -3,6 +3,7 @@ import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { printReceipt } from '@/lib/printing/receipt-templates';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
+import { shareInvoiceViaWhatsApp } from '@/lib/export/whatsapp-share';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -225,6 +226,16 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => shareInvoiceViaWhatsApp(invoice, business, invoiceSettings)}
+              className="text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+              title="Share via WhatsApp"
+            >
+              <Share2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+              <span>WhatsApp</span>
+            </Button>
             <Button variant="outline" size="xs" onClick={handleDownload}>
               <FileDown className="w-3.5 h-3.5 mr-1" />
               <span>PDF</span>

@@ -5,6 +5,7 @@ import { Product } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { ProductModal } from './ProductModal';
 import { StockAdjustModal } from './StockAdjustModal';
+import { ProductImportModal } from './ProductImportModal';
 import { exportProductsToCsv } from '@/lib/export/csv-export';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -14,6 +15,7 @@ import {
   Plus,
   Search,
   Download,
+  Upload,
   Star,
   Edit2,
   Trash2,
@@ -29,6 +31,7 @@ export const ProductsView: React.FC = () => {
   const [stockFilter, setStockFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
@@ -138,6 +141,16 @@ export const ProductsView: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setIsImportModalOpen(true)}
+            title="Bulk import products from CSV"
+          >
+            <Upload className="w-3.5 h-3.5 mr-1.5" />
+            <span>Import CSV</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => exportProductsToCsv(products)}
             title="Export products to CSV spreadsheet"
           >
@@ -192,7 +205,7 @@ export const ProductsView: React.FC = () => {
         </div>
       </div>
 
-      {/* Products Table / Cards */}
+      {/* Products Table */}
       <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-xs">
         {filteredProducts.length === 0 ? (
           <div className="p-12 text-center">
@@ -209,6 +222,7 @@ export const ProductsView: React.FC = () => {
                   <th className="py-3 px-3 sm:px-4">Product Details</th>
                   <th className="py-3 px-3 sm:px-4">Category</th>
                   <th className="py-3 px-3 sm:px-4 text-right">Selling Price</th>
+                  <th className="py-3 px-3 sm:px-4 text-right">MRP</th>
                   <th className="py-3 px-3 sm:px-4 text-center">GST Rate</th>
                   <th className="py-3 px-3 sm:px-4 text-center">Stock</th>
                   <th className="py-3 px-3 sm:px-4 text-right">Actions</th>
@@ -257,6 +271,10 @@ export const ProductsView: React.FC = () => {
                         <span className="text-[10px] text-neutral-500">
                           {p.pricingType === 'inclusive' ? 'Inc. Tax' : '+ Tax Excl'}
                         </span>
+                      </td>
+
+                      <td className="py-3 px-3 sm:px-4 text-right text-neutral-500 font-medium">
+                        {p.mrp ? formatCurrency(p.mrp, { isPaise: false }) : '—'}
                       </td>
 
                       <td className="py-3 px-3 sm:px-4 text-center">
@@ -349,7 +367,15 @@ export const ProductsView: React.FC = () => {
           onAdjust={handleAdjustStock}
         />
       )}
+
+      {/* Product Import Modal */}
+      <ProductImportModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        onImportComplete={() => {
+          showToast('Products imported successfully', 'success');
+        }}
+      />
     </div>
   );
 };
-

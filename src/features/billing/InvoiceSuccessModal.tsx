@@ -3,6 +3,7 @@ import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { printReceipt } from '@/lib/printing/receipt-templates';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
+import { shareInvoiceViaWhatsApp } from '@/lib/export/whatsapp-share';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import {
@@ -113,28 +114,41 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
         </div>
 
         {/* PDF & Share */}
-        <div className="flex items-center gap-2">
+        <div className="space-y-2">
           <Button
             variant="outline"
             size="sm"
             fullWidth
-            onClick={handleDownload}
-            className="flex items-center gap-1.5"
+            onClick={() => shareInvoiceViaWhatsApp(invoice, business, invoiceSettings)}
+            className="flex items-center justify-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-100 font-semibold"
           >
-            <FileDown className="w-4 h-4" />
-            <span>Download PDF</span>
+            <Share2 className="w-4 h-4 text-emerald-600" />
+            <span>Share Bill on WhatsApp</span>
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            fullWidth
-            onClick={handleShare}
-            className="flex items-center gap-1.5"
-          >
-            <Share2 className="w-4 h-4" />
-            <span>Share Bill</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              fullWidth
+              onClick={handleDownload}
+              className="flex items-center gap-1.5"
+            >
+              <FileDown className="w-4 h-4" />
+              <span>Download PDF</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              fullWidth
+              onClick={handleShare}
+              className="flex items-center gap-1.5"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>System Share</span>
+            </Button>
+          </div>
         </div>
 
         {/* Start Next Bill */}

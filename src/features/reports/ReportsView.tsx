@@ -5,9 +5,11 @@ import { formatCurrency, toRupees } from '@/lib/calculations/money';
 import { downloadFile } from '@/lib/export/json-backup';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Download, Calendar, Layers } from 'lucide-react';
+import { Download, Calendar, Layers, Banknote } from 'lucide-react';
+import { DayCloseModal } from './DayCloseModal';
 
 export const ReportsView: React.FC = () => {
+  const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
   const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
@@ -159,15 +161,28 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleExportGstCsv}
-          className="flex items-center gap-1.5"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export GST CSV</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsDayCloseOpen(true)}
+            className="flex items-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-100"
+            title="Daily Cash Drawer Reconciliation & Galla Report"
+          >
+            <Banknote className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Galla / Day Close</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportGstCsv}
+            className="flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export GST CSV</span>
+          </Button>
+        </div>
       </div>
 
       {/* Revenue & Tax Summary Cards */}
@@ -316,6 +331,11 @@ export const ReportsView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <DayCloseModal
+        isOpen={isDayCloseOpen}
+        onClose={() => setIsDayCloseOpen(false)}
+      />
     </div>
   );
 };

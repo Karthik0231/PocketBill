@@ -19,6 +19,7 @@ export interface Product {
   unit: UnitType;
   sellingPrice: number; // in Rupees
   costPrice?: number;   // in Rupees
+  mrp?: number;         // Maximum Retail Price in Rupees
   gstRate: TaxRate;
   pricingType: PricingType; // default pricing mode for product
   hsnSac?: string;
@@ -57,6 +58,7 @@ export interface InvoiceItem {
   unit: UnitType;
   quantity: number;
   unitPrice: number; // In Rupees, user entered / product price
+  mrp?: number; // In Rupees
   pricingType: PricingType;
   discountType: 'percentage' | 'fixed';
   discountValue: number; // e.g. 10 for 10% or 50 for 50 rupees
@@ -72,6 +74,7 @@ export interface InvoiceItem {
   igstPaise: number;
   totalTaxPaise: number;
   lineTotalPaise: number;
+  savingsPaise?: number; // calculated if MRP > sellingPrice
 }
 
 export interface PaymentEntry {
@@ -153,6 +156,102 @@ export interface Invoice {
   cancelledAt?: string;
   cancelReason?: string;
   refundedPaise?: number;
+  totalSavingsPaise?: number; // Total customer savings relative to MRP
+}
+
+export interface HeldBill {
+  id?: number;
+  heldAt: string; // ISO timestamp
+  note?: string;
+  customerName?: string;
+  customerPhone?: string;
+  itemsCount: number;
+  estimatedTotalPaise: number;
+  cartData: any; // complete serialized bill state
+}
+
+export type KhataTransactionType = 'debit' | 'credit';
+
+export interface KhataTransaction {
+  id?: number;
+  customerId: number;
+  customerName: string;
+  customerPhone?: string;
+  type: KhataTransactionType; // debit = credit sale, credit = payment received
+  amountPaise: number;
+  balanceAfterPaise: number;
+  invoiceId?: number;
+  invoiceNumber?: string;
+  paymentMethod?: PaymentMethod;
+  notes?: string;
+  date: string; // YYYY-MM-DD
+  createdAt: string; // ISO string
+}
+
+export interface CashDenomination {
+  c500: number;
+  c200: number;
+  c100: number;
+  c50: number;
+  c20: number;
+  c10: number;
+  c5: number;
+  c2: number;
+  c1: number;
+  coins: number;
+}
+
+export interface CashShift {
+  id?: number;
+  date: string; // YYYY-MM-DD
+  openedAt: string;
+  closedAt?: string;
+  openingCashPaise: number;
+  closingCashPaise?: number;
+  expectedCashPaise?: number;
+  differencePaise?: number; // closing - expected (positive = excess, negative = shortage)
+  denominations?: CashDenomination;
+  notes?: string;
+  status: 'open' | 'closed';
+}
+
+export interface CashMovement {
+  id?: number;
+  shiftId?: number;
+  type: 'in' | 'out'; // in = cash added, out = petty cash expense
+  amountPaise: number;
+  reason: string;
+  date: string;
+  createdAt: string;
+}
+
+export type ExperienceMode = 'simple' | 'standard' | 'advanced';
+
+export type IndustryType =
+  | 'kirana'
+  | 'supermarket'
+  | 'sweet_shop'
+  | 'garments'
+  | 'electronics'
+  | 'restaurant_cafe'
+  | 'pharmacy'
+  | 'hardware'
+  | 'fruits_veg'
+  | 'bakery'
+  | 'salon'
+  | 'general_retail';
+
+export interface IndustryPreset {
+  id: IndustryType;
+  name: string;
+  tagline: string;
+  defaultUnit: UnitType;
+  defaultPricingType: PricingType;
+  defaultGstRate: TaxRate;
+  quantityDecimals: number;
+  experienceMode: ExperienceMode;
+  sampleCategories: string[];
+  suggestedUnits: UnitType[];
 }
 
 export interface StockMovement {
@@ -221,6 +320,12 @@ export interface BillingPreferences {
   requireCustomer: boolean;
   autoPrintAfterFinalize: boolean;
   quickBillDefault: boolean;
+  experienceMode?: ExperienceMode;
+  industry?: IndustryType;
+  voiceAnnounce?: boolean;
+  voiceLanguage?: string;
+  showSavingsOnReceipt?: boolean;
+  showMrpOnReceipt?: boolean;
 }
 
 export interface UiPreferences {

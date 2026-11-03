@@ -7,6 +7,7 @@ import { clearDemoData, resetDatabase } from '@/lib/database/seed';
 import { db } from '@/lib/database/db';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { OnboardingWizardModal } from './OnboardingWizardModal';
 import {
   Store,
   FileText,
@@ -19,12 +20,15 @@ import {
   Trash2,
   CheckCircle2,
   ShieldAlert,
+  Sparkles,
+  Volume2,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
 
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'business' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
@@ -109,6 +113,29 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-12">
+      {/* Top Banner with Preset Wizard */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+            <Store className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+            <span>Store Configuration & Preferences</span>
+          </h2>
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Current Industry: <strong className="capitalize">{formData.billing.industry || 'Kirana'}</strong> • Mode: <strong className="capitalize">{formData.billing.experienceMode || 'Standard'}</strong>
+          </p>
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setIsOnboardingOpen(true)}
+          className="gap-1.5 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-brand-50/50 dark:bg-brand-950/20 hover:bg-brand-100 font-semibold shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+          <span>Change Store Type / Industry Preset</span>
+        </Button>
+      </div>
+
       {/* Settings Navigation Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
         {[
@@ -602,6 +629,78 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-brand-600" />
+                    <span>Virtual Digital Voice Soundbox</span>
+                  </span>
+                  <p className="text-neutral-500">Offline speech voice announces payment amount on successful checkout</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={formData.billing.voiceAnnounce ?? true}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      billing: { ...formData.billing, voiceAnnounce: e.target.checked },
+                    })
+                  }
+                  className="w-4 h-4 accent-brand-600 rounded"
+                />
+              </div>
+
+              {formData.billing.voiceAnnounce !== false && (
+                <div className="flex items-center justify-between py-2 pl-6">
+                  <div>
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      Soundbox Voice Language
+                    </span>
+                    <p className="text-neutral-500">Language for spoken payment announcements</p>
+                  </div>
+                  <select
+                    className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-8 px-2.5"
+                    value={formData.billing.voiceLanguage || 'en-IN'}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        billing: { ...formData.billing, voiceLanguage: e.target.value },
+                      })
+                    }
+                  >
+                    <option value="en-IN">English (India)</option>
+                    <option value="hi-IN">Hindi (हिंदी)</option>
+                    <option value="ta-IN">Tamil (தமிழ்)</option>
+                    <option value="te-IN">Telugu (తెలుగు)</option>
+                    <option value="mr-IN">Marathi (मराठी)</option>
+                  </select>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between py-2">
+                <div>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    Display MRP & Customer Savings on Bill
+                  </span>
+                  <p className="text-neutral-500">Prints "You Saved ₹XX (X%)" prominently on receipts</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={formData.billing.showSavingsOnReceipt ?? true}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      billing: {
+                        ...formData.billing,
+                        showSavingsOnReceipt: e.target.checked,
+                        showMrpOnReceipt: e.target.checked,
+                      },
+                    })
+                  }
+                  className="w-4 h-4 accent-brand-600 rounded"
+                />
+              </div>
+
+              <div className="flex items-center justify-between py-2">
+                <div>
                   <span className="font-semibold text-neutral-900 dark:text-neutral-100">
                     Audio Feedback
                   </span>
@@ -748,6 +847,17 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
       </div>
+
+      <OnboardingWizardModal
+        isOpen={isOnboardingOpen}
+        onClose={() => {
+          setIsOnboardingOpen(false);
+          // refresh formData
+          db.settings.get('current').then((st) => {
+            if (st) setFormData(st);
+          });
+        }}
+      />
     </div>
   );
 };

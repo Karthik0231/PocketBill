@@ -4,11 +4,12 @@ import { db } from '@/lib/database/db';
 import { Customer } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { CustomerModal } from './CustomerModal';
+import { KhataModal } from './KhataModal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
-import { Plus, Search, Users, Edit2, Trash2, Phone, Mail, MapPin } from 'lucide-react';
+import { Plus, Search, Users, Edit2, Trash2, Phone, Mail, MapPin, BookOpen } from 'lucide-react';
 
 interface CustomersViewProps {
   onSelectForBilling?: (customer: Customer) => void;
@@ -19,6 +20,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   const [search, setSearch] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [selectedKhataCustomer, setSelectedKhataCustomer] = useState<Customer | null>(null);
 
   const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
 
@@ -158,7 +160,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+              <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
                 <div>
                   <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Outstanding</span>
                   <span
@@ -170,15 +172,28 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                   </span>
                 </div>
 
-                {onSelectForBilling && (
+                <div className="flex items-center gap-1.5">
                   <Button
                     size="xs"
                     variant="outline"
-                    onClick={() => onSelectForBilling(c)}
+                    onClick={() => setSelectedKhataCustomer(c)}
+                    className="gap-1 text-neutral-700 dark:text-neutral-300"
+                    title="Open Customer Ledger / Khata"
                   >
-                    Bill Customer
+                    <BookOpen className="w-3 h-3 text-brand-600 dark:text-brand-400" />
+                    <span>Khata</span>
                   </Button>
-                )}
+
+                  {onSelectForBilling && (
+                    <Button
+                      size="xs"
+                      variant="primary"
+                      onClick={() => onSelectForBilling(c)}
+                    >
+                      Bill
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           ))
@@ -194,6 +209,20 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
         onSave={handleSaveCustomer}
         customerToEdit={editingCustomer}
       />
+
+      {selectedKhataCustomer && (
+        <KhataModal
+          isOpen={!!selectedKhataCustomer}
+          onClose={() => setSelectedKhataCustomer(null)}
+          customer={selectedKhataCustomer}
+          onCustomerUpdated={async () => {
+            if (selectedKhataCustomer.id) {
+              const updated = await db.customers.get(selectedKhataCustomer.id);
+              if (updated) setSelectedKhataCustomer(updated);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

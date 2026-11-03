@@ -173,7 +173,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         {/* Pricing & GST */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <Input
             label="Selling Price (₹) *"
             type="number"
@@ -183,6 +183,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             value={formData.sellingPrice ?? ''}
             onChange={(e) => setFormData({ ...formData, sellingPrice: parseFloat(e.target.value) || 0 })}
             error={errors.sellingPrice}
+          />
+
+          <Input
+            label="MRP (₹)"
+            type="number"
+            step="0.01"
+            min="0"
+            prefixText="₹"
+            placeholder={formData.sellingPrice ? String(formData.sellingPrice) : '0'}
+            value={formData.mrp ?? ''}
+            onChange={(e) => setFormData({ ...formData, mrp: parseFloat(e.target.value) || undefined })}
+            helperText="Maximum Retail Price"
           />
 
           <Input

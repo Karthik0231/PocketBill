@@ -1,5 +1,15 @@
 import Dexie, { Table } from 'dexie';
-import { AppSettings, Customer, Invoice, Product, StockMovement } from '@/types/models';
+import {
+  AppSettings,
+  CashMovement,
+  CashShift,
+  Customer,
+  HeldBill,
+  Invoice,
+  KhataTransaction,
+  Product,
+  StockMovement,
+} from '@/types/models';
 
 export interface BillDraft {
   id: string; // 'current_draft'
@@ -14,6 +24,10 @@ export class PocketBillDatabase extends Dexie {
   stockMovements!: Table<StockMovement, number>;
   settings!: Table<AppSettings, string>;
   drafts!: Table<BillDraft, string>;
+  heldBills!: Table<HeldBill, number>;
+  khataTransactions!: Table<KhataTransaction, number>;
+  cashShifts!: Table<CashShift, number>;
+  cashMovements!: Table<CashMovement, number>;
 
   constructor() {
     super('PocketBillDB');
@@ -25,6 +39,19 @@ export class PocketBillDatabase extends Dexie {
       stockMovements: '++id, productId, type, date',
       settings: '&id',
       drafts: '&id',
+    });
+
+    this.version(2).stores({
+      products: '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt',
+      customers: '++id, name, phone, gstin, updatedAt',
+      invoices: '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise',
+      stockMovements: '++id, productId, type, date',
+      settings: '&id',
+      drafts: '&id',
+      heldBills: '++id, heldAt, customerName',
+      khataTransactions: '++id, customerId, date, type, createdAt',
+      cashShifts: '++id, date, status, openedAt',
+      cashMovements: '++id, shiftId, type, date',
     });
   }
 }
@@ -82,6 +109,12 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     requireCustomer: false,
     autoPrintAfterFinalize: false,
     quickBillDefault: false,
+    experienceMode: 'standard',
+    industry: 'kirana',
+    voiceAnnounce: true,
+    voiceLanguage: 'en-IN',
+    showSavingsOnReceipt: true,
+    showMrpOnReceipt: true,
   },
   ui: {
     theme: 'light',

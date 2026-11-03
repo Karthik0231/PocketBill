@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { PaymentEntry, PaymentMethod } from '@/types/models';
 import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { calculatePayments } from '@/lib/calculations/payments';
+import { useSettings } from '@/context/SettingsContext';
+import { useToast } from '@/context/ToastContext';
+import { buildUpiPayUri, generateQrDataUrl } from '@/lib/utils/qr';
+import { speakPaymentAnnouncement } from '@/lib/utils/voice';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +18,7 @@ import {
   Plus,
   Trash2,
   CheckCircle2,
+  Copy,
 } from 'lucide-react';
 
 interface PaymentModalProps {
@@ -39,9 +44,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   defaultPaymentMethod,
   onFinalizeBill,
 }) => {
+  const { settings } = useSettings();
+  const { showToast } = useToast();
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [cashTenderedRupees, setCashTenderedRupees] = useState<number>(0);
   const [isFinalizing, setIsFinalizing] = useState(false);
+  const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null);
 
   // Initialize with full amount allocated to default method
   useEffect(() => {
@@ -65,6 +73,42 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     payments,
     cashTenderedPaise,
   });
+
+  const upiPayments = payments.filter((p) => p.method === 'upi');
+  const totalUpiPaise = upiPayments.reduce((acc, p) => acc + p.amountPaise, 0);
+  const upiId = settings.business.bankDetails?.upiId?.trim();
+
+  // Generate dynamic offline UPI QR code whenever UPI is active
+  useEffect(() => {
+    if (!isOpen || upiPayments.length === 0 || !upiId || totalUpiPaise <= 0) {
+      setUpiQrUrl(null);
+      return;
+    }
+
+    const uri = buildUpiPayUri({
+      upiId,
+      businessName: settings.business.name,
+      amountRupees: toRupees(totalUpiPaise),
+    });
+
+    generateQrDataUrl(uri, { width: 170 })
+      .then((url) => setUpiQrUrl(url))
+      .catch((err) => {
+        console.error('Failed to generate UPI QR:', err);
+        setUpiQrUrl(null);
+      });
+  }, [isOpen, upiPayments.length, totalUpiPaise, upiId, settings.business.name]);
+
+  const handleCopyUpiLink = () => {
+    if (!upiId) return;
+    const uri = buildUpiPayUri({
+      upiId,
+      businessName: settings.business.name,
+      amountRupees: toRupees(totalUpiPaise),
+    });
+    navigator.clipboard.writeText(uri);
+    showToast('UPI payment URI copied to clipboard', 'info');
+  };
 
   const handleUpdatePayment = (index: number, updates: Partial<PaymentEntry>) => {
     setPayments((prev) => {
@@ -100,6 +144,18 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     setIsFinalizing(true);
     try {
       await onFinalizeBill(payments, cashTenderedPaise);
+
+      // Virtual Soundbox Voice Announcement (Indian POS feature)
+      if (settings.billing.voiceAnnounce !== false) {
+        const primaryMethod = payments.length === 1 ? payments[0].method : 'split';
+        speakPaymentAnnouncement({
+          amountPaise: paymentStats.totalPaidPaise,
+          paymentMethod: primaryMethod,
+          businessName: settings.business.name,
+          language: settings.billing.voiceLanguage || 'en-IN',
+        });
+      }
+
       onClose();
     } finally {
       setIsFinalizing(false);
@@ -223,6 +279,58 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Dynamic UPI QR Code Display (Active when UPI is among methods) */}
+        {upiPayments.length > 0 && (
+          <div className="p-3.5 rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/20 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-sky-900 dark:text-sky-200">
+              <span className="flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span>Instant UPI Payment QR</span>
+              </span>
+              <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                {formatCurrency(totalUpiPaise)}
+              </span>
+            </div>
+
+            {upiQrUrl ? (
+              <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3 rounded-lg border border-sky-100 dark:border-sky-950">
+                <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-xs shrink-0">
+                  <img
+                    src={upiQrUrl}
+                    alt="UPI Payment QR Code"
+                    className="w-32 h-32 sm:w-36 sm:h-36 block object-contain"
+                  />
+                </div>
+                <div className="space-y-1.5 text-center sm:text-left text-xs">
+                  <p className="font-semibold text-neutral-800 dark:text-neutral-200">
+                    Scan with any UPI App
+                  </p>
+                  <p className="text-[11px] text-neutral-500">
+                    GPay, PhonePe, Paytm, BHIM, Cred, Amazon Pay
+                  </p>
+                  <div className="inline-block bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded text-[11px] text-neutral-700 dark:text-neutral-300 font-medium">
+                    UPI ID: {upiId}
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={handleCopyUpiLink}
+                      className="text-[11px] text-brand-700 dark:text-brand-400 hover:underline inline-flex items-center gap-1 mt-1 font-medium"
+                    >
+                      <Copy className="w-3 h-3" />
+                      <span>Copy UPI payment string</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : !upiId ? (
+              <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-amber-200 dark:border-amber-900/40 text-xs text-amber-800 dark:text-amber-300">
+                <strong>UPI ID not configured:</strong> Go to <em>Settings &rarr; Business Profile</em> and set your UPI ID (e.g. yourname@okhdfcbank) to show customer scan-and-pay QR codes here automatically.
+              </div>
+            ) : null}
+          </div>
+        )}
 
         {/* Cash Tendered & Change Return helper (Active if cash is among methods) */}
         {payments.some((p) => p.method === 'cash') && (
