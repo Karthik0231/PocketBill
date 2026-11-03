@@ -25,6 +25,7 @@ import { useToast } from '@/context/ToastContext';
 import { printerService, PrinterConnectionStatus } from '@/lib/printing/printer-service';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { usePwa } from '@/context/PwaContext';
+import { Pill } from '@/components/ui/Pill';
 
 interface PosTopUtilityBarProps {
   onSelectView: (view: string) => void;
@@ -120,7 +121,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           <div className="relative group">
             <button
               onClick={onToggleQuickBill}
-              className={`flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-semibold transition-all border ${
+              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-all border ${
                 isQuickBill
                   ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-xs ring-1 ring-amber-300'
                   : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800/80'
@@ -129,13 +130,15 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             >
               <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-neutral-950 fill-neutral-950' : 'text-amber-400'}`} />
               <span className="hidden sm:inline">Quick Bill</span>
-              <span
-                className={`text-[9px] px-1 py-0.2 rounded font-bold ${
-                  isQuickBill ? 'bg-neutral-950 text-amber-300' : 'bg-emerald-800 text-emerald-300'
+              <Pill
+                variant={isQuickBill ? 'neutral' : 'brand'}
+                size="sm"
+                className={`text-[11px] font-bold px-2 py-0.5 min-h-[22px] ${
+                  isQuickBill ? 'bg-neutral-950 text-amber-300 border-neutral-950' : 'bg-emerald-800 text-emerald-200 border-emerald-700'
                 }`}
               >
                 {isQuickBill ? 'ON' : 'OFF'}
-              </span>
+              </Pill>
             </button>
             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 hidden group-hover:block w-48 p-2 bg-neutral-900 text-neutral-100 text-[10px] rounded shadow-lg border border-neutral-700 z-50 pointer-events-none">
               {isQuickBill
@@ -254,9 +257,9 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                       </span>
                     </div>
                     {activeItemCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-[10px] border border-emerald-300 dark:border-emerald-800">
-                        {activeItemCount} items in cart
-                      </span>
+                      <Pill variant="success" size="sm" tabular className="font-bold">
+                        {activeItemCount} items
+                      </Pill>
                     )}
                   </div>
 

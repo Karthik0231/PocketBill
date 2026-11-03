@@ -4,3 +4,5 @@
 .projectmem/structure.json
 
 node_modules
+tools/visual-qa/
+

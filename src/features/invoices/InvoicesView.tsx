@@ -9,7 +9,7 @@ import { useToast } from '@/context/ToastContext';
 import { InvoiceDetailModal } from './InvoiceDetailModal';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, Pill } from '@/components/ui/Badge';
 import {
   FileText,
   Eye,
@@ -247,25 +247,24 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
         if (isCancelled) {
           return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+            <Pill variant="danger" size="sm" className="gap-1 font-semibold">
               <XCircle className="w-3 h-3" />
-              Refunded
-            </span>
+              <span>Refunded</span>
+            </Pill>
           );
         }
 
         return (
           <div className="space-y-1">
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${isPaid
-                  ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                }`}
+            <Pill
+              variant={isPaid ? 'success' : 'warning'}
+              size="sm"
+              className="gap-1 font-semibold"
             >
               {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-              {isPaid ? 'Paid' : 'Unpaid'}
-            </span>
-            <span className="text-[10px] text-neutral-400 uppercase font-semibold block">
+              <span>{isPaid ? 'Paid' : 'Unpaid'}</span>
+            </Pill>
+            <span className="text-[11px] text-content-muted uppercase font-semibold block">
               {method}
             </span>
           </div>

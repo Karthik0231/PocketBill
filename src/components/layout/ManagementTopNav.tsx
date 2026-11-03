@@ -2,6 +2,7 @@ import React from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { usePwa } from '@/context/PwaContext';
 import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } from 'lucide-react';
+import { Pill } from '@/components/ui/Pill';
 
 interface ManagementTopNavProps {
   currentView: string;
@@ -71,15 +72,15 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
   };
 
   return (
-    <header className="h-12 bg-white/95 dark:bg-neutral-900/95 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 backdrop-blur-xs select-none">
+    <header className="h-12 bg-surface-raised/95 border-b border-border sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 backdrop-blur-xs select-none">
       {/* Title & Subtitle */}
       <div className="flex items-center gap-2 min-w-0 pr-2">
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-neutral-100 leading-tight truncate">
+          <h1 className="text-sm sm:text-base font-bold text-content leading-tight truncate">
             <span className="hidden sm:inline">{info.title}</span>
             <span className="sm:hidden">{info.shortTitle}</span>
           </h1>
-          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium hidden sm:block truncate">
+          <p className="text-[11px] text-content-muted font-medium hidden sm:block truncate">
             {info.subtitle}
           </p>
         </div>
@@ -91,21 +92,21 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={onGoToBilling}
-          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-8 rounded-full sm:rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs transition-all active:scale-[0.98] shrink-0"
+          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-8.5 rounded-full sm:rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs transition-all active:scale-[0.98] shrink-0"
           title="Return to active POS billing terminal [F1]"
         >
           <ShoppingCart className="w-3.5 h-3.5 text-emerald-100" />
           <span className="hidden sm:inline">Back to POS</span>
           <span className="sm:hidden font-bold">POS</span>
           {activeItemCount > 0 && (
-            <span className="bg-amber-400 text-neutral-950 font-extrabold text-[10px] px-1.5 rounded-full leading-5">
+            <Pill variant="warning" size="sm" tabular className="font-bold">
               {activeItemCount}
-            </span>
+            </Pill>
           )}
         </button>
 
         {/* Offline Badge — desktop only */}
-        <div className="hidden md:flex items-center gap-1 px-2.5 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
+        <div className="hidden md:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-surface-subtle border border-border text-[11px] text-content font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           <span>Local Storage</span>
         </div>
@@ -115,10 +116,10 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           <button
             type="button"
             onClick={openInstallGuide}
-            className="hidden sm:flex items-center gap-1 px-2.5 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-semibold transition-colors shrink-0"
+            className="hidden sm:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors shrink-0 shadow-2xs"
             title="Install PocketBill App for offline desktop & mobile launch"
           >
-            <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Download className="w-3.5 h-3.5 text-emerald-100" />
             <span>Install App</span>
           </button>
         )}
@@ -127,8 +128,9 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={onOpenShortcuts}
-          className="hidden sm:flex p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="hidden sm:flex p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-subtle transition-colors"
           title="Keyboard Shortcuts [F1-F12]"
+          aria-label="Keyboard shortcuts"
         >
           <Keyboard className="w-4 h-4" />
         </button>
@@ -138,8 +140,9 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           <button
             type="button"
             onClick={onOpenHelp}
-            className="hidden sm:flex p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="hidden sm:flex p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-subtle transition-colors"
             title="Shopkeeper Help & User Guide"
+            aria-label="Help and User Guide"
           >
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -149,8 +152,9 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={toggleTheme}
-          className="p-1.5 sm:p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-subtle transition-colors"
           title="Toggle light/dark theme"
+          aria-label="Toggle theme"
         >
           {settings.ui.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
         </button>

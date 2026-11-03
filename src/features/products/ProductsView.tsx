@@ -9,7 +9,7 @@ import { ProductImportModal } from './ProductImportModal';
 import { exportProductsToCsv } from '@/lib/export/csv-export';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
 import {
   Plus,
@@ -277,24 +277,24 @@ export const ProductsView: React.FC = () => {
 
         if (isOut) {
           return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+            <Pill variant="danger" size="sm" tabular>
               Out of Stock
-            </span>
+            </Pill>
           );
         }
 
         if (isLow) {
           return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+            <Pill variant="warning" size="sm" tabular>
               Low: {p.stockQuantity} {p.unit}
-            </span>
+            </Pill>
           );
         }
 
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          <Pill variant="success" size="sm" tabular>
             {p.stockQuantity} {p.unit}
-          </span>
+          </Pill>
         );
       },
     },
@@ -306,15 +306,13 @@ export const ProductsView: React.FC = () => {
       defaultVisible: false,
       accessor: (p) => (p.isActive ? 'Active' : 'Inactive'),
       render: (p) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-            p.isActive
-              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-              : 'bg-neutral-100 text-neutral-500'
-          }`}
+        <Pill
+          variant={p.isActive ? 'success' : 'neutral'}
+          size="sm"
+          className="text-xs font-semibold"
         >
           {p.isActive ? 'Active' : 'Inactive'}
-        </span>
+        </Pill>
       ),
     },
     {

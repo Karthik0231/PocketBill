@@ -9,6 +9,7 @@ import { clearDemoData, resetDatabase } from '@/lib/database/seed';
 import { db } from '@/lib/database/db';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Pill } from '@/components/ui/Pill';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
 import {
@@ -921,10 +922,10 @@ export const SettingsView: React.FC = () => {
               {storageMetrics && (
                 <div className="flex items-center gap-2">
                   {storageMetrics.isPersisted ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                    <Pill variant="success" size="sm" className="gap-1.5 font-semibold">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Persistent Storage Active</span>
-                    </span>
+                    </Pill>
                   ) : (
                     <Button
                       size="sm"
@@ -953,14 +954,14 @@ export const SettingsView: React.FC = () => {
                       PocketBill Offline App (PWA)
                     </h4>
                     {isInstalled ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-200 dark:bg-emerald-800 text-emerald-950 dark:text-emerald-100 text-[10px] font-bold">
+                      <Pill variant="success" size="sm" className="gap-1 font-bold">
                         <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
-                        Installed
-                      </span>
+                        <span>Installed</span>
+                      </Pill>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
-                        Web Browser Mode
-                      </span>
+                      <Pill variant="warning" size="sm" className="gap-1 font-bold">
+                        <span>Web Browser Mode</span>
+                      </Pill>
                     )}
                   </div>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">

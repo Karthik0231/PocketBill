@@ -7,7 +7,7 @@ import { CustomerModal } from './CustomerModal';
 import { KhataModal } from './KhataModal';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
 import {
   Plus,
@@ -175,19 +175,19 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
         if (bal > 0) {
           return (
             <div className="text-right">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900 tabular-nums">
-                <AlertCircle className="w-3 h-3" />
-                ₹{bal.toFixed(2)} Due
-              </span>
+              <Pill variant="danger" size="sm" tabular className="gap-1 font-bold">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>₹{bal.toFixed(2)} Due</span>
+              </Pill>
             </div>
           );
         }
         return (
           <div className="text-right">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-              <CheckCircle className="w-3 h-3" />
-              Clear
-            </span>
+            <Pill variant="success" size="sm" className="gap-1 font-semibold">
+              <CheckCircle className="w-3.5 h-3.5" />
+              <span>Clear</span>
+            </Pill>
           </div>
         );
       },

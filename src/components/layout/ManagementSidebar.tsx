@@ -12,12 +12,12 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
-  ArrowLeft,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
+import { Pill } from '@/components/ui/Pill';
 
 interface ManagementSidebarProps {
   currentView: string;
@@ -63,51 +63,52 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
 
   return (
     <aside
-      className={`hidden sm:flex flex-col bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 shrink-0 select-none justify-between transition-all duration-200 ${
+      className={`hidden sm:flex flex-col bg-surface-raised border-r border-border shrink-0 select-none justify-between transition-all duration-200 ${
         isCollapsed ? 'w-16' : 'w-56 lg:w-60'
       }`}
     >
       <div>
         {/* Brand Header & Collapse Toggle */}
-        <div className="h-13 flex items-center justify-between px-3 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="h-13 flex items-center justify-between px-3 border-b border-border">
           {!isCollapsed ? (
             <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-7 h-7 rounded-md bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-xs shadow-2xs border border-brand-800 shrink-0">
+              <div className="w-7 h-7 rounded-md bg-accent text-accent-text flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
                 PB
               </div>
               <div className="overflow-hidden">
-                <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 tracking-tight block truncate">
+                <span className="font-bold text-xs text-content tracking-tight block truncate">
                   Management Hub
                 </span>
-                <span className="text-[9px] text-brand-700 dark:text-brand-400 font-semibold uppercase tracking-wider block">
+                <span className="text-[10px] text-accent font-semibold uppercase tracking-wider block">
                   Back Office
                 </span>
               </div>
             </div>
           ) : (
-            <div className="w-8 h-8 mx-auto rounded-md bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-xs border border-brand-800">
+            <div className="w-8 h-8 mx-auto rounded-md bg-accent text-accent-text flex items-center justify-center font-bold text-xs shadow-2xs">
               PB
             </div>
           )}
 
           <button
             onClick={onToggleCollapse}
-            className={`p-1 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors ${
+            className={`p-1.5 rounded-md text-content-muted hover:text-content hover:bg-surface-subtle transition-colors ${
               isCollapsed ? 'hidden' : 'block'
             }`}
             title="Collapse sidebar rail"
+            aria-label="Collapse sidebar rail"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
         </div>
 
         {/* RETURN TO POS TERMINAL ACTION BUTTON */}
-        <div className="p-2 border-b border-neutral-100 dark:border-neutral-800">
+        <div className="p-2 border-b border-border">
           <button
             onClick={() => onSelectView('billing')}
             className={`w-full flex items-center justify-center gap-2 rounded-lg font-bold text-xs transition-all shadow-xs ${
               isCollapsed ? 'h-10 px-0' : 'h-10 px-3'
-            } bg-emerald-700 hover:bg-emerald-600 text-white`}
+            } bg-emerald-700 hover:bg-emerald-600 text-white active:scale-[0.98]`}
             title="Open Dedicated POS Billing Terminal [F1]"
           >
             <ShoppingCart className="w-4 h-4 text-emerald-100 shrink-0" />
@@ -115,11 +116,13 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               <div className="flex items-center justify-between flex-1">
                 <span>Billing Terminal</span>
                 {activeItemCount > 0 ? (
-                  <span className="bg-amber-400 text-neutral-950 font-bold text-[10px] px-1.5 py-0.5 rounded-full">
-                    {activeItemCount} in cart
-                  </span>
+                  <Pill variant="warning" size="sm" tabular className="font-bold">
+                    {activeItemCount}
+                  </Pill>
                 ) : (
-                  <span className="text-[10px] text-emerald-200 font-semibold">POS</span>
+                  <Pill variant="neutral" size="sm" className="bg-emerald-800 text-emerald-100 border-emerald-600 text-[11px] font-semibold">
+                    POS
+                  </Pill>
                 )}
               </div>
             )}
@@ -138,15 +141,15 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 onClick={() => onSelectView(item.id)}
                 title={isCollapsed ? item.label : undefined}
                 className={`w-full flex items-center ${
-                  isCollapsed ? 'justify-center px-0 h-10' : 'justify-between px-3 h-9.5'
+                  isCollapsed ? 'justify-center px-0 h-10' : 'justify-between px-3 h-10'
                 } rounded-lg text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-[#162d24] text-white shadow-xs font-semibold'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-100'
+                    ? 'bg-accent text-accent-text shadow-xs font-semibold'
+                    : 'text-content hover:bg-surface-subtle hover:text-content'
                 }`}
               >
                 <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-gold-300' : ''}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent-text' : 'text-content-muted'}`} />
                   {!isCollapsed && <span>{item.label}</span>}
                 </div>
               </button>
@@ -156,13 +159,14 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
       </div>
 
       {/* Bottom Footer Info & Expand Button if collapsed */}
-      <div className="p-2.5 border-t border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5]/80 dark:bg-neutral-900/60">
+      <div className="p-2.5 border-t border-border bg-surface-subtle">
         {isCollapsed ? (
           <div className="flex flex-col items-center gap-2">
             <button
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-md text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-800"
+              className="p-1.5 rounded-md text-content-muted hover:text-content hover:bg-surface-raised"
               title="Expand sidebar"
+              aria-label="Expand sidebar"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -170,7 +174,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               <button
                 onClick={openInstallGuide}
                 title="Install PocketBill App"
-                className="p-1.5 rounded-md text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition-colors"
+                className="p-1.5 rounded-md text-emerald-700 dark:text-emerald-400 hover:bg-surface-raised transition-colors"
+                aria-label="Install PocketBill App"
               >
                 <Download className="w-4 h-4" />
               </button>
@@ -178,7 +183,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             <button
               onClick={handleQuickBackup}
               title="Download full JSON backup of local database"
-              className="p-1.5 rounded-md text-neutral-400 hover:text-emerald-600 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+              aria-label="Download backup"
+              className="p-1.5 rounded-md text-content-muted hover:text-content hover:bg-surface-raised transition-colors"
             >
               <Download className="w-4 h-4" />
             </button>
@@ -197,19 +203,20 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               </button>
             )}
             <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300 truncate">
+              <div className="flex items-center gap-1.5 text-xs text-content truncate">
                 <HardDrive className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <span className="font-semibold truncate">{settings.business.name}</span>
               </div>
               <button
                 onClick={handleQuickBackup}
                 title="Download full JSON backup of local database"
-                className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors"
+                aria-label="Download backup"
+                className="p-1 rounded text-content-muted hover:text-content hover:bg-surface-raised transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-[10px] text-neutral-400 dark:text-neutral-500">
+            <p className="text-[11px] text-content-muted">
               IndexedDB Persistent • 100% Offline
             </p>
           </div>
