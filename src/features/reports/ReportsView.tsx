@@ -18,9 +18,29 @@ export const ReportsView: React.FC = () => {
   });
   const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  const invoices = useLiveQuery(() => db.invoices.toArray(), []) || [];
+  const invoices = useLiveQuery(async () => {
+    const today = new Date().toISOString().split('T')[0];
+    let start = startDate;
+    let end = endDate;
 
-  // Filter invoices for report period
+    if (period === 'today') {
+      return db.invoices.where('date').equals(today).toArray();
+    } else if (period === '7days') {
+      const d = new Date();
+      d.setDate(d.getDate() - 7);
+      start = d.toISOString().split('T')[0];
+      end = today;
+    } else if (period === 'this_month') {
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      start = startOfMonth.toISOString().split('T')[0];
+      end = today;
+    }
+
+    return db.invoices.where('date').between(start, end, true, true).toArray();
+  }, [period, startDate, endDate]) || [];
+
+  // Filter invoices for report period (guards against boundary checks)
   const reportInvoices = invoices.filter((inv) => {
     if (period === 'today') {
       const today = new Date().toISOString().split('T')[0];

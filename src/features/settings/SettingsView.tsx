@@ -59,17 +59,28 @@ export const SettingsView: React.FC = () => {
 
   const loadStorageMetrics = async () => {
     try {
-      const [products, invoices, customers, khata, settingsRows] = await Promise.all([
-        db.products.toArray(),
-        db.invoices.toArray(),
-        db.customers.toArray(),
-        db.khataTransactions.toArray(),
+      const [productCount, invoiceCount, customerCount, khataCount, settingsRows] = await Promise.all([
+        db.products.count(),
+        db.invoices.count(),
+        db.customers.count(),
+        db.khataTransactions.count(),
         db.settings.toArray(),
       ]);
 
-      const productsSize = Math.round(new Blob([JSON.stringify(products)]).size / 1024);
-      const invoicesSize = Math.round(new Blob([JSON.stringify(invoices)]).size / 1024);
-      const customersSize = Math.round(new Blob([JSON.stringify({ customers, khata })]).size / 1024);
+      // Sample-based size calculation avoids pulling 25,000 records into JS heap
+      const [sampleProducts, sampleInvoices, sampleCustomers] = await Promise.all([
+        db.products.limit(20).toArray(),
+        db.invoices.limit(20).toArray(),
+        db.customers.limit(20).toArray(),
+      ]);
+
+      const avgProductBytes = sampleProducts.length > 0 ? (new Blob([JSON.stringify(sampleProducts)]).size / sampleProducts.length) : 300;
+      const avgInvoiceBytes = sampleInvoices.length > 0 ? (new Blob([JSON.stringify(sampleInvoices)]).size / sampleInvoices.length) : 800;
+      const avgCustomerBytes = sampleCustomers.length > 0 ? (new Blob([JSON.stringify(sampleCustomers)]).size / sampleCustomers.length) : 250;
+
+      const productsSize = Math.round((avgProductBytes * productCount) / 1024);
+      const invoicesSize = Math.round((avgInvoiceBytes * invoiceCount) / 1024);
+      const customersSize = Math.round((avgCustomerBytes * customerCount + khataCount * 120) / 1024);
       const logoSize = settingsRows[0]?.business?.logo
         ? Math.round(new Blob([settingsRows[0].business.logo]).size / 1024)
         : 0;
@@ -81,12 +92,12 @@ export const SettingsView: React.FC = () => {
       }
 
       setStorageMetrics({
-        productsCount: products.length,
+        productsCount: productCount,
         productsSizeKB: productsSize,
-        invoicesCount: invoices.length,
+        invoicesCount: invoiceCount,
         invoicesSizeKB: invoicesSize,
-        customersCount: customers.length,
-        khataCount: khata.length,
+        customersCount: customerCount,
+        khataCount: khataCount,
         customersSizeKB: customersSize,
         logoSizeKB: logoSize,
         totalAppSizeKB: totalSize,

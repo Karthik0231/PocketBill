@@ -906,34 +906,41 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     No products matching "{productSearch}"
                   </div>
                 ) : (
-                  filteredProducts.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => handleAddProduct(p)}
-                      className="w-full text-left p-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center justify-between text-xs transition-colors"
-                    >
-                      <div>
-                        <span className="font-semibold text-neutral-800 dark:text-neutral-200">
-                          {p.name}
-                        </span>
-                        <div className="text-[11px] text-neutral-400 flex items-center gap-2">
-                          <span>{p.category}</span>
-                          {p.barcode && <span>• {p.barcode}</span>}
-                          {p.stockQuantity !== undefined && (
-                            <span>• Stock: {p.stockQuantity} {p.unit}</span>
-                          )}
+                  <>
+                    {filteredProducts.slice(0, 40).map((p) => (
+                      <button
+                        key={p.id}
+                        onClick={() => handleAddProduct(p)}
+                        className="w-full text-left p-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center justify-between text-xs transition-colors"
+                      >
+                        <div>
+                          <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                            {p.name}
+                          </span>
+                          <div className="text-[11px] text-neutral-400 flex items-center gap-2">
+                            <span>{p.category}</span>
+                            {p.barcode && <span>• {p.barcode}</span>}
+                            {p.stockQuantity !== undefined && (
+                              <span>• Stock: {p.stockQuantity} {p.unit}</span>
+                            )}
+                          </div>
                         </div>
+                        <div className="text-right">
+                          <span className="font-bold text-brand-700 dark:text-brand-400">
+                            ₹{p.sellingPrice}
+                          </span>
+                          <span className="text-[10px] text-neutral-400 block">
+                            /{p.unit}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                    {filteredProducts.length > 40 && (
+                      <div className="p-2 text-center text-[11px] text-neutral-500 bg-neutral-50 dark:bg-neutral-800">
+                        Showing top 40 of {filteredProducts.length} results. Type more characters to narrow search.
                       </div>
-                      <div className="text-right">
-                        <span className="font-bold text-brand-700 dark:text-brand-400">
-                          ₹{p.sellingPrice}
-                        </span>
-                        <span className="text-[10px] text-neutral-400 block">
-                          /{p.unit}
-                        </span>
-                      </div>
-                    </button>
-                  ))
+                    )}
+                  </>
                 )}
               </div>
             )}

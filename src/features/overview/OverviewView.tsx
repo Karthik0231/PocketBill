@@ -24,7 +24,23 @@ interface OverviewViewProps {
 export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onViewInvoice }) => {
   const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
 
-  const invoices = useLiveQuery(() => db.invoices.toArray(), []) || [];
+  const invoices = useLiveQuery(async () => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    if (filter === 'today') {
+      return db.invoices.where('date').equals(todayStr).toArray();
+    } else if (filter === 'yesterday') {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      return db.invoices.where('date').equals(y.toISOString().split('T')[0]).toArray();
+    }
+    const days = filter === '7days' ? 7 : 30;
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    return db.invoices.where('date').between(start.toISOString().split('T')[0], todayStr, true, true).toArray();
+  }, [filter]) || [];
+
+  const recentInvoices = useLiveQuery(() => db.invoices.orderBy('id').reverse().limit(5).toArray(), []) || [];
 
   // Date filtering logic
   const now = new Date();
@@ -95,8 +111,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   const topProducts = Array.from(productSalesMap.values())
     .sort((a, b) => b.revenuePaise - a.revenuePaise)
     .slice(0, 5);
-
-  const recentInvoices = [...invoices].reverse().slice(0, 5);
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-8">

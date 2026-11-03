@@ -1,4 +1,3 @@
-import jsPDF from 'jspdf';
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, toRupees } from '../calculations/money';
 
@@ -6,7 +5,8 @@ export async function generateInvoicePdf(
   invoice: Invoice,
   business: BusinessProfile,
   invoiceSettings: InvoiceSettings
-): Promise<jsPDF> {
+): Promise<any> {
+  const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',

@@ -6,6 +6,7 @@ _Last updated: 2026-11-03_
 Replace this placeholder with a concise description of what this project does, who it serves, and the main technologies or runtime assumptions.
 
 ## Recent issues
+- [DONE] #0006 Day close double-deducted same-day cancelled invoice cash from expected drawer cash [src/features/reports/DayCloseModal.tsx:85] (fixed)
 - [DONE] #0005 Invoice cancellation did not offset Khata balance or record cash drawer refund [src/features/invoices/InvoicesView.tsx:136] (fixed)
 - [DONE] #0004 Backup missing 4 new PocketBill 2.0 tables (heldBills, khataTransactions, cashShifts, cashMovements) [src/lib/export/json-backup.ts:24] (fixed)
 - [DONE] #0003 Invoice cancellation rolls back customer balance but does not record offsetting Khata transaction or cash refund movement [src/features/invoices/InvoicesView.tsx:117] (fixed)

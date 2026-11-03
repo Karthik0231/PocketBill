@@ -21,6 +21,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedKhataCustomer, setSelectedKhataCustomer] = useState<Customer | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 50;
 
   const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
 
@@ -34,6 +36,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       (c.email && c.email.toLowerCase().includes(q))
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
+  const paginatedCustomers = filteredCustomers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handleSaveCustomer = async (data: Partial<Customer>) => {
     try {
@@ -102,7 +107,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             <p className="text-xs text-neutral-500 mt-1">Add your frequent or B2B customers for quick invoicing</p>
           </div>
         ) : (
-          filteredCustomers.map((c) => (
+          paginatedCustomers.map((c) => (
             <div
               key={c.id}
               className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs flex flex-col justify-between hover:border-brand-500/40 transition-colors"
@@ -199,6 +204,35 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           ))
         )}
       </div>
+
+      {filteredCustomers.length > pageSize && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs">
+          <span className="text-neutral-500">
+            Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, filteredCustomers.length)} of {filteredCustomers.length} customers
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span className="text-neutral-600 dark:text-neutral-400 font-medium">
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={currentPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       <CustomerModal
         isOpen={isModalOpen}

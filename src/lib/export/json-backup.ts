@@ -14,6 +14,7 @@ export interface BackupData {
     khataTransactions?: any[];
     cashShifts?: any[];
     cashMovements?: any[];
+    drafts?: any[];
   };
 }
 
@@ -27,6 +28,7 @@ export async function exportDatabaseToJson(): Promise<string> {
   const khataTransactions = await db.khataTransactions.toArray();
   const cashShifts = await db.cashShifts.toArray();
   const cashMovements = await db.cashMovements.toArray();
+  const drafts = await db.drafts.toArray();
 
   const backup: BackupData = {
     version: 2,
@@ -42,6 +44,7 @@ export async function exportDatabaseToJson(): Promise<string> {
       khataTransactions,
       cashShifts,
       cashMovements,
+      drafts,
     },
   };
 
@@ -64,10 +67,26 @@ export async function restoreDatabaseFromJson(
   jsonContent: string
 ): Promise<{ success: boolean; message: string }> {
   try {
-    const parsed = JSON.parse(jsonContent);
+    if (!jsonContent || typeof jsonContent !== 'string' || !jsonContent.trim()) {
+      return { success: false, message: 'Backup file is empty' };
+    }
 
-    if (!parsed || !parsed.data) {
+    let parsed: any;
+    try {
+      parsed = JSON.parse(jsonContent);
+    } catch (e: any) {
+      return { success: false, message: `Failed to parse backup JSON: ${e?.message || 'Invalid format'}` };
+    }
+
+    if (!parsed || typeof parsed !== 'object' || !parsed.data || typeof parsed.data !== 'object') {
       return { success: false, message: 'Invalid backup file format: missing data field' };
+    }
+
+    if (typeof parsed.version === 'number' && parsed.version > 2) {
+      return {
+        success: false,
+        message: `Unsupported backup version (${parsed.version}). This version of PocketBill supports v1 and v2 backups.`,
+      };
     }
 
     const {
@@ -80,7 +99,24 @@ export async function restoreDatabaseFromJson(
       khataTransactions,
       cashShifts,
       cashMovements,
+      drafts,
     } = parsed.data;
+
+    // Validate table structures to prevent partial corruptions
+    if (
+      (products !== undefined && !Array.isArray(products)) ||
+      (customers !== undefined && !Array.isArray(customers)) ||
+      (invoices !== undefined && !Array.isArray(invoices)) ||
+      (settings !== undefined && !Array.isArray(settings)) ||
+      (stockMovements !== undefined && !Array.isArray(stockMovements)) ||
+      (heldBills !== undefined && !Array.isArray(heldBills)) ||
+      (khataTransactions !== undefined && !Array.isArray(khataTransactions)) ||
+      (cashShifts !== undefined && !Array.isArray(cashShifts)) ||
+      (cashMovements !== undefined && !Array.isArray(cashMovements)) ||
+      (drafts !== undefined && !Array.isArray(drafts))
+    ) {
+      return { success: false, message: 'Corrupted backup file: table collections must be arrays' };
+    }
 
     await db.transaction(
       'rw',
@@ -94,6 +130,7 @@ export async function restoreDatabaseFromJson(
         db.khataTransactions,
         db.cashShifts,
         db.cashMovements,
+        db.drafts,
       ],
       async () => {
         if (Array.isArray(products)) {
@@ -131,6 +168,10 @@ export async function restoreDatabaseFromJson(
         if (Array.isArray(cashMovements)) {
           await db.cashMovements.clear();
           if (cashMovements.length > 0) await db.cashMovements.bulkAdd(cashMovements);
+        }
+        if (Array.isArray(drafts)) {
+          await db.drafts.clear();
+          if (drafts.length > 0) await db.drafts.bulkAdd(drafts);
         }
       }
     );

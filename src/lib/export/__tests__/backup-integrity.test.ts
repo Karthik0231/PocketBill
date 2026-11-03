@@ -117,12 +117,24 @@ describe('PocketBill 2.0 Backup & Data Migration Integrity', () => {
   });
 
   it('rejects corrupt or tampered backup files safely', async () => {
+    const resEmpty = await restoreDatabaseFromJson('');
+    expect(resEmpty.success).toBe(false);
+    expect(resEmpty.message).toContain('empty');
+
     const res = await restoreDatabaseFromJson('NOT_VALID_JSON');
     expect(res.success).toBe(false);
     expect(res.message).toContain('Failed to parse backup JSON');
 
     const res2 = await restoreDatabaseFromJson(JSON.stringify({ missingData: true }));
     expect(res2.success).toBe(false);
-    expect(res2.message).toBe('Invalid backup file format: missing data field');
+    expect(res2.message).toContain('missing data field');
+
+    const resVersion = await restoreDatabaseFromJson(JSON.stringify({ version: 99, data: {} }));
+    expect(resVersion.success).toBe(false);
+    expect(resVersion.message).toContain('Unsupported backup version');
+
+    const resMalformed = await restoreDatabaseFromJson(JSON.stringify({ version: 2, data: { products: 'not-an-array' } }));
+    expect(resMalformed.success).toBe(false);
+    expect(resMalformed.message).toContain('must be arrays');
   });
 });

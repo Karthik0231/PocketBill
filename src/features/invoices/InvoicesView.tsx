@@ -29,6 +29,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 25;
 
   const invoices = useLiveQuery(() => db.invoices.reverse().toArray(), []) || [];
 
@@ -66,6 +68,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     return matchesSearch && matchesDate && matchesStatus;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredInvoices.length / pageSize));
+  const paginatedInvoices = filteredInvoices.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   const handleCancelInvoice = async (invoice: Invoice, reason: string) => {
     if (!invoice.id) return;
 
@@ -84,6 +89,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
         const now = new Date();
         const todayStr = now.toISOString().split('T')[0];
+        const totalPaid = invoice.totalPaidPaise || invoice.payments.reduce((acc, p) => acc + (p.amountPaise || 0), 0);
 
         // 1. Mark invoice cancelled
         await db.invoices.update(invoice.id!, {
@@ -91,7 +97,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           isCancelled: true,
           cancelReason: reason,
           cancelledAt: now.toISOString(),
-          paymentStatus: 'refunded',
+          paymentStatus: totalPaid > 0 ? 'refunded' : 'unpaid',
+          refundedPaise: totalPaid,
         });
 
         // 2. Restore stock
@@ -281,7 +288,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                {filteredInvoices.map((inv) => (
+                {paginatedInvoices.map((inv) => (
                   <tr
                     key={inv.id}
                     className="hover:bg-neutral-50/70 dark:hover:bg-neutral-850/60 transition-colors cursor-pointer"
@@ -348,6 +355,35 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filteredInvoices.length > pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 text-xs">
+            <span className="text-neutral-500">
+              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, filteredInvoices.length)} of {filteredInvoices.length} invoices
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <span className="text-neutral-600 dark:text-neutral-400 font-medium">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         )}
       </div>

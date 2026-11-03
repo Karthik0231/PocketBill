@@ -82,30 +82,36 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
 
   const loadDayData = async () => {
     try {
-      // 1. Load today's finalized invoices
+      // 1. Load today's invoices
       const todayInvoices = await db.invoices
         .where('date')
         .equals(todayStr)
-        .filter((inv) => inv.status !== 'cancelled')
         .toArray();
 
-      setInvoicesCount(todayInvoices.length);
+      const activeInvoices = todayInvoices.filter((inv) => inv.status !== 'cancelled');
+      setInvoicesCount(activeInvoices.length);
 
-      let cashTotal = 0;
+      let grossCashTotal = 0;
       let upiTotal = 0;
       let cardTotal = 0;
       let grossTotal = 0;
 
-      for (const inv of todayInvoices) {
+      for (const inv of activeInvoices) {
         grossTotal += inv.grandTotalPaise;
         for (const payment of inv.payments) {
-          if (payment.method === 'cash') cashTotal += payment.amountPaise;
-          else if (payment.method === 'upi') upiTotal += payment.amountPaise;
+          if (payment.method === 'upi') upiTotal += payment.amountPaise;
           else if (payment.method === 'card') cardTotal += payment.amountPaise;
         }
       }
 
-      setCashSalesPaise(cashTotal);
+      // Gross cash received from all invoices generated today (cash drawer refunds tracked via cashMovements)
+      for (const inv of todayInvoices) {
+        for (const payment of inv.payments) {
+          if (payment.method === 'cash') grossCashTotal += payment.amountPaise;
+        }
+      }
+
+      setCashSalesPaise(grossCashTotal);
       setUpiSalesPaise(upiTotal);
       setCardSalesPaise(cardTotal);
       setTotalSalesPaise(grossTotal);

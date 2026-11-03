@@ -33,8 +33,9 @@ export const ProductsView: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 50;
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
 
@@ -60,6 +61,9 @@ export const ProductsView: React.FC = () => {
 
     return matchesSearch && matchesCategory && matchesStock;
   });
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const paginatedProducts = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handleSaveProduct = async (productData: Partial<Product>) => {
     try {
@@ -229,7 +233,7 @@ export const ProductsView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                {filteredProducts.map((p) => {
+                {paginatedProducts.map((p) => {
                   const isLow = p.trackInventory && p.stockQuantity <= (p.lowStockThreshold || 5);
                   const isOut = p.trackInventory && p.stockQuantity <= 0;
 
@@ -343,6 +347,35 @@ export const ProductsView: React.FC = () => {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filteredProducts.length > pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-neutral-200 dark:border-neutral-800 text-xs">
+            <span className="text-neutral-500">
+              Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, filteredProducts.length)} of {filteredProducts.length} products
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <span className="text-neutral-600 dark:text-neutral-400 font-medium">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={currentPage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         )}
       </div>
