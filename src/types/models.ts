@@ -334,6 +334,7 @@ export interface UiPreferences {
   soundEffects: boolean;
   confirmDelete: boolean;
   confirmFinalize: boolean;
+  textSize?: 'normal' | 'large';
 }
 
 export type PrinterConnectionType = 'system' | 'bluetooth' | 'usb' | 'network';

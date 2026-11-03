@@ -877,6 +877,28 @@ export const SettingsView: React.FC = () => {
                   className="w-4 h-4 accent-brand-600 rounded"
                 />
               </div>
+
+              <div className="flex items-center justify-between py-2 border-t border-neutral-100 dark:border-neutral-800">
+                <div>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    Application Text Size (Accessibility)
+                  </span>
+                  <p className="text-neutral-500">Increase font sizes across POS and forms for easier counter viewing</p>
+                </div>
+                <select
+                  className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-8 px-2.5 font-medium"
+                  value={formData.ui.textSize || 'normal'}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      ui: { ...formData.ui, textSize: e.target.value as any },
+                    })
+                  }
+                >
+                  <option value="normal">Normal (Standard)</option>
+                  <option value="large">Large (High Readability)</option>
+                </select>
+              </div>
             </div>
           </div>
         )}

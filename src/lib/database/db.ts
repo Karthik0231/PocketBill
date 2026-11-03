@@ -168,6 +168,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     soundEffects: true,
     confirmDelete: true,
     confirmFinalize: true,
+    textSize: 'normal',
   },
   printer: DEFAULT_PRINTER_SETTINGS,
 };

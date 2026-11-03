@@ -119,18 +119,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <span className="text-xs font-semibold">Settings</span>
           </button>
 
-          {onOpenHelp && (
-            <button
-              onClick={() => {
-                setShowMore(false);
-                onOpenHelp();
-              }}
-              className="flex items-center justify-center gap-2 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-center transition-colors col-span-3 bg-neutral-50/50 dark:bg-neutral-850"
-            >
-              <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-              <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200">Shopkeeper User Guide & Help</span>
-            </button>
-          )}
+          <button
+            onClick={() => {
+              setShowMore(false);
+              onSelectView('help');
+            }}
+            className="flex items-center justify-center gap-2 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-center transition-colors col-span-3 bg-neutral-50/50 dark:bg-neutral-850"
+          >
+            <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+            <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
+              Shopkeeper User Guide & Assistance
+            </span>
+          </button>
         </div>
       </BottomSheet>
     </>

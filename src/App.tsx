@@ -13,6 +13,7 @@ import { CustomersView } from './features/customers/CustomersView';
 import { InvoicesView } from './features/invoices/InvoicesView';
 import { ReportsView } from './features/reports/ReportsView';
 import { SettingsView } from './features/settings/SettingsView';
+import { HelpView } from './features/help/HelpView';
 import { Customer, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
@@ -67,7 +68,11 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#FAF8F5] dark:bg-[#121614] text-neutral-800 dark:text-neutral-100 overflow-hidden">
+    <div
+      className={`flex h-screen w-full bg-[#FAF8F5] dark:bg-[#121614] text-neutral-800 dark:text-neutral-100 overflow-hidden ${
+        settings.ui?.textSize === 'large' ? 'text-[15px]' : ''
+      }`}
+    >
       {/* Desktop & Tablet Sidebar */}
       <Sidebar
         currentView={currentView}
@@ -117,6 +122,8 @@ export const App: React.FC = () => {
           {currentView === 'reports' && <ReportsView />}
 
           {currentView === 'settings' && <SettingsView />}
+
+          {currentView === 'help' && <HelpView />}
         </main>
 
         {/* Mobile Bottom Navigation */}

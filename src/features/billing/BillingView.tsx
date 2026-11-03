@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Customer, ExperienceMode, Invoice, PaymentEntry, Product, TaxRate } from '@/types/models';
@@ -47,6 +47,11 @@ import {
   X,
   Zap,
   Package,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 
 interface BillingViewProps {
@@ -72,18 +77,30 @@ interface RawBillItem {
   description?: string;
 }
 
-const getCategoryEmoji = (category: string) => {
+const getCategoryGlyph = (category: string) => {
   const cat = (category || '').toLowerCase();
-  if (cat.includes('food') || cat.includes('grocery') || cat.includes('grain') || cat.includes('atta') || cat.includes('rice') || cat.includes('dal')) return '🌾';
-  if (cat.includes('drink') || cat.includes('beverage') || cat.includes('tea') || cat.includes('coffee') || cat.includes('juice')) return '☕';
-  if (cat.includes('snack') || cat.includes('biscuit') || cat.includes('cookie') || cat.includes('chips') || cat.includes('sweet')) return '🍪';
-  if (cat.includes('dairy') || cat.includes('milk') || cat.includes('butter') || cat.includes('paneer') || cat.includes('cheese')) return '🥛';
-  if (cat.includes('oil') || cat.includes('ghee') || cat.includes('masala') || cat.includes('spice')) return '🧂';
-  if (cat.includes('soap') || cat.includes('shampoo') || cat.includes('beauty') || cat.includes('personal') || cat.includes('clean')) return '🧼';
-  if (cat.includes('cloth') || cat.includes('apparel') || cat.includes('garment') || cat.includes('wear')) return '👕';
-  if (cat.includes('med') || cat.includes('pharma') || cat.includes('health')) return '💊';
-  if (cat.includes('hardware') || cat.includes('electric') || cat.includes('tool')) return '🔧';
-  return '📦';
+  if (cat.includes('coffee') || cat.includes('tea') || cat.includes('beverage') || cat.includes('drink')) {
+    return { bg: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', label: '☕' };
+  }
+  if (cat.includes('spice') || cat.includes('masala') || cat.includes('chilli') || cat.includes('turmeric')) {
+    return { bg: 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300', label: '🌶️' };
+  }
+  if (cat.includes('dairy') || cat.includes('milk') || cat.includes('ghee') || cat.includes('butter')) {
+    return { bg: 'bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300', label: '🥛' };
+  }
+  if (cat.includes('snack') || cat.includes('namkeen') || cat.includes('biscuit') || cat.includes('sweet') || cat.includes('chocolate')) {
+    return { bg: 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300', label: '🍪' };
+  }
+  if (cat.includes('dry fruit') || cat.includes('almond') || cat.includes('cashew') || cat.includes('nut')) {
+    return { bg: 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200', label: '🥜' };
+  }
+  if (cat.includes('personal') || cat.includes('soap') || cat.includes('shampoo')) {
+    return { bg: 'bg-purple-100 text-purple-900 dark:bg-purple-950/60 dark:text-purple-300', label: '🧼' };
+  }
+  if (cat.includes('household') || cat.includes('clean') || cat.includes('detergent')) {
+    return { bg: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-300', label: '🧹' };
+  }
+  return { bg: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', label: '🌾' };
 };
 
 export const BillingView: React.FC<BillingViewProps> = ({
@@ -104,9 +121,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [billItems, setBillItems] = useState<RawBillItem[]>([]);
   const [productSearch, setProductSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
+  const [sortOption, setSortOption] = useState<'popular' | 'name_asc' | 'price_asc' | 'price_desc' | 'stock_desc'>('popular');
   const [catalogueLayout, setCatalogueLayout] = useState<'grid' | 'list'>('grid');
   const [quickBillMultiplier, setQuickBillMultiplier] = useState<number>(1);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
+
+  // Pagination for large catalogues
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(24);
 
   const [experienceMode, setExperienceMode] = useState<ExperienceMode>(
     settings.billing.experienceMode || 'standard'
@@ -134,6 +157,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [finalizedInvoice, setFinalizedInvoice] = useState<Invoice | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
 
   // Sync place of supply with customer's state if set
   useEffect(() => {
@@ -144,62 +168,87 @@ export const BillingView: React.FC<BillingViewProps> = ({
     }
   }, [selectedCustomer, settings.tax.sellerState]);
 
-  // Load active draft on mount
+  // Sync item count with parent (for badges)
   useEffect(() => {
-    async function loadDraft() {
+    const totalCount = billItems.reduce((acc, it) => acc + it.quantity, 0);
+    if (onItemCountChange) onItemCountChange(totalCount);
+  }, [billItems, onItemCountChange]);
+
+  // Auto-save active bill draft in IndexedDB
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      try {
+        if (billItems.length > 0 || selectedCustomer) {
+          await db.drafts.put({
+            id: 'current_draft',
+            savedAt: new Date().toISOString(),
+            data: {
+              billItems,
+              selectedCustomer,
+              billDiscountType,
+              billDiscountValue,
+              deliveryCharge,
+              packagingCharge,
+              serviceCharge,
+              billNotes,
+            },
+          });
+        }
+      } catch (e) {
+        console.error('Failed to auto-save bill draft:', e);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [
+    billItems,
+    selectedCustomer,
+    billDiscountType,
+    billDiscountValue,
+    deliveryCharge,
+    packagingCharge,
+    serviceCharge,
+    billNotes,
+  ]);
+
+  // Restore draft on mount
+  useEffect(() => {
+    const loadDraft = async () => {
       try {
         const draft = await db.drafts.get('current_draft');
         if (draft && draft.data) {
-          const d = draft.data;
-          if (Array.isArray(d.billItems) && d.billItems.length > 0) {
-            setBillItems(d.billItems);
+          if (draft.data.billItems && draft.data.billItems.length > 0) {
+            setBillItems(draft.data.billItems);
           }
-          if (d.selectedCustomer) setSelectedCustomer(d.selectedCustomer);
-          if (d.billDiscountValue) setBillDiscountValue(d.billDiscountValue);
-          if (d.deliveryCharge) setDeliveryCharge(d.deliveryCharge);
-          if (d.packagingCharge) setPackagingCharge(d.packagingCharge);
+          if (draft.data.selectedCustomer) {
+            setSelectedCustomer(draft.data.selectedCustomer);
+          }
+          if (draft.data.billDiscountType) setBillDiscountType(draft.data.billDiscountType);
+          if (draft.data.billDiscountValue) setBillDiscountValue(draft.data.billDiscountValue);
+          if (draft.data.deliveryCharge) setDeliveryCharge(draft.data.deliveryCharge);
+          if (draft.data.packagingCharge) setPackagingCharge(draft.data.packagingCharge);
+          if (draft.data.serviceCharge) setServiceCharge(draft.data.serviceCharge);
+          if (draft.data.billNotes) setBillNotes(draft.data.billNotes);
         }
       } catch (e) {
-        // Ignore draft load errors
+        console.error('Failed to restore draft:', e);
       }
-    }
+    };
     loadDraft();
   }, []);
 
-  // Save active draft on changes
-  useEffect(() => {
-    async function saveDraft() {
-      try {
-        await db.drafts.put({
-          id: 'current_draft',
-          savedAt: new Date().toISOString(),
-          data: {
-            billItems,
-            selectedCustomer,
-            billDiscountValue,
-            deliveryCharge,
-            packagingCharge,
-          },
-        });
-      } catch (e) {
-        // Ignore
-      }
-    }
-    saveDraft();
-    onItemCountChange?.(billItems.reduce((acc, it) => acc + it.quantity, 0));
-  }, [billItems, selectedCustomer, billDiscountValue, deliveryCharge, packagingCharge, onItemCountChange]);
-
-  // Auto-focus search in Quick Bill mode
-  useEffect(() => {
-    if (isQuickBill) {
-      searchInputRef.current?.focus();
-    }
-  }, [isQuickBill]);
-
-  // Keyboard shortcuts (F2: search, F4: customer, F6: hold bill, F8: payment, Ctrl+Enter: pay)
+  // Keyboard shortcut listeners (F2, F4, F6, F8, Ctrl+Enter)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isPaymentModalOpen || isCustomerModalOpen || isCustomItemOpen || isHeldBillsOpen || isBarcodeScannerOpen) return;
+      if (
+        isPaymentModalOpen ||
+        isCustomerModalOpen ||
+        isCustomItemOpen ||
+        isHeldBillsOpen ||
+        isBarcodeScannerOpen
+      ) {
+        return;
+      }
 
       if (e.key === 'F2') {
         e.preventDefault();
@@ -220,7 +269,14 @@ export const BillingView: React.FC<BillingViewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [billItems, isPaymentModalOpen, isCustomerModalOpen, isCustomItemOpen, isHeldBillsOpen, isBarcodeScannerOpen]);
+  }, [
+    billItems,
+    isPaymentModalOpen,
+    isCustomerModalOpen,
+    isCustomItemOpen,
+    isHeldBillsOpen,
+    isBarcodeScannerOpen,
+  ]);
 
   // Compute interstate status
   const isInterState = determineIsInterState(settings.tax.sellerState, placeOfSupply);
@@ -249,23 +305,71 @@ export const BillingView: React.FC<BillingViewProps> = ({
   }, 0);
 
   // Unique categories
-  const categories = ['all', 'favorites', ...Array.from(new Set(products.map((p) => p.category || 'General')))];
+  const categories = useMemo(() => {
+    return ['all', 'favorites', ...Array.from(new Set(products.map((p) => p.category || 'General')))];
+  }, [products]);
 
-  // Filtered products for browsing & search
-  const filteredProducts = products.filter((p) => {
-    if (!p.isActive) return false;
-    if (selectedCategory === 'favorites' && !p.isFavorite) return false;
-    if (selectedCategory !== 'all' && selectedCategory !== 'favorites' && p.category !== selectedCategory) return false;
+  // Scroll category bar smoothly
+  const handleScrollCategories = (direction: 'left' | 'right') => {
+    if (categoryScrollRef.current) {
+      const offset = direction === 'left' ? -180 : 180;
+      categoryScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+  };
 
-    const q = productSearch.toLowerCase().trim();
-    if (!q) return true;
+  // Filtered & Sorted products for browsing
+  const filteredProducts = useMemo(() => {
+    let result = products.filter((p) => {
+      if (!p.isActive) return false;
+      if (selectedCategory === 'favorites' && !p.isFavorite) return false;
+      if (selectedCategory !== 'all' && selectedCategory !== 'favorites' && p.category !== selectedCategory) {
+        return false;
+      }
 
-    return (
-      p.name.toLowerCase().includes(q) ||
-      (p.sku && p.sku.toLowerCase().includes(q)) ||
-      (p.barcode && p.barcode.includes(q))
-    );
-  });
+      // Stock filter
+      if (stockFilter === 'in_stock') {
+        if (p.trackInventory && p.stockQuantity <= 0) return false;
+      } else if (stockFilter === 'low_stock') {
+        if (!p.trackInventory || p.stockQuantity <= 0 || p.stockQuantity > (p.lowStockThreshold || 5)) {
+          return false;
+        }
+      }
+
+      // Search query
+      const q = productSearch.toLowerCase().trim();
+      if (!q) return true;
+
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.sku && p.sku.toLowerCase().includes(q)) ||
+        (p.barcode && p.barcode.includes(q))
+      );
+    });
+
+    // Sorting
+    return result.sort((a, b) => {
+      if (sortOption === 'popular') {
+        if (a.isFavorite && !b.isFavorite) return -1;
+        if (!a.isFavorite && b.isFavorite) return 1;
+        return a.name.localeCompare(b.name);
+      }
+      if (sortOption === 'name_asc') return a.name.localeCompare(b.name);
+      if (sortOption === 'price_asc') return a.sellingPrice - b.sellingPrice;
+      if (sortOption === 'price_desc') return b.sellingPrice - a.sellingPrice;
+      if (sortOption === 'stock_desc') return (b.stockQuantity || 0) - (a.stockQuantity || 0);
+      return 0;
+    });
+  }, [products, selectedCategory, stockFilter, sortOption, productSearch]);
+
+  // Paginated products
+  const totalDisplayProducts = filteredProducts.length;
+  const paginatedProducts = useMemo(() => {
+    if (itemsPerPage === 0) return filteredProducts;
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredProducts.slice(start, start + itemsPerPage);
+  }, [filteredProducts, currentPage, itemsPerPage]);
+
+  const totalPages = itemsPerPage > 0 ? Math.max(1, Math.ceil(totalDisplayProducts / itemsPerPage)) : 1;
 
   // Add Product to bill
   const handleAddProduct = (product: Product, customQty?: number) => {
@@ -415,23 +519,25 @@ export const BillingView: React.FC<BillingViewProps> = ({
         },
       });
 
-      // Clear current cart so cashier can serve next customer
       setBillItems([]);
       setSelectedCustomer(null);
       setBillDiscountValue(0);
       setDeliveryCharge(0);
       setPackagingCharge(0);
+      setServiceCharge(0);
+      setBillNotes('');
       await db.drafts.delete('current_draft');
-      showToast('Bill parked. Ready for next customer', 'info');
-    } catch (err) {
-      console.error('Failed to hold bill:', err);
-      showToast('Error parking bill', 'error');
+
+      playBeep(settings.ui.soundEffects);
+      showToast('Bill safely parked. Serving next customer.', 'info');
+    } catch (e: any) {
+      showToast('Failed to park bill: ' + e.message, 'error');
     }
   };
 
   // Resume Parked Bill
-  const handleResumeBill = async (cartData: any) => {
-    if (!cartData) return;
+  const handleResumeBill = async (heldBill: any) => {
+    const { cartData } = heldBill;
 
     if (billItems.length > 0) {
       try {
@@ -497,6 +603,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setBillDiscountValue(0);
       setDeliveryCharge(0);
       setPackagingCharge(0);
+      setServiceCharge(0);
+      setBillNotes('');
       db.drafts.delete('current_draft');
     }
   };
@@ -530,50 +638,48 @@ export const BillingView: React.FC<BillingViewProps> = ({
       }
 
       const now = new Date();
-      let invoicePrefix = settings.invoice.prefix || 'PB-';
-      let nextNum = settings.invoice.nextNumber || 1;
-      let padLen = settings.invoice.padLength || 4;
-      let invoiceNumber = `${invoicePrefix}${String(nextNum).padStart(padLen, '0')}`;
+      const dateStr = now.toISOString().split('T')[0];
+      const timeStr = now.toTimeString().split(' ')[0];
+
+      const nextNum = settings.invoice.nextNumber;
+      const invoiceNumber = `${settings.invoice.prefix}${String(nextNum).padStart(
+        settings.invoice.padLength,
+        '0'
+      )}`;
 
       const totalPaidPaise = payments.reduce((acc, p) => acc + p.amountPaise, 0);
-      const balanceDuePaise = Math.max(0, computedInvoice.grandTotalPaise - totalPaidPaise);
+      const grandTotalPaise = computedInvoice.grandTotalPaise;
 
-      let changeReturnedPaise = 0;
-      if (cashTenderedPaise > 0) {
-        const cashEntry = payments.find((p) => p.method === 'cash');
-        const cashPortion = cashEntry ? cashEntry.amountPaise : 0;
-        if (cashTenderedPaise > cashPortion) {
-          changeReturnedPaise = cashTenderedPaise - cashPortion;
-        }
-      }
+      let paymentStatus: Invoice['paymentStatus'] = 'unpaid';
+      if (totalPaidPaise >= grandTotalPaise) paymentStatus = 'paid';
+      else if (totalPaidPaise > 0) paymentStatus = 'partially_paid';
 
-      const paymentStatus =
-        totalPaidPaise >= computedInvoice.grandTotalPaise
-          ? 'paid'
-          : totalPaidPaise > 0
-          ? 'partially_paid'
-          : 'unpaid';
+      const balanceDuePaise = Math.max(0, grandTotalPaise - totalPaidPaise);
+      const changeReturnedPaise =
+        cashTenderedPaise > 0 ? Math.max(0, cashTenderedPaise - grandTotalPaise) : 0;
 
-      let invoiceToSave: Invoice;
+      let invoiceToSave: Invoice | null = null;
 
       await db.transaction(
         'rw',
-        [db.invoices, db.products, db.stockMovements, db.customers, db.khataTransactions, db.settings, db.drafts],
+        [
+          db.invoices,
+          db.products,
+          db.stockMovements,
+          db.customers,
+          db.settings,
+          db.drafts,
+          db.khataTransactions,
+          db.cashMovements,
+        ],
         async () => {
-          let candidateNum = nextNum;
-          while (await db.invoices.where('invoiceNumber').equals(invoiceNumber).first()) {
-            candidateNum++;
-            invoiceNumber = `${invoicePrefix}${String(candidateNum).padStart(padLen, '0')}`;
-          }
-
           invoiceToSave = {
             invoiceNumber,
-            date: now.toISOString().split('T')[0],
-            time: now.toTimeString().split(' ')[0],
+            date: dateStr,
+            time: timeStr,
             createdAt: now.toISOString(),
             updatedAt: now.toISOString(),
             status: 'finalized',
-            isCancelled: false,
 
             customerId: selectedCustomer?.id,
             customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in Customer',
@@ -584,8 +690,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
             isInterState,
 
             items: computedInvoice.items,
+
             subtotalGrossPaise: computedInvoice.subtotalGrossPaise,
             totalLineDiscountsPaise: computedInvoice.totalLineDiscountsPaise,
+
             billDiscountType,
             billDiscountValue,
             billDiscountPaise: computedInvoice.billDiscountPaise,
@@ -613,10 +721,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
             changeReturnedPaise,
             paymentStatus,
             notes: billNotes,
+            totalSavingsPaise,
           };
 
-          const invoiceId = await db.invoices.add(invoiceToSave);
-          invoiceToSave.id = invoiceId;
+          const invoiceId = await db.invoices.add(invoiceToSave!);
+          if (invoiceToSave) {
+            (invoiceToSave as Invoice).id = invoiceId;
+          }
 
           // Deduct stock
           if (settings.billing.trackInventory) {
@@ -646,40 +757,42 @@ export const BillingView: React.FC<BillingViewProps> = ({
             }
           }
 
-          // Increment nextNumber
-          await db.settings.update('current', {
-            'invoice.nextNumber': candidateNum + 1,
-          });
-          nextNum = candidateNum;
+          // Handle Khata (Credit) transaction if customer purchased on credit
+          const creditPayment = payments.find((p) => p.method === 'credit');
+          if (creditPayment && selectedCustomer?.id) {
+            const cust = await db.customers.get(selectedCustomer.id);
+            if (cust) {
+              const prevBalance = cust.outstandingBalance || 0;
+              const creditAmountRupees = toRupees(creditPayment.amountPaise);
+              const newBalance = prevBalance + creditAmountRupees;
 
-          // Update customer stats & Khata
-          if (selectedCustomer?.id) {
-            const c = await db.customers.get(selectedCustomer.id);
-            if (c) {
-              const prevDue = c.outstandingBalance || 0;
-              const newDue = prevDue + toRupees(balanceDuePaise);
-
-              await db.customers.update(c.id!, {
-                totalPurchases: (c.totalPurchases || 0) + toRupees(computedInvoice.grandTotalPaise),
-                outstandingBalance: newDue,
+              await db.customers.update(cust.id!, {
+                outstandingBalance: newBalance,
+                totalPurchases: (cust.totalPurchases || 0) + toRupees(grandTotalPaise),
                 updatedAt: now.toISOString(),
               });
 
-              if (balanceDuePaise > 0) {
-                await db.khataTransactions.add({
-                  customerId: selectedCustomer.id,
-                  customerName: selectedCustomer.name,
-                  customerPhone: selectedCustomer.phone,
-                  type: 'debit',
-                  amountPaise: balanceDuePaise,
-                  balanceAfterPaise: toPaise(newDue),
-                  invoiceNumber,
-                  paymentMethod: 'credit',
-                  notes: `Udhar / Unpaid balance from Invoice #${invoiceNumber}`,
-                  date: now.toISOString().split('T')[0],
-                  createdAt: now.toISOString(),
-                });
-              }
+              await db.khataTransactions.add({
+                customerId: cust.id!,
+                customerName: cust.name,
+                customerPhone: cust.phone,
+                type: 'debit',
+                amountPaise: creditPayment.amountPaise,
+                balanceAfterPaise: Math.round(newBalance * 100),
+                invoiceId,
+                invoiceNumber,
+                notes: `Credit sale - Invoice #${invoiceNumber}`,
+                date: dateStr,
+                createdAt: now.toISOString(),
+              });
+            }
+          } else if (selectedCustomer?.id) {
+            const cust = await db.customers.get(selectedCustomer.id);
+            if (cust) {
+              await db.customers.update(cust.id!, {
+                totalPurchases: (cust.totalPurchases || 0) + toRupees(grandTotalPaise),
+                updatedAt: now.toISOString(),
+              });
             }
           }
 
@@ -743,79 +856,85 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-24 sm:pb-6">
-      {/* 1. TOP STATUS & CUSTOMER TOOLBAR */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      {/* 1. TOP STATUS TOOLBAR */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           {/* Customer Selection & Mode Badges */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setIsCustomerModalOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-750 text-xs sm:text-sm font-medium transition-colors"
-              title="Select or add customer [F4]"
+              className="flex-1 sm:flex-initial flex items-center gap-2 px-3 h-9 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-750 transition-colors"
+              title="Select customer for billing [F4]"
             >
-              <User className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-              <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+              <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+              <span className="truncate max-w-[130px] sm:max-w-[180px]">
                 {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
               </span>
               {selectedCustomer?.phone && (
-                <span className="text-neutral-500 hidden md:inline">({selectedCustomer.phone})</span>
+                <span className="hidden md:inline text-[10px] text-neutral-400">
+                  ({selectedCustomer.phone})
+                </span>
               )}
             </button>
 
-            {selectedCustomer && (
-              <button
-                onClick={() => setSelectedCustomer(null)}
-                className="text-xs text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 px-1"
-                title="Switch back to walk-in customer"
-              >
-                Clear
-              </button>
-            )}
-
-            {/* Experience Level Pill with Explainer Trigger */}
+            {/* Experience Mode Badge (Desktop/Tablet) */}
             <button
-              type="button"
               onClick={() => setIsExperienceModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 text-neutral-700 dark:text-neutral-300 transition-colors"
-              title="Click to understand & switch POS experience level"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-850 text-xs text-neutral-700 dark:text-neutral-300 hover:border-brand-500 font-medium transition-colors"
+              title="Switch Billing Experience Level"
             >
-              <span className="capitalize">{experienceMode}</span>
-              <HelpCircle className="w-3.5 h-3.5 text-neutral-400" />
+              <span className="capitalize font-bold text-brand-700 dark:text-brand-300">
+                {experienceMode}
+              </span>
+              <HelpCircle className="w-3 h-3 text-neutral-400" />
             </button>
 
-            {/* Quick Bill Mode Toggle */}
+            {/* Quick Bill Toggle (Mobile inline) */}
             <button
-              type="button"
               onClick={onToggleQuickBill}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold border transition-all ${
+              className={`sm:hidden flex items-center gap-1 px-2.5 h-9 rounded-lg border text-xs font-bold transition-all ${
                 isQuickBill
-                  ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                  : 'bg-amber-50/50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-amber-200 dark:border-neutral-700 hover:bg-amber-100/50'
+                  ? 'bg-amber-500/15 border-amber-500 text-amber-900 dark:text-amber-200'
+                  : 'bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
-              title="Toggle speed billing for high queues"
+              title="Toggle Quick Bill Mode"
             >
-              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'fill-white' : 'text-amber-500'}`} />
-              <span>{isQuickBill ? 'Quick Bill: ON' : 'Quick Bill'}</span>
+              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-amber-600 fill-amber-500' : 'text-neutral-400'}`} />
+              <span>Quick</span>
             </button>
           </div>
 
-          {/* Parked Bills, Next Invoice Number & Tax Scheme */}
-          <div className="flex items-center gap-2 text-xs">
+          {/* Parked Bills, Next Invoice Number & Quick Actions */}
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs justify-between sm:justify-end">
+            {/* Quick Bill Toggle (Desktop/Tablet) */}
+            <button
+              onClick={onToggleQuickBill}
+              className={`hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-lg border text-xs font-bold transition-all ${
+                isQuickBill
+                  ? 'bg-amber-500/15 border-amber-500 text-amber-900 dark:text-amber-200'
+                  : 'bg-white dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50'
+              }`}
+              title="Toggle Quick Bill Mode for high speed counter rush"
+            >
+              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-amber-600 fill-amber-500' : 'text-neutral-400'}`} />
+              <span>Quick Bill</span>
+            </button>
+
             <Button
               size="sm"
               variant="outline"
               onClick={handleHoldCurrentBill}
               disabled={billItems.length === 0}
-              className="gap-1.5 h-8 text-xs font-semibold"
+              className="gap-1 sm:gap-1.5 h-9 text-xs font-semibold px-2 sm:px-3"
               title="Park current bill and serve next customer [F6]"
             >
               <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
-              <span>Hold (F6)</span>
+              <span>Hold</span>
             </Button>
 
             <button
               onClick={() => setIsHeldBillsOpen(true)}
-              className={`flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-xs font-semibold transition-colors ${
+              className={`flex items-center gap-1 px-2 sm:px-2.5 h-9 rounded-lg border text-xs font-semibold transition-colors ${
                 heldBillsCount > 0
                   ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300'
                   : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
@@ -831,20 +950,22 @@ export const BillingView: React.FC<BillingViewProps> = ({
               )}
             </button>
 
-            <span className="font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
+            <span className="font-bold text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2 sm:px-2.5 h-9 flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs">
               #{settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
             </span>
 
-            {isInterState ? (
-              <Badge variant="warning" size="xs">IGST</Badge>
-            ) : (
-              <Badge variant="brand" size="xs">CGST+SGST</Badge>
-            )}
+            <span className="hidden md:inline-flex">
+              {isInterState ? (
+                <Badge variant="warning" size="xs">IGST</Badge>
+              ) : (
+                <Badge variant="brand" size="xs">CGST+SGST</Badge>
+              )}
+            </span>
 
             {billItems.length > 0 && (
               <button
                 onClick={handleClearBill}
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                className="p-2 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
                 title="Clear current bill"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -859,7 +980,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-amber-600 fill-amber-500 shrink-0" />
               <span>
-                <strong>Quick Bill Mode Active:</strong> Optimized for speed. Type or scan barcode, press <kbd className="px-1 py-0.5 bg-white dark:bg-neutral-800 border rounded text-[10px]">Enter</kbd> to add. Full GST & stock tracking retained.
+                <strong>Quick Bill Mode Active:</strong> Scan barcode or type name, press <kbd className="px-1 py-0.5 bg-white dark:bg-neutral-800 border rounded text-[10px]">Enter</kbd> to add. Full GST & stock tracking retained.
               </span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -896,11 +1017,14 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
                   placeholder={
                     isQuickBill
-                      ? '⚡ Type name or scan barcode, press Enter... [F2]'
+                      ? '⚡ Type name or barcode, press Enter... [F2]'
                       : 'Search by name, SKU or barcode... [F2]'
                   }
                   value={productSearch}
-                  onChange={(e) => setProductSearch(e.target.value)}
+                  onChange={(e) => {
+                    setProductSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   onKeyDown={handleSearchKeyDown}
                 />
                 {productSearch && (
@@ -918,7 +1042,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => setIsBarcodeScannerOpen(true)}
-                className="shrink-0 gap-1.5"
+                className="shrink-0 gap-1.5 h-9"
                 title="Camera Barcode Scanner"
               >
                 <Camera className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
@@ -929,7 +1053,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => setIsCustomItemOpen(true)}
-                className="shrink-0"
+                className="shrink-0 h-9"
                 title="Add custom item not in catalogue"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
@@ -937,7 +1061,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </Button>
 
               {/* Grid / List Layout Toggle */}
-              <div className="hidden sm:flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-800">
+              <div className="hidden sm:flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-800 h-9">
                 <button
                   type="button"
                   onClick={() => setCatalogueLayout('grid')}
@@ -965,58 +1089,156 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </div>
             </div>
 
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
-              {categories.map((cat) => {
-                const isSelected = selectedCategory === cat;
-                const isFav = cat === 'favorites';
-                const label = isFav ? '⭐ Favourites' : cat === 'all' ? 'All Products' : cat;
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
-                      isSelected
-                        ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            {/* Category Filter Chips with Left/Right Scroll Controls (prevents clipping) */}
+            <div className="relative flex items-center">
+              <button
+                type="button"
+                onClick={() => handleScrollCategories('left')}
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 shadow-xs text-neutral-500 hover:text-neutral-800 shrink-0 mr-1.5 z-10"
+                title="Scroll categories left"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              <div
+                ref={categoryScrollRef}
+                className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar scroll-smooth flex-1"
+              >
+                {categories.map((cat) => {
+                  const isSelected = selectedCategory === cat;
+                  const isFav = cat === 'favorites';
+                  const label = isFav ? '⭐ Favourites' : cat === 'all' ? 'All Products' : cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        setCurrentPage(1);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
+                        isSelected
+                          ? 'bg-[#162d24] text-white font-bold shadow-xs'
+                          : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleScrollCategories('right')}
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 shadow-xs text-neutral-500 hover:text-neutral-800 shrink-0 ml-1.5 z-10"
+                title="Scroll categories right"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Product Catalogue Header Info */}
-            <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-1 border-t border-neutral-100 dark:border-neutral-800">
-              <span>
-                Showing <strong>{filteredProducts.length}</strong> {filteredProducts.length === 1 ? 'product' : 'products'}
+            {/* Product Catalogue Sub-Toolbar: Stock filters, Sort & Visible Count */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-neutral-100 dark:border-neutral-800">
+              {/* Product Count Display */}
+              <div className="text-[11px] text-neutral-500">
+                Showing{' '}
+                <strong>
+                  {itemsPerPage === 0
+                    ? totalDisplayProducts
+                    : Math.min((currentPage - 1) * itemsPerPage + 1, totalDisplayProducts)}
+                  -
+                  {itemsPerPage === 0
+                    ? totalDisplayProducts
+                    : Math.min(currentPage * itemsPerPage, totalDisplayProducts)}
+                </strong>{' '}
+                of <strong>{totalDisplayProducts}</strong> products
                 {selectedCategory !== 'all' ? ` in ${selectedCategory}` : ''}
-              </span>
-              <span className="hidden sm:inline text-neutral-400">
-                Tap card to add 1 to bill • Scanner optional
-              </span>
+              </div>
+
+              {/* Stock Filter Pills & Sort Selector */}
+              <div className="flex items-center gap-2">
+                <div className="flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 p-0.5 bg-neutral-50 dark:bg-neutral-800 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockFilter('all');
+                      setCurrentPage(1);
+                    }}
+                    className={`px-2 py-0.5 rounded font-medium ${
+                      stockFilter === 'all'
+                        ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                        : 'text-neutral-500'
+                    }`}
+                  >
+                    All Stock
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockFilter('in_stock');
+                      setCurrentPage(1);
+                    }}
+                    className={`px-2 py-0.5 rounded font-medium ${
+                      stockFilter === 'in_stock'
+                        ? 'bg-white dark:bg-neutral-900 text-emerald-700 dark:text-emerald-300 shadow-xs'
+                        : 'text-neutral-500'
+                    }`}
+                  >
+                    In Stock
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockFilter('low_stock');
+                      setCurrentPage(1);
+                    }}
+                    className={`px-2 py-0.5 rounded font-medium ${
+                      stockFilter === 'low_stock'
+                        ? 'bg-white dark:bg-neutral-900 text-amber-700 dark:text-amber-300 shadow-xs'
+                        : 'text-neutral-500'
+                    }`}
+                  >
+                    Low Stock
+                  </button>
+                </div>
+
+                {/* Sort Option Dropdown */}
+                <select
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value as any)}
+                  className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg py-1 px-2 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 focus:ring-1 focus:ring-brand-500"
+                >
+                  <option value="popular">Popular First</option>
+                  <option value="name_asc">Name (A-Z)</option>
+                  <option value="price_asc">Price (Low-High)</option>
+                  <option value="price_desc">Price (High-Low)</option>
+                  <option value="stock_desc">Highest Stock</option>
+                </select>
+              </div>
             </div>
 
             {/* PRODUCT CATALOGUE BROWSING CONTAINER */}
-            {filteredProducts.length === 0 ? (
+            {totalDisplayProducts === 0 ? (
               <div className="p-10 text-center rounded-xl bg-neutral-50 dark:bg-neutral-850 border border-dashed border-neutral-200 dark:border-neutral-800">
                 <Package className="w-10 h-10 text-neutral-300 dark:text-neutral-600 mx-auto mb-2" />
                 <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
-                  {productSearch ? `No products matching "${productSearch}"` : 'No products found in this category'}
+                  {productSearch ? `No products matching "${productSearch}"` : 'No products found'}
                 </p>
                 <p className="text-[11px] text-neutral-500 mt-1 max-w-xs mx-auto">
-                  Click "+ Custom" above to bill an item manually, or add products in Products & Stock.
+                  Click "+ Custom" above to bill an item manually, or reset filters.
                 </p>
               </div>
             ) : catalogueLayout === 'grid' ? (
-              /* GRID VIEW */
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[520px] overflow-y-auto pr-1">
-                {filteredProducts.map((p) => {
+              /* GRID VIEW: 2 to 3 columns for balanced card widths without text truncation */
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3 max-h-[540px] overflow-y-auto pr-1">
+                {paginatedProducts.map((p) => {
                   const cartItem = billItems.find((it) => it.productId === p.id);
                   const isOutOfStock = p.trackInventory && p.stockQuantity <= 0;
-                  const isLowStock = p.trackInventory && p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold || 5);
+                  const isLowStock =
+                    p.trackInventory && p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold || 5);
                   const canAdd = !isOutOfStock || settings.billing.allowNegativeStock;
+                  const glyph = getCategoryGlyph(p.category);
 
                   return (
                     <button
@@ -1024,49 +1246,60 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       type="button"
                       disabled={!canAdd}
                       onClick={() => handleAddProduct(p)}
-                      className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group ${
+                      className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group min-w-[150px] ${
                         cartItem
-                          ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                          : 'border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5] dark:bg-neutral-850 hover:border-brand-400 dark:hover:border-brand-600 hover:shadow-xs'
-                      } ${!canAdd ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}`}
+                          ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500 shadow-xs'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5] dark:bg-neutral-850 hover:border-emerald-400 dark:hover:border-emerald-600 hover:shadow-xs'
+                      } ${!canAdd ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       {/* Cart Quantity Badge if in cart */}
                       {cartItem && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-brand-700 text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow-xs">
-                          {cartItem.quantity}
+                        <span className="absolute -top-1.5 -right-1.5 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-xs">
+                          {cartItem.quantity} in bill
                         </span>
                       )}
 
-                      <div>
-                        {/* Avatar & Category */}
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="w-7 h-7 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 flex items-center justify-center text-sm shadow-2xs">
-                            {getCategoryEmoji(p.category)}
+                      <div className="space-y-1.5">
+                        {/* Avatar & Stock Status */}
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm shadow-2xs ${glyph.bg}`}
+                          >
+                            {glyph.label}
                           </span>
-                          {/* Stock status indicator */}
+
+                          {/* Stock status indicator pill */}
                           {p.trackInventory ? (
                             isOutOfStock ? (
-                              <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">Out</span>
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300">
+                                Out
+                              </span>
                             ) : isLowStock ? (
-                              <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">{p.stockQuantity}{p.unit}</span>
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
+                                Low ({p.stockQuantity})
+                              </span>
                             ) : (
-                              <span className="w-2 h-2 rounded-full bg-emerald-500" title={`In stock: ${p.stockQuantity}`} />
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                {p.stockQuantity} {p.unit}
+                              </span>
                             )
-                          ) : null}
+                          ) : (
+                            <span className="text-[10px] text-neutral-400">Retail</span>
+                          )}
                         </div>
 
-                        {/* Name */}
-                        <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 line-clamp-2 leading-tight">
+                        {/* Product Name (3-line wrap without truncation) */}
+                        <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100 line-clamp-3 leading-snug block">
                           {p.name}
                         </span>
                       </div>
 
-                      {/* Pricing */}
-                      <div className="mt-2.5 pt-1.5 border-t border-neutral-200/60 dark:border-neutral-800 flex items-baseline justify-between">
-                        <span className="font-bold text-xs text-brand-800 dark:text-brand-300 tabular-nums">
+                      {/* Pricing and Unit */}
+                      <div className="mt-2.5 pt-2 border-t border-neutral-200/60 dark:border-neutral-800 flex items-baseline justify-between">
+                        <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 tabular-nums">
                           ₹{p.sellingPrice.toFixed(2)}
                         </span>
-                        <span className="text-[10px] text-neutral-400">
+                        <span className="text-[11px] text-neutral-400 font-medium">
                           /{p.unit}
                         </span>
                       </div>
@@ -1076,25 +1309,28 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </div>
             ) : (
               /* LIST VIEW */
-              <div className="divide-y divide-neutral-100 dark:divide-neutral-800 max-h-[520px] overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
-                {filteredProducts.map((p) => {
+              <div className="divide-y divide-neutral-100 dark:divide-neutral-800 max-h-[540px] overflow-y-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
+                {paginatedProducts.map((p) => {
                   const cartItem = billItems.find((it) => it.productId === p.id);
                   const isOutOfStock = p.trackInventory && p.stockQuantity <= 0;
                   const canAdd = !isOutOfStock || settings.billing.allowNegativeStock;
+                  const glyph = getCategoryGlyph(p.category);
 
                   return (
                     <div
                       key={p.id}
-                      className={`p-2.5 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors ${
-                        cartItem ? 'bg-brand-50/40 dark:bg-brand-950/20' : ''
+                      className={`p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/60 transition-colors ${
+                        cartItem ? 'bg-emerald-50/40 dark:bg-emerald-950/20' : ''
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-base shrink-0">
-                          {getCategoryEmoji(p.category)}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 ${glyph.bg}`}
+                        >
+                          {glyph.label}
                         </span>
                         <div className="truncate">
-                          <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block truncate">
+                          <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100 block truncate">
                             {p.name}
                           </span>
                           <span className="text-[11px] text-neutral-400 flex items-center gap-2">
@@ -1108,7 +1344,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
-                          <span className="font-bold text-xs text-brand-800 dark:text-brand-300 block tabular-nums">
+                          <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 block tabular-nums">
                             ₹{p.sellingPrice.toFixed(2)}
                           </span>
                           <span className="text-[10px] text-neutral-400 block">
@@ -1121,7 +1357,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                           variant={cartItem ? 'primary' : 'outline'}
                           disabled={!canAdd}
                           onClick={() => handleAddProduct(p)}
-                          className="h-7 px-2.5"
+                          className="h-8 px-3 text-xs font-semibold"
                         >
                           {cartItem ? `+${cartItem.quantity}` : 'Add'}
                         </Button>
@@ -1129,6 +1365,34 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Pagination Controls when products exceed itemsPerPage */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs text-neutral-500">
+                <span>
+                  Page {currentPage} of {totalPages}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="px-2.5 py-1 rounded border border-neutral-200 dark:border-neutral-700 disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="px-2.5 py-1 rounded border border-neutral-200 dark:border-neutral-700 disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1140,7 +1404,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             {/* Header with Clear Action */}
             <div className="flex items-center justify-between pb-2.5 border-b border-neutral-100 dark:border-neutral-800">
               <div className="flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+                <ShoppingBag className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <h3 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
                   Current Bill ({billItems.length})
                 </h3>
@@ -1151,15 +1415,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* CART ITEMS SCROLLABLE LIST */}
-            <div className="max-h-[300px] overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 -mx-1 px-1">
+            <div className="max-h-[320px] overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 -mx-1 px-1">
               {billItems.length === 0 ? (
                 <div className="py-12 text-center text-neutral-400">
-                  <ShoppingBag className="w-9 h-9 mx-auto mb-2 opacity-40" />
+                  <ShoppingBag className="w-9 h-9 mx-auto mb-2 opacity-40 text-neutral-400" />
                   <p className="font-semibold text-xs text-neutral-600 dark:text-neutral-300">
                     Your cart is currently empty
                   </p>
                   <p className="text-[11px] text-neutral-400 mt-1 max-w-[200px] mx-auto">
-                    Tap items on the left or scan barcode to begin billing.
+                    Tap product cards on the left or scan barcode to begin billing.
                   </p>
                 </div>
               ) : (
@@ -1168,11 +1432,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   const mrp = item.mrp || product?.mrp;
 
                   return (
-                    <div key={item.id} className="py-2.5 first:pt-1 last:pb-1">
+                    <div key={item.id} className="py-2.5 first:pt-1 last:pb-1 space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         {/* Name & price */}
                         <div className="flex-1 min-w-0">
-                          <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block truncate">
+                          <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block leading-tight">
                             {item.name}
                           </span>
 
@@ -1183,7 +1447,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                 <input
                                   type="number"
                                   step="0.01"
-                                  className="w-14 h-5 px-1 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800"
+                                  className="w-16 h-5 px-1 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 font-medium"
                                   value={item.unitPrice}
                                   onChange={(e) =>
                                     handleUpdateItem(item.id, {
@@ -1198,37 +1462,50 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                             {mrp && mrp > item.unitPrice && (
                               <span className="line-through text-neutral-400 text-[10px]">
-                                MRP ₹{mrp}
+                                ₹{mrp.toFixed(2)}
                               </span>
                             )}
 
-                            <span className="text-[10px] px-1 bg-neutral-100 dark:bg-neutral-800 rounded">
-                              {item.gstRate}% GST
-                            </span>
+                            {item.gstRate > 0 && (
+                              <span className="px-1 py-0.2 bg-neutral-100 dark:bg-neutral-800 text-[10px] rounded text-neutral-500">
+                                {item.gstRate}% GST
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        {/* Stepper & Line Total */}
+                        {/* Quantity Stepper & Line Total */}
                         <div className="flex items-center gap-2 shrink-0">
-                          {/* Stepper with 44px min touch target */}
-                          <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg overflow-hidden bg-neutral-50 dark:bg-neutral-800">
+                          {/* Weight Calculator trigger if unit is kg or gm */}
+                          {(item.unit === 'kg' || item.unit === 'gm') && (
+                            <button
+                              type="button"
+                              onClick={() => setPriceToQtyItem(item)}
+                              className="p-1 rounded text-neutral-400 hover:text-emerald-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                              title="Calculate weight from Rupees"
+                            >
+                              <Calculator className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg bg-neutral-50 dark:bg-neutral-800 overflow-hidden">
                             <button
                               type="button"
                               onClick={() =>
                                 handleUpdateItem(item.id, {
-                                  quantity: Math.max(1, item.quantity - 1),
+                                  quantity: Math.max(0.01, item.quantity - 1),
                                 })
                               }
-                              className="w-8 h-8 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
+                              className="w-7 h-7 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
                             >
-                              <Minus className="w-3.5 h-3.5" />
+                              <Minus className="w-3 h-3" />
                             </button>
 
                             <input
                               type="number"
                               step="any"
                               min="0.01"
-                              className="w-10 h-8 text-center text-xs font-bold bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none"
+                              className="w-11 h-7 text-center text-xs font-bold bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none"
                               value={item.quantity}
                               onChange={(e) =>
                                 handleUpdateItem(item.id, {
@@ -1244,13 +1521,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   quantity: item.quantity + 1,
                                 })
                               }
-                              className="w-8 h-8 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
+                              className="w-7 h-7 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
                             >
-                              <Plus className="w-3.5 h-3.5" />
+                              <Plus className="w-3 h-3" />
                             </button>
                           </div>
 
-                          <div className="text-right min-w-[55px]">
+                          <div className="text-right min-w-[60px]">
                             <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 tabular-nums block">
                               {formatCurrency(item.lineTotalPaise)}
                             </span>
@@ -1259,8 +1536,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveItem(item.id)}
-                            className="p-1 text-neutral-400 hover:text-rose-600 rounded"
-                            title="Remove"
+                            className="p-1 text-neutral-400 hover:text-rose-600 rounded transition-colors"
+                            title="Remove item"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1338,7 +1615,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 ) : (
                   <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
                     <span>CGST + SGST</span>
-                    <span className="font-semibold tabular-nums">{formatCurrency(computedInvoice.cgstTotalPaise + computedInvoice.sgstTotalPaise)}</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatCurrency(computedInvoice.cgstTotalPaise + computedInvoice.sgstTotalPaise)}
+                    </span>
                   </div>
                 )
               )}
@@ -1357,19 +1636,19 @@ export const BillingView: React.FC<BillingViewProps> = ({
             {/* GRAND TOTAL BOX */}
             <div className="p-3.5 rounded-xl bg-[#162d24] text-white flex items-center justify-between shadow-xs">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-brand-300 font-semibold block">
+                <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
                   Grand Total
                 </span>
                 <span className="text-xs text-neutral-300 font-medium">
                   {billItems.length} items
                 </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-white tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums">
                 {formatCurrency(computedInvoice.grandTotalPaise)}
               </div>
             </div>
 
-            {/* CHECKOUT ACTION BUTTONS */}
+            {/* CHECKOUT ACTION BUTTONS (Vibrant Emerald Primary CTA) */}
             <div className="space-y-2 pt-1">
               {isQuickBill ? (
                 <div className="grid grid-cols-2 gap-2">
@@ -1378,33 +1657,31 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     size="lg"
                     onClick={handleQuickCashCheckout}
                     disabled={billItems.length === 0}
-                    className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white"
+                    className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
                   >
                     Exact Cash [Pay]
                   </Button>
                   <Button
-                    variant="primary"
+                    variant="outline"
                     size="lg"
                     onClick={() => setIsPaymentModalOpen(true)}
                     disabled={billItems.length === 0}
-                    className="w-full text-xs sm:text-sm font-bold bg-gold-500 hover:bg-gold-600 text-neutral-950 border-gold-600"
+                    className="w-full text-xs sm:text-sm font-bold bg-neutral-900 hover:bg-neutral-800 text-white border-neutral-900"
                   >
                     Split / UPI [F8]
                   </Button>
                 </div>
               ) : (
-                <Button
-                  variant="primary"
-                  size="lg"
-                  fullWidth
+                <button
+                  type="button"
                   onClick={() => setIsPaymentModalOpen(true)}
                   disabled={billItems.length === 0}
-                  className="flex items-center justify-center gap-2 text-base font-semibold shadow-md bg-gold-500 hover:bg-gold-600 text-neutral-950 border-gold-600"
+                  className="w-full h-12 rounded-xl flex items-center justify-center gap-2 text-base font-bold shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
-                  <CreditCard className="w-5 h-5 text-neutral-950" />
+                  <CreditCard className="w-5 h-5 text-white" />
                   <span>Proceed to Payment [F8]</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
+                </button>
               )}
             </div>
           </div>
@@ -1414,7 +1691,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       {/* 3. MOBILE FLOATING CART ACTION BAR (<1024px) */}
       <div className="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-[#162d24] text-white px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
         <div>
-          <span className="text-[10px] text-brand-300 font-semibold uppercase block">
+          <span className="text-[10px] text-emerald-300 font-semibold uppercase block">
             {billItems.length} {billItems.length === 1 ? 'item' : 'items'}
           </span>
           <div className="text-lg font-bold text-white tabular-nums">
@@ -1426,54 +1703,84 @@ export const BillingView: React.FC<BillingViewProps> = ({
           <button
             type="button"
             onClick={() => setIsMobileCartOpen(true)}
-            className="px-3 py-2 bg-neutral-800 hover:bg-neutral-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-neutral-700"
+            className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-3.5 h-3.5" />
             <span>Review Cart</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setIsPaymentModalOpen(true)}
+            onClick={() => {
+              if (billItems.length > 0) setIsPaymentModalOpen(true);
+            }}
             disabled={billItems.length === 0}
-            className="px-4 py-2 bg-gold-400 hover:bg-gold-500 text-neutral-950 rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 shadow-xs flex items-center gap-1"
           >
-            <CreditCard className="w-4 h-4" />
+            <CreditCard className="w-3.5 h-3.5" />
             <span>Pay Now</span>
           </button>
         </div>
       </div>
 
-      {/* MOBILE CART BOTTOM SHEET DRAWER */}
+      {/* 4. MOBILE CART DRAWER (BOTTOM SHEET) */}
       <BottomSheet
         isOpen={isMobileCartOpen}
         onClose={() => setIsMobileCartOpen(false)}
-        title={`Review Cart (${billItems.length} items)`}
+        title={`Current Bill (${billItems.length} items)`}
       >
-        <div className="space-y-4">
-          <div className="divide-y divide-neutral-100 dark:divide-neutral-800 max-h-[350px] overflow-y-auto">
+        <div className="space-y-4 max-h-[75vh] overflow-y-auto pb-4">
+          {/* Cart items list in bottom sheet */}
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
             {billItems.length === 0 ? (
-              <p className="text-center py-6 text-xs text-neutral-400">Cart is empty</p>
+              <p className="py-8 text-center text-xs text-neutral-400">Cart is empty</p>
             ) : (
-              computedInvoice.items.map((it) => (
-                <div key={it.id} className="py-2.5 flex items-center justify-between">
-                  <div>
-                    <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block">
-                      {it.name}
+              computedInvoice.items.map((item) => (
+                <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block truncate">
+                      {item.name}
                     </span>
                     <span className="text-[11px] text-neutral-500">
-                      ₹{it.unitPrice.toFixed(2)} x {it.quantity} {it.unit}
+                      ₹{item.unitPrice.toFixed(2)}/{item.unit}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs tabular-nums">
-                      {formatCurrency(it.lineTotalPaise)}
+                    <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateItem(item.id, {
+                            quantity: Math.max(0.01, item.quantity - 1),
+                          })
+                        }
+                        className="w-7 h-7 flex items-center justify-center text-neutral-600"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="w-8 text-center text-xs font-bold">{item.quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateItem(item.id, {
+                            quantity: item.quantity + 1,
+                          })
+                        }
+                        className="w-7 h-7 flex items-center justify-center text-neutral-600"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    <span className="font-bold text-xs tabular-nums min-w-[55px] text-right">
+                      {formatCurrency(item.lineTotalPaise)}
                     </span>
+
                     <button
                       type="button"
-                      onClick={() => handleRemoveItem(it.id)}
-                      className="p-1 text-rose-600"
+                      onClick={() => handleRemoveItem(item.id)}
+                      className="p-1 text-neutral-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1483,45 +1790,69 @@ export const BillingView: React.FC<BillingViewProps> = ({
             )}
           </div>
 
-          <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl space-y-2 text-xs">
-            <div className="flex justify-between">
+          {/* Totals in bottom sheet */}
+          <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-1.5 text-xs">
+            <div className="flex justify-between text-neutral-600">
+              <span>Taxable Total</span>
+              <span className="font-semibold">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
+            </div>
+            <div className="flex justify-between text-neutral-600">
+              <span>GST Total</span>
+              <span className="font-semibold">{formatCurrency(computedInvoice.taxTotalPaise)}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-[#162d24] text-white flex justify-between items-center font-bold">
               <span>Grand Total</span>
-              <span className="font-bold text-sm text-brand-700 dark:text-brand-300">
+              <span className="text-xl tabular-nums">
                 {formatCurrency(computedInvoice.grandTotalPaise)}
               </span>
             </div>
           </div>
 
           <Button
-            variant="primary"
             size="lg"
+            variant="primary"
             fullWidth
             onClick={() => {
               setIsMobileCartOpen(false);
               setIsPaymentModalOpen(true);
             }}
             disabled={billItems.length === 0}
-            className="bg-gold-500 hover:bg-gold-600 text-neutral-950 font-bold"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12"
           >
-            Proceed to Payment
+            Proceed to Payment [F8]
           </Button>
         </div>
       </BottomSheet>
 
-      {/* 4. MODALS */}
+      {/* MODALS */}
       <CustomerSelectModal
         isOpen={isCustomerModalOpen}
         onClose={() => setIsCustomerModalOpen(false)}
         customers={customers}
         selectedCustomer={selectedCustomer}
-        onSelectCustomer={setSelectedCustomer}
-        onSaveNewCustomer={async (newC) => {
-          const id = await db.customers.add({
-            ...newC,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
+        onSelectCustomer={(c) => {
+          setSelectedCustomer(c);
+          setIsCustomerModalOpen(false);
+        }}
+        onSaveNewCustomer={async (custData) => {
+          const now = new Date().toISOString();
+          const newId = await db.customers.add({
+            ...custData,
+            totalPurchases: 0,
+            outstandingBalance: 0,
+            createdAt: now,
+            updatedAt: now,
           } as Customer);
-          return (await db.customers.get(id)) as Customer;
+          const created = {
+            id: newId,
+            ...custData,
+            totalPurchases: 0,
+            outstandingBalance: 0,
+            createdAt: now,
+            updatedAt: now,
+          } as Customer;
+          setSelectedCustomer(created);
+          return created;
         }}
       />
 
@@ -1535,7 +1866,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         grandTotalPaise={computedInvoice.grandTotalPaise}
-        defaultPaymentMethod={settings.billing.defaultPaymentMethod}
+        defaultPaymentMethod={settings.billing.defaultPaymentMethod || 'cash'}
         onFinalizeBill={handleFinalizeBill}
       />
 

@@ -1,15 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Customer } from '@/types/models';
-import { formatCurrency } from '@/lib/calculations/money';
+import { formatCurrency, toPaise } from '@/lib/calculations/money';
 import { CustomerModal } from './CustomerModal';
 import { KhataModal } from './KhataModal';
+import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
-import { Plus, Search, Users, Edit2, Trash2, Phone, Mail, MapPin, BookOpen } from 'lucide-react';
+import {
+  Plus,
+  Users,
+  Edit2,
+  Trash2,
+  Phone,
+  Mail,
+  MapPin,
+  BookOpen,
+  ShoppingCart,
+  AlertCircle,
+  LayoutGrid,
+  List,
+  CheckCircle,
+} from 'lucide-react';
 
 interface CustomersViewProps {
   onSelectForBilling?: (customer: Customer) => void;
@@ -17,28 +31,25 @@ interface CustomersViewProps {
 
 export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling }) => {
   const { showToast } = useToast();
-  const [search, setSearch] = useState('');
+  const [balanceFilter, setBalanceFilter] = useState<'all' | 'has_balance' | 'zero_balance'>('all');
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string | number>>(new Set());
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedKhataCustomer, setSelectedKhataCustomer] = useState<Customer | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 50;
 
   const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
 
-  const filteredCustomers = customers.filter((c) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return (
-      c.name.toLowerCase().includes(q) ||
-      (c.phone && c.phone.includes(q)) ||
-      (c.gstin && c.gstin.toLowerCase().includes(q)) ||
-      (c.email && c.email.toLowerCase().includes(q))
-    );
-  });
-
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / pageSize));
-  const paginatedCustomers = filteredCustomers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  // Filtered dataset
+  const filteredCustomers = useMemo(() => {
+    return customers.filter((c) => {
+      const balance = c.outstandingBalance || 0;
+      if (balanceFilter === 'has_balance') return balance > 0;
+      if (balanceFilter === 'zero_balance') return balance <= 0;
+      return true;
+    });
+  }, [customers, balanceFilter]);
 
   const handleSaveCustomer = async (data: Partial<Customer>) => {
     try {
@@ -72,174 +83,431 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     }
   };
 
+  const handleBulkDelete = async (selected: Customer[]) => {
+    if (selected.length === 0) return;
+    if (
+      window.confirm(
+        `Are you sure you want to delete ${selected.length} customers? Outstanding ledger history may be affected.`
+      )
+    ) {
+      const ids = selected.map((c) => c.id!).filter(Boolean);
+      await db.customers.bulkDelete(ids);
+      setSelectedCustomerIds(new Set());
+      showToast(`Deleted ${selected.length} customers`, 'info');
+    }
+  };
+
+  // Columns definition for DataTable
+  const columns: ColumnDef<Customer>[] = [
+    {
+      key: 'name',
+      header: 'Customer Details',
+      sortable: true,
+      accessor: (c) => c.name,
+      render: (c) => (
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+              {c.name}
+            </span>
+            {c.gstin && (
+              <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
+                GST B2B
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2.5 text-[11px] text-neutral-500">
+            {c.phone && (
+              <span className="flex items-center gap-1">
+                <Phone className="w-3 h-3 text-neutral-400" />
+                {c.phone}
+              </span>
+            )}
+            {c.email && (
+              <span className="flex items-center gap-1">
+                <Mail className="w-3 h-3 text-neutral-400" />
+                {c.email}
+              </span>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'gstin',
+      header: 'GSTIN',
+      sortable: true,
+      accessor: (c) => c.gstin || '',
+      render: (c) => (
+        <span className="text-xs text-neutral-600 dark:text-neutral-400">
+          {c.gstin ? c.gstin : <span className="text-neutral-300 dark:text-neutral-600">—</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'city',
+      header: 'Location',
+      sortable: true,
+      accessor: (c) => `${c.city || ''} ${c.state || ''}`,
+      render: (c) => (
+        <div className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
+          {c.city || c.state ? (
+            <>
+              <MapPin className="w-3 h-3 text-neutral-400 shrink-0" />
+              <span>
+                {[c.city, c.state].filter(Boolean).join(', ')}
+              </span>
+            </>
+          ) : (
+            <span className="text-neutral-300 dark:text-neutral-600">—</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'outstandingBalance',
+      header: 'Khata Udhar',
+      sortable: true,
+      align: 'right',
+      accessor: (c) => c.outstandingBalance || 0,
+      render: (c) => {
+        const bal = c.outstandingBalance || 0;
+        if (bal > 0) {
+          return (
+            <div className="text-right">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900 tabular-nums">
+                <AlertCircle className="w-3 h-3" />
+                ₹{bal.toFixed(2)} Due
+              </span>
+            </div>
+          );
+        }
+        return (
+          <div className="text-right">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle className="w-3 h-3" />
+              Clear
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'totalPurchases',
+      header: 'Total Purchases',
+      sortable: true,
+      align: 'right',
+      accessor: (c) => c.totalPurchases || 0,
+      render: (c) => (
+        <span className="font-semibold text-xs text-neutral-800 dark:text-neutral-200 tabular-nums">
+          ₹{(c.totalPurchases || 0).toFixed(2)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      width: '180px',
+      render: (c) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {onSelectForBilling && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => onSelectForBilling(c)}
+              className="h-7 px-2 text-xs gap-1 font-semibold"
+              title="Start new bill for this customer"
+            >
+              <ShoppingCart className="w-3 h-3" />
+              <span>Bill</span>
+            </Button>
+          )}
+
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => setSelectedKhataCustomer(c)}
+            className="h-7 px-2 text-xs gap-1"
+            title="Open Khata Ledger and record repayments"
+          >
+            <BookOpen className="w-3 h-3 text-amber-600" />
+            <span>Khata</span>
+          </Button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingCustomer(c);
+              setIsModalOpen(true);
+            }}
+            className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            title="Edit customer details"
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleDeleteCustomer(c)}
+            className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            title="Delete customer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-4 max-w-7xl mx-auto">
-      {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3.5 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
-        <div className="relative flex-1 max-w-md">
-          <Input
-            prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
-            placeholder="Search customer by name, mobile, GSTIN..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+    <div className="space-y-4 max-w-7xl mx-auto pb-16">
+      {/* Top Filter & View Toggle Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        {/* Balance Status Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setBalanceFilter('all')}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+              balanceFilter === 'all'
+                ? 'bg-[#162d24] text-white font-semibold shadow-xs'
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+            }`}
+          >
+            All Customers ({customers.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBalanceFilter('has_balance')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+              balanceFilter === 'has_balance'
+                ? 'bg-rose-700 text-white font-semibold shadow-xs'
+                : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100'
+            }`}
+          >
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>
+              Has Udhar Due ({customers.filter((c) => (c.outstandingBalance || 0) > 0).length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBalanceFilter('zero_balance')}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 ${
+              balanceFilter === 'zero_balance'
+                ? 'bg-emerald-700 text-white font-semibold shadow-xs'
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+            }`}
+          >
+            Settled / Zero Due
+          </button>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => {
-            setEditingCustomer(null);
-            setIsModalOpen(true);
-          }}
-        >
-          <Plus className="w-4 h-4 mr-1.5" />
-          <span>Add Customer</span>
-        </Button>
+        {/* View Mode Toggle: Table vs Cards */}
+        <div className="flex items-center gap-2 justify-end">
+          <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-800 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`p-1.5 rounded-md ${
+                viewMode === 'table'
+                  ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
+                  : 'text-neutral-500 hover:text-neutral-800'
+              }`}
+              title="Table view"
+            >
+              <List className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`p-1.5 rounded-md ${
+                viewMode === 'cards'
+                  ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
+                  : 'text-neutral-500 hover:text-neutral-800'
+              }`}
+              title="Card grid view"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Customer List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filteredCustomers.length === 0 ? (
-          <div className="col-span-full bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-12 text-center">
-            <Users className="w-12 h-12 text-neutral-300 dark:text-neutral-700 mx-auto mb-3" />
-            <p className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">No customers found</p>
-            <p className="text-xs text-neutral-500 mt-1">Add your frequent or B2B customers for quick invoicing</p>
-          </div>
-        ) : (
-          paginatedCustomers.map((c) => (
-            <div
-              key={c.id}
-              className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs flex flex-col justify-between hover:border-brand-500/40 transition-colors"
+      {/* VIEW RENDER: TABLE OR CARDS */}
+      {viewMode === 'table' ? (
+        <DataTable<Customer>
+          data={filteredCustomers}
+          columns={columns}
+          keyExtractor={(c) => c.id!}
+          searchPlaceholder="Search customer by name, mobile, GSTIN..."
+          searchableFields={['name', 'phone', 'gstin', 'city', 'email']}
+          initialSortKey="name"
+          initialSortDirection="asc"
+          selectable
+          selectedIds={selectedCustomerIds}
+          onSelectionChange={setSelectedCustomerIds}
+          exportFileName="customers_directory"
+          bulkActions={[
+            {
+              label: 'Delete Selected',
+              variant: 'danger',
+              onClick: handleBulkDelete,
+            },
+          ]}
+          primaryAction={
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setEditingCustomer(null);
+                setIsModalOpen(true);
+              }}
+              className="h-9 gap-1.5 text-xs font-semibold"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base text-neutral-900 dark:text-neutral-100">
-                      {c.name}
-                    </h3>
-                    {c.gstin && (
-                      <Badge variant="brand" size="xs" className="mt-1">
-                        GST: {c.gstin}
-                      </Badge>
+              <Plus className="w-4 h-4" />
+              <span>Add Customer</span>
+            </Button>
+          }
+          emptyState={{
+            icon: Users,
+            title: 'No customers found',
+            description: 'Add your customer records to track credit sales (Khata) and issue GST invoices.',
+            action: (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setEditingCustomer(null);
+                  setIsModalOpen(true);
+                }}
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                <span>Add First Customer</span>
+              </Button>
+            ),
+          }}
+        />
+      ) : (
+        /* CARDS GRID VIEW */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredCustomers.length === 0 ? (
+            <div className="col-span-full p-12 text-center bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+              <Users className="w-10 h-10 text-neutral-300 dark:text-neutral-700 mx-auto mb-2" />
+              <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
+                No customers found matching filter
+              </p>
+            </div>
+          ) : (
+            filteredCustomers.map((c) => (
+              <div
+                key={c.id}
+                className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3 flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                        {c.name}
+                      </h4>
+                      {c.gstin && (
+                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-[#162d24] text-white">
+                          GST: {c.gstin}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCustomer(c);
+                          setIsModalOpen(true);
+                        }}
+                        className="p-1 text-neutral-400 hover:text-brand-700"
+                        title="Edit"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomer(c)}
+                        className="p-1 text-neutral-400 hover:text-rose-600"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-xs text-neutral-500">
+                    {c.phone && (
+                      <div className="flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-neutral-400" />
+                        <span>{c.phone}</span>
+                      </div>
+                    )}
+                    {c.city && (
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                        <span>
+                          {[c.city, c.state].filter(Boolean).join(', ')}
+                        </span>
+                      </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => {
-                        setEditingCustomer(c);
-                        setIsModalOpen(true);
-                      }}
-                      className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                </div>
+
+                <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-medium">
+                      Outstanding
+                    </span>
+                    <span
+                      className={`font-bold text-sm tabular-nums ${
+                        (c.outstandingBalance || 0) > 0
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-neutral-700 dark:text-neutral-300'
+                      }`}
                     >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteCustomer(c)}
-                      className="p-1 rounded text-neutral-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      ₹{(c.outstandingBalance || 0).toFixed(2)}
+                    </span>
                   </div>
-                </div>
 
-                <div className="mt-3 space-y-1.5 text-xs text-neutral-600 dark:text-neutral-400">
-                  {c.phone && (
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                      <span>{c.phone}</span>
-                    </div>
-                  )}
-                  {c.email && (
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                      <span className="truncate">{c.email}</span>
-                    </div>
-                  )}
-                  {(c.address || c.state) && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
-                      <span className="truncate">{c.address ? `${c.address}, ` : ''}{c.state || ''}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Outstanding</span>
-                  <span
-                    className={`text-xs font-bold ${
-                      (c.outstandingBalance || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-700 dark:text-neutral-300'
-                    }`}
-                  >
-                    {formatCurrency(c.outstandingBalance || 0, { isPaise: false })}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => setSelectedKhataCustomer(c)}
-                    className="gap-1 text-neutral-700 dark:text-neutral-300"
-                    title="Open Customer Ledger / Khata"
-                  >
-                    <BookOpen className="w-3 h-3 text-brand-600 dark:text-brand-400" />
-                    <span>Khata</span>
-                  </Button>
-
-                  {onSelectForBilling && (
+                  <div className="flex items-center gap-1.5">
                     <Button
                       size="xs"
-                      variant="primary"
-                      onClick={() => onSelectForBilling(c)}
+                      variant="outline"
+                      onClick={() => setSelectedKhataCustomer(c)}
+                      className="h-7 text-xs gap-1"
                     >
-                      Bill
+                      <BookOpen className="w-3 h-3 text-amber-600" />
+                      <span>Khata</span>
                     </Button>
-                  )}
+                    {onSelectForBilling && (
+                      <Button
+                        size="xs"
+                        variant="primary"
+                        onClick={() => onSelectForBilling(c)}
+                        className="h-7 text-xs font-semibold"
+                      >
+                        Bill
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      {filteredCustomers.length > pageSize && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs">
-          <span className="text-neutral-500">
-            Showing {(currentPage - 1) * pageSize + 1} to {Math.min(currentPage * pageSize, filteredCustomers.length)} of {filteredCustomers.length} customers
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </Button>
-            <span className="text-neutral-600 dark:text-neutral-400 font-medium">
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="xs"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Next
-            </Button>
-          </div>
+            ))
+          )}
         </div>
       )}
 
+      {/* Modals */}
       <CustomerModal
         isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingCustomer(null);
-        }}
+        onClose={() => setIsModalOpen(false)}
         onSave={handleSaveCustomer}
         customerToEdit={editingCustomer}
       />
@@ -249,15 +517,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           isOpen={!!selectedKhataCustomer}
           onClose={() => setSelectedKhataCustomer(null)}
           customer={selectedKhataCustomer}
-          onCustomerUpdated={async () => {
-            if (selectedKhataCustomer.id) {
-              const updated = await db.customers.get(selectedKhataCustomer.id);
-              if (updated) setSelectedKhataCustomer(updated);
-            }
-          }}
+          onCustomerUpdated={() => {}}
         />
       )}
     </div>
   );
 };
-
