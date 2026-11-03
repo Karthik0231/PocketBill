@@ -1,7 +1,7 @@
-import React from 'react';
-import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
+import React, { useState } from 'react';
+import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
-import { printReceipt } from '@/lib/printing/receipt-templates';
+import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
 import { shareInvoiceViaWhatsApp } from '@/lib/export/whatsapp-share';
 import { Modal } from '@/components/ui/Modal';
@@ -12,6 +12,7 @@ import {
   FileDown,
   Share2,
   PlusCircle,
+  Loader2,
 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 
@@ -21,6 +22,7 @@ interface InvoiceSuccessModalProps {
   invoice: Invoice | null;
   business: BusinessProfile;
   invoiceSettings: InvoiceSettings;
+  printerSettings?: PrinterSettings;
   onNewBill: () => void;
 }
 
@@ -30,13 +32,32 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
   invoice,
   business,
   invoiceSettings,
+  printerSettings = DEFAULT_PRINTER_SETTINGS,
   onNewBill,
 }) => {
   const { showToast } = useToast();
+  const [isPrinting, setIsPrinting] = useState(false);
   if (!invoice) return null;
 
-  const handlePrint = (format: '80mm' | '58mm' | 'a4') => {
-    printReceipt(invoice, business, invoiceSettings, format);
+  const defaultWidth = printerSettings.paperWidth || '80mm';
+
+  const handlePrint = async (format?: '80mm' | '58mm' | 'a4') => {
+    if (isPrinting) return;
+    setIsPrinting(true);
+    try {
+      const res = await printerService.printInvoice(
+        invoice,
+        business,
+        invoiceSettings,
+        printerSettings,
+        format
+      );
+      if (res.message) showToast(res.message, 'info');
+    } catch (e: any) {
+      showToast('Print failed: ' + e.message, 'error');
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const handleDownload = async () => {
@@ -78,43 +99,72 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
           </p>
         </div>
 
-        {/* Print Buttons */}
-        <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2">
-          <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block text-left">
-            Print Receipt / Invoice
+        {/* 1-Tap Primary Print Button */}
+        <div className="pt-2">
+          <Button
+            variant="primary"
+            size="md"
+            fullWidth
+            onClick={() => handlePrint()}
+            disabled={isPrinting}
+            className="flex items-center justify-center gap-2 h-11 text-sm font-bold shadow-sm"
+          >
+            {isPrinting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Printing Receipt...</span>
+              </>
+            ) : (
+              <>
+                <Printer className="w-4 h-4" />
+                <span>Print Receipt ({defaultWidth.toUpperCase()})</span>
+                {printerService.getStatus() === 'connected' && (
+                  <span className="text-[10px] bg-emerald-600/60 px-1.5 py-0.5 rounded font-normal ml-1">
+                    Direct
+                  </span>
+                )}
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Alternative Size Options */}
+        <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-1.5">
+          <span className="text-[11px] font-medium text-neutral-500 block text-left">
+            Other Print Formats:
           </span>
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => handlePrint('80mm')}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+              disabled={isPrinting}
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
             >
-              <Printer className="w-4 h-4 mb-1 text-neutral-600 dark:text-neutral-300" />
-              <span className="text-xs font-semibold">80mm Thermal</span>
-              <span className="text-[9px] text-neutral-400">POS standard</span>
+              <span className="text-xs font-semibold">80mm POS</span>
+              <span className="text-[9px] text-neutral-400">Counter</span>
             </button>
 
             <button
               onClick={() => handlePrint('58mm')}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+              disabled={isPrinting}
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
             >
-              <Printer className="w-4 h-4 mb-1 text-neutral-600 dark:text-neutral-300" />
-              <span className="text-xs font-semibold">58mm Thermal</span>
-              <span className="text-[9px] text-neutral-400">Pocket size</span>
+              <span className="text-xs font-semibold">58mm Pocket</span>
+              <span className="text-[9px] text-neutral-400">Mobile</span>
             </button>
 
             <button
               onClick={() => handlePrint('a4')}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+              disabled={isPrinting}
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
             >
-              <Printer className="w-4 h-4 mb-1 text-neutral-600 dark:text-neutral-300" />
               <span className="text-xs font-semibold">A4 Full Bill</span>
-              <span className="text-[9px] text-neutral-400">GST Invoice</span>
+              <span className="text-[9px] text-neutral-400">Tax Invoice</span>
             </button>
           </div>
         </div>
 
         {/* PDF & Share */}
-        <div className="space-y-2">
+        <div className="space-y-2 pt-1">
           <Button
             variant="outline"
             size="sm"
@@ -146,24 +196,14 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               className="flex items-center gap-1.5"
             >
               <Share2 className="w-4 h-4" />
-              <span>System Share</span>
+              <span>Share</span>
             </Button>
           </div>
         </div>
 
-        {/* Start Next Bill */}
-        <div className="pt-2">
-          <Button
-            variant="primary"
-            size="md"
-            fullWidth
-            onClick={() => {
-              onClose();
-              onNewBill();
-            }}
-            className="flex items-center gap-2 font-semibold shadow-sm"
-          >
-            <PlusCircle className="w-4 h-4 text-gold-300" />
+        <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800">
+          <Button variant="primary" size="md" fullWidth onClick={onNewBill}>
+            <PlusCircle className="w-4 h-4 mr-2" />
             <span>Start Next Bill</span>
           </Button>
         </div>
@@ -171,4 +211,3 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
     </Modal>
   );
 };
-

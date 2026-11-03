@@ -9,6 +9,7 @@ import { db } from '@/lib/database/db';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
+import { PrinterSetupSection } from './PrinterSetupSection';
 import {
   Store,
   FileText,
@@ -26,6 +27,7 @@ import {
   Volume2,
   Database,
   Layers,
+  Printer,
 } from 'lucide-react';
 
 interface StorageMetrics {
@@ -46,7 +48,7 @@ export const SettingsView: React.FC = () => {
   const { showToast } = useToast();
 
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'business' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
+  const [activeTab, setActiveTab] = useState<'business' | 'printer' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
@@ -244,7 +246,8 @@ export const SettingsView: React.FC = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
         {[
           { id: 'business', label: 'Business Profile', icon: Store },
-          { id: 'invoice', label: 'Invoice & Print', icon: FileText },
+          { id: 'printer', label: 'Printer Setup', icon: Printer },
+          { id: 'invoice', label: 'Invoice Layout', icon: FileText },
           { id: 'tax', label: 'GST & Taxes', icon: Percent },
           { id: 'billing', label: 'POS Preferences', icon: Sliders },
           { id: 'data', label: 'Backup & Storage', icon: HardDrive },
@@ -266,9 +269,19 @@ export const SettingsView: React.FC = () => {
         })}
       </div>
 
-      {/* Main Settings Card */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
-        {/* Tab 1: Business Profile */}
+      {/* Tab Content */}
+      {activeTab === 'printer' ? (
+        <PrinterSetupSection
+          settings={formData}
+          onUpdatePrinterSettings={async (newPrinterSettings) => {
+            const updated = { ...formData, printer: newPrinterSettings };
+            setFormData(updated);
+            await updateSettings(updated);
+          }}
+        />
+      ) : (
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
+          {/* Tab 1: Business Profile */}
         {activeTab === 'business' && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
@@ -1085,6 +1098,7 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
       <OnboardingWizardModal
         isOpen={isOnboardingOpen}

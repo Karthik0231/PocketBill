@@ -1348,6 +1348,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           invoice={finalizedInvoice}
           business={settings.business}
           invoiceSettings={settings.invoice}
+          printerSettings={settings.printer}
           onNewBill={handleStartNewBill}
         />
       )}

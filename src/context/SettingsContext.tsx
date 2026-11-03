@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { AppSettings } from '@/types/models';
+import { AppSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { db, DEFAULT_APP_SETTINGS } from '@/lib/database/db';
 import { initializeDatabase } from '@/lib/database/seed';
 
@@ -21,6 +21,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         await initializeDatabase();
         const stored = await db.settings.get('current');
         if (stored) {
+          if (!stored.printer) {
+            stored.printer = { ...DEFAULT_PRINTER_SETTINGS };
+          }
           setSettings(stored);
         } else {
           await db.settings.put(DEFAULT_APP_SETTINGS);

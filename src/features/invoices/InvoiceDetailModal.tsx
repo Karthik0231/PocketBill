@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
+import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { printReceipt } from '@/lib/printing/receipt-templates';
+import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
 import { shareInvoiceViaWhatsApp } from '@/lib/export/whatsapp-share';
 import { Modal } from '@/components/ui/Modal';
@@ -16,6 +17,7 @@ import {
   Copy,
   Calendar,
   User,
+  Loader2,
 } from 'lucide-react';
 
 interface InvoiceDetailModalProps {
@@ -24,6 +26,7 @@ interface InvoiceDetailModalProps {
   invoice: Invoice | null;
   business: BusinessProfile;
   invoiceSettings: InvoiceSettings;
+  printerSettings?: PrinterSettings;
   onDuplicate: (invoice: Invoice) => void;
   onCancelInvoice: (invoice: Invoice, reason: string) => Promise<void>;
 }
@@ -34,6 +37,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   invoice,
   business,
   invoiceSettings,
+  printerSettings = DEFAULT_PRINTER_SETTINGS,
   onDuplicate,
   onCancelInvoice,
 }) => {
@@ -41,11 +45,27 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [cancelReason, setCancelReason] = useState('');
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   if (!invoice) return null;
 
-  const handlePrint = (format: '80mm' | '58mm' | 'a4') => {
-    printReceipt(invoice, business, invoiceSettings, format);
+  const handlePrint = async (format?: '80mm' | '58mm' | 'a4') => {
+    if (isPrinting) return;
+    setIsPrinting(true);
+    try {
+      const res = await printerService.printInvoice(
+        invoice,
+        business,
+        invoiceSettings,
+        printerSettings,
+        format
+      );
+      if (res.message) showToast(res.message, 'info');
+    } catch (err: any) {
+      showToast('Print failed: ' + err.message, 'error');
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   const handleDownload = async () => {
@@ -200,6 +220,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               variant="outline"
               size="xs"
               onClick={() => handlePrint('80mm')}
+              disabled={isPrinting}
               title="80mm Thermal Receipt"
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
@@ -209,6 +230,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               variant="outline"
               size="xs"
               onClick={() => handlePrint('58mm')}
+              disabled={isPrinting}
               title="58mm Pocket Thermal"
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
@@ -218,6 +240,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               variant="outline"
               size="xs"
               onClick={() => handlePrint('a4')}
+              disabled={isPrinting}
               title="A4 GST Tax Invoice"
             >
               <Printer className="w-3.5 h-3.5 mr-1" />

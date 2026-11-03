@@ -9,6 +9,7 @@ import {
   KhataTransaction,
   Product,
   StockMovement,
+  DEFAULT_PRINTER_SETTINGS,
 } from '@/types/models';
 
 export interface BillDraft {
@@ -84,6 +85,10 @@ export class PocketBillDatabase extends Dexie {
             }
             if (current.billing.showMrpOnReceipt === undefined) {
               current.billing.showMrpOnReceipt = true;
+              changed = true;
+            }
+            if (!current.printer) {
+              current.printer = { ...DEFAULT_PRINTER_SETTINGS };
               changed = true;
             }
             if (changed) {
@@ -164,5 +169,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     confirmDelete: true,
     confirmFinalize: true,
   },
+  printer: DEFAULT_PRINTER_SETTINGS,
 };
 

@@ -396,6 +396,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           invoice={viewingInvoice}
           business={settings.business}
           invoiceSettings={settings.invoice}
+          printerSettings={settings.printer}
           onDuplicate={handleDuplicate}
           onCancelInvoice={handleCancelInvoice}
         />

@@ -336,6 +336,52 @@ export interface UiPreferences {
   confirmFinalize: boolean;
 }
 
+export type PrinterConnectionType = 'system' | 'bluetooth' | 'usb' | 'network';
+export type PrinterPaperWidth = '58mm' | '80mm' | 'a4';
+export type ReceiptLayout = 'standard' | 'compact' | 'detailed';
+
+export interface PrinterSettings {
+  printerName: string;
+  connectionType: PrinterConnectionType;
+  paperWidth: PrinterPaperWidth;
+  layout: ReceiptLayout;
+  showLogo: boolean;
+  showBusinessName: boolean;
+  showContactDetails: boolean;
+  showGstin: boolean;
+  showTaxBreakdown: boolean;
+  showInvoiceNumber: boolean;
+  showCustomerDetails: boolean;
+  showQrCode: boolean;
+  footerMessage: string;
+  fontSize: 'small' | 'medium' | 'large';
+  lineSpacing: 'compact' | 'normal' | 'relaxed';
+  autoCut: boolean;
+  autoPrintOnFinalize: boolean;
+  savedDeviceId?: string;
+  savedDeviceName?: string;
+}
+
+export const DEFAULT_PRINTER_SETTINGS: PrinterSettings = {
+  printerName: 'System Default Printer',
+  connectionType: 'system',
+  paperWidth: '80mm',
+  layout: 'standard',
+  showLogo: true,
+  showBusinessName: true,
+  showContactDetails: true,
+  showGstin: true,
+  showTaxBreakdown: true,
+  showInvoiceNumber: true,
+  showCustomerDetails: true,
+  showQrCode: true,
+  footerMessage: 'Thank you for your business! Please visit again.',
+  fontSize: 'medium',
+  lineSpacing: 'normal',
+  autoCut: true,
+  autoPrintOnFinalize: false,
+};
+
 export interface AppSettings {
   id: string; // 'current'
   business: BusinessProfile;
@@ -343,5 +389,6 @@ export interface AppSettings {
   tax: TaxSettings;
   billing: BillingPreferences;
   ui: UiPreferences;
+  printer?: PrinterSettings;
 }
 

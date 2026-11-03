@@ -16,10 +16,12 @@ Replace this placeholder with a concise description of what this project does, w
 ## Decisions
 - Initialize PocketBill - Premium Offline Billing & POS Application [package.json:1]
 - Financial calculation engine and 10 unit test cases verified with Vitest [src/lib/calculations:1]
+- Implemented Easy Printer Setup with ESC/POS binary encoding, Web Bluetooth, WebUSB, and universal system print fallback [src/lib/printing/printer-service.ts]
 
 ## Notes
 - gotcha: PocketBill complete with zero server costs, client-side PDF, PWA precache, and 11 passed calculation tests [package.json:1]
 - gotcha: Dexie.js unit tests in Vitest node environment require fake-indexeddb/auto to simulate IndexedDB transactions [package.json]
+- gotcha: Standard thermal receipt printers encode characters using code page 0 (ASCII). Multi-byte Unicode Rupee symbol (₹) causes character corruption; sanitized to Rs. in EscPosBuilder [src/lib/printing/escpos.ts:58]
 
 ## Key files
 - `2.0`
