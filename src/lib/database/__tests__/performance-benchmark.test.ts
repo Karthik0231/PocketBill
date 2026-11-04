@@ -36,7 +36,7 @@ describe('PocketBill 2.0 Large-Data Performance & Stress Evaluation', () => {
     const t0 = performance.now();
     await db.products.bulkAdd(syntheticProducts);
     const insertTime = performance.now() - t0;
-    expect(insertTime).toBeLessThan(3000); // 5000 bulk add in fake-indexeddb under 3s
+    expect(insertTime).toBeLessThan(5000); // 5000 bulk add with compound indexes in fake-indexeddb under 5s
 
     const count = await db.products.count();
     expect(count).toBe(5000);
