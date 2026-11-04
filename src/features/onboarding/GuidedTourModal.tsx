@@ -172,3 +172,4 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
     </Modal>
   );
 };
+

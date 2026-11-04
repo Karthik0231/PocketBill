@@ -120,3 +120,4 @@ describe('Block C (7): Pharmacy Deep Dive Verification', () => {
     expect(printOutput).toContain('AMX-491');
   });
 });
+

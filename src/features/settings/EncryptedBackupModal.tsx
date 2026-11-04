@@ -172,3 +172,4 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
     </Modal>
   );
 };
+

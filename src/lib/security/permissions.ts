@@ -137,3 +137,4 @@ export function auditPinChanged(targetUserName: string, actorName = 'Admin'): vo
     'critical'
   );
 }
+
