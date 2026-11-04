@@ -20,14 +20,30 @@ const LayoutCustomizerModal = lazy(() =>
   import('./features/settings/LayoutCustomizerModal').then((m) => ({ default: m.LayoutCustomizerModal }))
 );
 
-import { OverviewView } from './features/overview/OverviewView';
-import { BillingView } from './features/billing/BillingView';
-import { ProductsView } from './features/products/ProductsView';
-import { CustomersView } from './features/customers/CustomersView';
-import { InvoicesView } from './features/invoices/InvoicesView';
-import { ReportsView } from './features/reports/ReportsView';
-import { SettingsView } from './features/settings/SettingsView';
-import { HelpView } from './features/help/HelpView';
+const OverviewView = lazy(() =>
+  import('./features/overview/OverviewView').then((m) => ({ default: m.OverviewView }))
+);
+const BillingView = lazy(() =>
+  import('./features/billing/BillingView').then((m) => ({ default: m.BillingView }))
+);
+const ProductsView = lazy(() =>
+  import('./features/products/ProductsView').then((m) => ({ default: m.ProductsView }))
+);
+const CustomersView = lazy(() =>
+  import('./features/customers/CustomersView').then((m) => ({ default: m.CustomersView }))
+);
+const InvoicesView = lazy(() =>
+  import('./features/invoices/InvoicesView').then((m) => ({ default: m.InvoicesView }))
+);
+const ReportsView = lazy(() =>
+  import('./features/reports/ReportsView').then((m) => ({ default: m.ReportsView }))
+);
+const SettingsView = lazy(() =>
+  import('./features/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const HelpView = lazy(() =>
+  import('./features/help/HelpView').then((m) => ({ default: m.HelpView }))
+);
 import { Customer, ExperienceMode, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
@@ -171,11 +187,19 @@ export const App: React.FC = () => {
 
           {/* Full-Screen Billing Terminal Body */}
           <main className="flex-1 min-h-0 overflow-hidden relative">
-            <BillingView
-              isQuickBill={isQuickBill}
-              onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
-              onItemCountChange={setActiveItemCount}
-            />
+            <Suspense
+              fallback={
+                <div className="h-full w-full flex items-center justify-center bg-surface text-content-muted">
+                  <div className="animate-spin rounded-full h-8 w-8 border-2 border-emerald-600 border-t-transparent" />
+                </div>
+              }
+            >
+              <BillingView
+                isQuickBill={isQuickBill}
+                onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
+                onItemCountChange={setActiveItemCount}
+              />
+            </Suspense>
           </main>
 
           {/* Mobile Bottom Navigation for phone screens */}
@@ -210,28 +234,36 @@ export const App: React.FC = () => {
             />
 
             <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
-              {currentView === 'overview' && (
-                <OverviewView
-                  onGoToBilling={() => setCurrentView('billing')}
-                  onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
-                />
-              )}
+              <Suspense
+                fallback={
+                  <div className="h-64 w-full flex items-center justify-center text-content-muted">
+                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-emerald-600 border-t-transparent" />
+                  </div>
+                }
+              >
+                {currentView === 'overview' && (
+                  <OverviewView
+                    onGoToBilling={() => setCurrentView('billing')}
+                    onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
+                  />
+                )}
 
-              {currentView === 'products' && <ProductsView />}
+                {currentView === 'products' && <ProductsView />}
 
-              {currentView === 'customers' && (
-                <CustomersView onSelectForBilling={handleBillCustomer} />
-              )}
+                {currentView === 'customers' && (
+                  <CustomersView onSelectForBilling={handleBillCustomer} />
+                )}
 
-              {currentView === 'invoices' && (
-                <InvoicesView onDuplicateInvoice={handleDuplicateInvoice} />
-              )}
+                {currentView === 'invoices' && (
+                  <InvoicesView onDuplicateInvoice={handleDuplicateInvoice} />
+                )}
 
-              {currentView === 'reports' && <ReportsView />}
+                {currentView === 'reports' && <ReportsView />}
 
-              {currentView === 'settings' && <SettingsView />}
+                {currentView === 'settings' && <SettingsView />}
 
-              {currentView === 'help' && <HelpView />}
+                {currentView === 'help' && <HelpView />}
+              </Suspense>
             </main>
 
             {/* Mobile Bottom Navigation */}

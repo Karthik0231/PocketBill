@@ -5,49 +5,12 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
 import { Upload, FileText, CheckCircle2, AlertCircle, Download } from 'lucide-react';
+import { parseCsvAsync, CsvProductRow } from '@/lib/workers/csv-parser';
 
 interface ProductImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportComplete: () => void;
-}
-
-interface ParsedRow {
-  name: string;
-  category: string;
-  unit: UnitType;
-  sellingPrice: number;
-  mrp?: number;
-  costPrice?: number;
-  gstRate: TaxRate;
-  barcode?: string;
-  stockQuantity: number;
-  isValid: boolean;
-  error?: string;
-}
-
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (char === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  result.push(current.trim());
-  return result;
 }
 
 export const ProductImportModal: React.FC<ProductImportModalProps> = ({
@@ -57,8 +20,9 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const [csvText, setCsvText] = useState('');
-  const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
+  const [parsedRows, setParsedRows] = useState<CsvProductRow[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [parseProgress, setParseProgress] = useState(0);
 
   const sampleCsvContent = `Name,Category,Unit,SellingPrice,MRP,CostPrice,GSTRate,Barcode,Stock
 Basmati Rice Premium 1kg,Grains,kg,120,140,95,0,890123456701,50
@@ -81,83 +45,22 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       const content = evt.target?.result as string;
       if (content) {
         setCsvText(content);
-        parseCsv(content);
+        setIsProcessing(true);
+        try {
+          const rows = await parseCsvAsync(content, (pct) => setParseProgress(pct));
+          setParsedRows(rows);
+        } catch {
+          showToast('Failed to parse CSV file', 'error');
+        } finally {
+          setIsProcessing(false);
+        }
       }
     };
     reader.readAsText(file);
-  };
-
-  const parseCsv = (text: string) => {
-    const lines = text.trim().split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) {
-      setParsedRows([]);
-      return;
-    }
-
-    const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-    const nameIdx = headers.findIndex((h) => h.includes('name'));
-    const catIdx = headers.findIndex((h) => h.includes('cat'));
-    const unitIdx = headers.findIndex((h) => h.includes('unit'));
-    const sellPriceIdx = headers.findIndex((h) => h.includes('sell') || h === 'price');
-    const mrpIdx = headers.findIndex((h) => h.includes('mrp'));
-    const costIdx = headers.findIndex((h) => h.includes('cost'));
-    const gstIdx = headers.findIndex((h) => h.includes('gst') || h.includes('tax'));
-    const barcodeIdx = headers.findIndex((h) => h.includes('bar') || h.includes('sku') || h.includes('code'));
-    const stockIdx = headers.findIndex((h) => h.includes('stock') || h.includes('qty'));
-
-    const rows: ParsedRow[] = [];
-    const seenBarcodes = new Set<string>();
-
-    for (let i = 1; i < lines.length; i++) {
-      const cols = parseCsvLine(lines[i]);
-      const name = nameIdx !== -1 ? cols[nameIdx] : cols[0];
-      const sellingPrice = parseFloat(sellPriceIdx !== -1 ? cols[sellPriceIdx] : cols[3]) || 0;
-      const mrp = mrpIdx !== -1 && cols[mrpIdx] ? parseFloat(cols[mrpIdx]) : undefined;
-      const costPrice = costIdx !== -1 && cols[costIdx] ? parseFloat(cols[costIdx]) : undefined;
-      const category = catIdx !== -1 && cols[catIdx] ? cols[catIdx] : 'General';
-      const unit = (unitIdx !== -1 && cols[unitIdx] ? cols[unitIdx] : 'pcs') as UnitType;
-      const gstRate = (gstIdx !== -1 && cols[gstIdx] ? parseFloat(cols[gstIdx]) : 0) as TaxRate;
-      const barcode = barcodeIdx !== -1 && cols[barcodeIdx] ? cols[barcodeIdx] : undefined;
-      const stockQuantity = stockIdx !== -1 && cols[stockIdx] ? parseFloat(cols[stockIdx]) : 0;
-
-      let isValid = true;
-      let error = '';
-
-      if (!name || !name.trim()) {
-        isValid = false;
-        error = 'Missing product name';
-      } else if (sellingPrice <= 0) {
-        isValid = false;
-        error = 'Selling price must be > 0';
-      } else if (barcode && seenBarcodes.has(barcode)) {
-        isValid = false;
-        error = `Duplicate barcode "${barcode}" in file`;
-      }
-
-      if (barcode && isValid) {
-        seenBarcodes.add(barcode);
-      }
-
-      rows.push({
-        name,
-        category,
-        unit,
-        sellingPrice,
-        mrp,
-        costPrice,
-        gstRate,
-        barcode,
-        stockQuantity,
-        isValid,
-        error,
-      });
-    }
-
-    setParsedRows(rows);
   };
 
   const handleImport = async () => {
@@ -173,8 +76,11 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
         category: r.category,
         unit: r.unit,
         sellingPrice: r.sellingPrice,
+        sellingPricePaise: r.sellingPricePaise,
         mrp: r.mrp || r.sellingPrice,
+        mrpPaise: r.mrpPaise || r.sellingPricePaise,
         costPrice: r.costPrice,
+        costPricePaise: r.costPricePaise,
         gstRate: r.gstRate,
         pricingType: 'inclusive',
         barcode: r.barcode,
@@ -233,8 +139,13 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
           <textarea
             value={csvText}
             onChange={(e) => {
-              setCsvText(e.target.value);
-              parseCsv(e.target.value);
+              const val = e.target.value;
+              setCsvText(val);
+              if (val.trim()) {
+                parseCsvAsync(val).then(setParsedRows).catch(() => {});
+              } else {
+                setParsedRows([]);
+              }
             }}
             placeholder="Name,Category,Unit,SellingPrice,MRP,CostPrice,GSTRate,Barcode,Stock..."
             rows={3}
