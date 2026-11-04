@@ -3,14 +3,26 @@ import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastItem {
   id: string;
   type: ToastType;
   message: string;
+  action?: ToastAction;
+}
+
+interface ToastOptions {
+  actionLabel?: string;
+  onAction?: () => void;
+  durationMs?: number;
 }
 
 interface ToastContextValue {
-  showToast: (message: string, type?: ToastType) => void;
+  showToast: (message: string, type?: ToastType, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -22,14 +34,24 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastType = 'info') => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev.slice(-3), { id, type, message }]); // keep max 4 toasts
+  const showToast = useCallback(
+    (message: string, type: ToastType = 'info', options?: ToastOptions) => {
+      const id = Math.random().toString(36).substring(2, 9);
+      const action: ToastAction | undefined =
+        options?.actionLabel && options.onAction
+          ? { label: options.actionLabel, onClick: options.onAction }
+          : undefined;
 
-    setTimeout(() => {
-      removeToast(id);
-    }, 3500);
-  }, [removeToast]);
+      const duration = options?.durationMs ?? (action ? 5000 : 3500);
+
+      setToasts((prev) => [...prev.slice(-3), { id, type, message, action }]);
+
+      setTimeout(() => {
+        removeToast(id);
+      }, duration);
+    },
+    [removeToast]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -49,19 +71,36 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 : 'bg-neutral-900 text-neutral-100 border-neutral-700'
             }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0 mr-2">
               {t.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
               {t.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
               {t.type === 'warning' && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
               {t.type === 'info' && <Info className="w-4 h-4 text-brand-300 shrink-0" />}
-              <span className="font-medium text-xs sm:text-sm">{t.message}</span>
+              <span className="font-medium text-xs sm:text-sm truncate">{t.message}</span>
             </div>
-            <button
-              onClick={() => removeToast(t.id)}
-              className="p-1 hover:bg-white/10 rounded ml-2 shrink-0 text-white/60 hover:text-white"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {t.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    t.action?.onClick();
+                    removeToast(t.id);
+                  }}
+                  className="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-white font-bold text-xs uppercase tracking-wider transition-colors"
+                >
+                  {t.action.label}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => removeToast(t.id)}
+                className="p-1 hover:bg-white/10 rounded text-white/60 hover:text-white transition-colors"
+                aria-label="Dismiss toast"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -76,4 +115,3 @@ export function useToast(): ToastContextValue {
   }
   return ctx;
 }
-

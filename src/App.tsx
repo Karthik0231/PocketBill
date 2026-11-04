@@ -7,6 +7,8 @@ import { ManagementTopNav } from './components/layout/ManagementTopNav';
 import { BottomNav } from './components/layout/BottomNav';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { HelpGuideModal } from './components/layout/HelpGuideModal';
+import { CommandPaletteModal } from './components/layout/CommandPaletteModal';
+import { useTranslation } from './lib/i18n/i18n-context';
 import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
@@ -34,6 +36,7 @@ import { useToast } from './context/ToastContext';
 export const App: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
+  const { locale, setLocale } = useTranslation();
 
   const [currentView, setCurrentView] = useState<string>('billing');
   const [isQuickBill, setIsQuickBill] = useState(false);
@@ -44,6 +47,47 @@ export const App: React.FC = () => {
   const [activeItemCount, setActiveItemCount] = useState(0);
   const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(false);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Global keyboard shortcuts (Ctrl+K palette, Ctrl+B quick bill, Ctrl+L language, ? shortcuts)
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+K / Cmd+K: Command Palette
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      // Ctrl+B: Toggle Quick Bill
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'b' || e.code === 'KeyB')) {
+        e.preventDefault();
+        setIsQuickBill((prev) => !prev);
+        showToast(`Quick Bill Mode: ${!isQuickBill ? 'ON' : 'OFF'}`, 'info');
+        return;
+      }
+
+      // Ctrl+L: Cycle Languages (en -> hi -> kn)
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'l' || e.code === 'KeyL')) {
+        e.preventDefault();
+        const primaryLocales: ('en' | 'hi' | 'kn')[] = ['en', 'hi', 'kn'];
+        const nextIdx = (primaryLocales.indexOf(locale as any) + 1) % primaryLocales.length;
+        const nextLang = primaryLocales[nextIdx];
+        setLocale(nextLang);
+        showToast(`Language switched to ${nextLang.toUpperCase()}`, 'info');
+        return;
+      }
+
+      // Question mark (?) opens shortcuts modal when not inside an input
+      if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
+        e.preventDefault();
+        setIsShortcutsOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [isQuickBill, locale, setLocale, showToast]);
 
   // Auto-open first-run wizard ONLY on clean/empty databases
   useEffect(() => {
@@ -269,6 +313,19 @@ export const App: React.FC = () => {
           }}
         />
       )}
+      {/* Global Command Palette (Ctrl+K) */}
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onSelectView={(v) => setCurrentView(v)}
+        onToggleQuickBill={() => setIsQuickBill((prev) => !prev)}
+        onNewBill={async () => {
+          await db.drafts.delete('current_draft');
+          showToast('New bill started (draft cleared)', 'info');
+        }}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onOpenHelp={() => setIsHelpOpen(true)}
+      />
     </div>
   );
 };

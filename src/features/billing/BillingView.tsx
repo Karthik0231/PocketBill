@@ -122,6 +122,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [placeOfSupply, setPlaceOfSupply] = useState(settings.tax.sellerState);
 
   const [billItems, setBillItems] = useState<RawBillItem[]>([]);
+  const [lastRemovedItem, setLastRemovedItem] = useState<{ item: RawBillItem; index: number } | null>(null);
   const [productSearch, setProductSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
@@ -259,15 +260,21 @@ export const BillingView: React.FC<BillingViewProps> = ({
       } else if (e.key === 'F4') {
         e.preventDefault();
         setIsCustomerModalOpen(true);
-      } else if (e.key === 'F6') {
+      } else if (e.key === 'F6' || (e.ctrlKey && e.key.toLowerCase() === 'h')) {
         e.preventDefault();
         handleHoldCurrentBill();
-      } else if (e.key === 'F8') {
+      } else if (e.key === 'F8' || (e.ctrlKey && e.key.toLowerCase() === 'p')) {
         e.preventDefault();
         if (billItems.length > 0) setIsPaymentModalOpen(true);
       } else if (e.ctrlKey && e.key === 'Enter') {
         e.preventDefault();
         if (billItems.length > 0) setIsPaymentModalOpen(true);
+      } else if (e.ctrlKey && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
+        const targetTag = (e.target as HTMLElement)?.tagName;
+        if (!['INPUT', 'TEXTAREA'].includes(targetTag)) {
+          e.preventDefault();
+          handleUndoRemove();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -338,8 +345,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
         }
       }
 
-      // Search query
-      const q = productSearch.toLowerCase().trim();
+      // Search query (handles multiplier syntax like 5*sugar)
+      let q = productSearch.toLowerCase().trim();
+      const multMatch = q.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
+      if (multMatch) {
+        q = multMatch[2].trim();
+      }
       if (!q) return true;
 
       return (
@@ -453,27 +464,35 @@ export const BillingView: React.FC<BillingViewProps> = ({
     showToast(`Added "${itemData.name}"`, 'success');
   };
 
-  // Barcode / Enter key direct match
+  // Barcode / Enter key direct match with multiplier support (e.g. 5*sugar or 3*barcode)
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      const q = productSearch.trim().toLowerCase();
-      if (!q) return;
+      const rawInput = productSearch.trim();
+      if (!rawInput) return;
+
+      let qty = 1;
+      let queryStr = rawInput.toLowerCase();
+      const multMatch = rawInput.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
+      if (multMatch) {
+        qty = parseFloat(multMatch[1]);
+        queryStr = multMatch[2].trim().toLowerCase();
+      }
 
       const exactMatch = products.find(
         (p) =>
-          (p.barcode && p.barcode.toLowerCase() === q) ||
-          (p.sku && p.sku.toLowerCase() === q) ||
-          p.name.toLowerCase() === q
+          (p.barcode && p.barcode.toLowerCase() === queryStr) ||
+          (p.sku && p.sku.toLowerCase() === queryStr) ||
+          p.name.toLowerCase() === queryStr
       );
 
       if (exactMatch) {
-        handleAddProduct(exactMatch);
+        handleAddProduct(exactMatch, qty);
         setProductSearch('');
         return;
       }
 
       if (filteredProducts.length === 1) {
-        handleAddProduct(filteredProducts[0]);
+        handleAddProduct(filteredProducts[0], qty);
         setProductSearch('');
       }
     }
@@ -584,8 +603,34 @@ export const BillingView: React.FC<BillingViewProps> = ({
     );
   };
 
+  const handleUndoRemove = () => {
+    if (!lastRemovedItem) return;
+    setBillItems((prev) => {
+      const copy = [...prev];
+      copy.splice(lastRemovedItem.index, 0, lastRemovedItem.item);
+      return copy;
+    });
+    showToast(`Restored "${lastRemovedItem.item.name}"`, 'success');
+    setLastRemovedItem(null);
+  };
+
   const handleRemoveItem = (id: string) => {
-    setBillItems((prev) => prev.filter((it) => it.id !== id));
+    const idx = billItems.findIndex((it) => it.id === id);
+    if (idx >= 0) {
+      const removed = billItems[idx];
+      setLastRemovedItem({ item: removed, index: idx });
+      setBillItems((prev) => prev.filter((it) => it.id !== id));
+      showToast(`Removed "${removed.name}"`, 'info', {
+        actionLabel: 'Undo',
+        onAction: () => {
+          setBillItems((prev) => {
+            const copy = [...prev];
+            copy.splice(idx, 0, removed);
+            return copy;
+          });
+        },
+      });
+    }
   };
 
   const handleDuplicateItem = (item: RawBillItem) => {
