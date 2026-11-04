@@ -8,6 +8,7 @@ import { ELECTRONICS_PACK } from './electronics-pack';
 import { HARDWARE_PACK } from './hardware-pack';
 import { RESTAURANT_PACK } from './restaurant-pack';
 import { SALON_PACK } from './salon-pack';
+import { TEMPLE_PACK } from './temple-pack';
 
 export const BUILTIN_PACKS: Record<string, DomainPackConfig> = {
   'kirana-general': KIRANA_PACK,
@@ -18,6 +19,7 @@ export const BUILTIN_PACKS: Record<string, DomainPackConfig> = {
   'hardware-electrical': HARDWARE_PACK,
   'restaurant-qsr': RESTAURANT_PACK,
   'salon-spa': SALON_PACK,
+  'temple-trust': TEMPLE_PACK,
   'blank-custom': BLANK_PACK,
 };
 
