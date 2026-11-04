@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { SettingsProvider } from './context/SettingsContext';
+import { DomainProvider } from './context/DomainContext';
 import { ToastProvider } from './context/ToastContext';
 import { PwaProvider } from './context/PwaContext';
 import { registerSW } from 'virtual:pwa-register';
@@ -13,11 +14,13 @@ registerSW({ immediate: true });
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
-      <ToastProvider>
-        <PwaProvider>
-          <App />
-        </PwaProvider>
-      </ToastProvider>
+      <DomainProvider>
+        <ToastProvider>
+          <PwaProvider>
+            <App />
+          </PwaProvider>
+        </ToastProvider>
+      </DomainProvider>
     </SettingsProvider>
   </React.StrictMode>
 );

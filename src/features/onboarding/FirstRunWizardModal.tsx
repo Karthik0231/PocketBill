@@ -1,0 +1,481 @@
+import React, { useState, useEffect } from 'react';
+import { db } from '@/lib/database/db';
+import { useSettings } from '@/context/SettingsContext';
+import { useDomain } from '@/context/DomainContext';
+import { BUILTIN_PACKS } from '@/lib/domain-packs/registry';
+import { DomainPackId } from '@/types/domain-pack';
+import { isValidVpa } from '@/lib/utils/qr';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Pill } from '@/components/ui/Pill';
+import {
+  ShoppingBag,
+  Sliders,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Store,
+  Printer,
+  QrCode,
+  ShieldCheck,
+  FileText,
+  X,
+} from 'lucide-react';
+
+interface FirstRunWizardModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onFinish?: () => void;
+}
+
+const PACK_OPTIONS: { id: DomainPackId; name: string; desc: string; icon: any }[] = [
+  {
+    id: 'kirana-general',
+    name: 'Kirana & General Store',
+    desc: 'Provisions, loose weight grains, packaged FMCG, daily staples & Khata balance ledger.',
+    icon: ShoppingBag,
+  },
+  {
+    id: 'blank-custom',
+    name: 'Blank Custom',
+    desc: 'Clean slate with generic terminology, zero starter items, full layout flexibility.',
+    icon: Sliders,
+  },
+];
+
+export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
+  isOpen,
+  onClose,
+  onFinish,
+}) => {
+  const { settings, updateSettings } = useSettings();
+  const { setActivePackId } = useDomain();
+
+  const [step, setStep] = useState<number>(1);
+  const [selectedPackId, setSelectedPackId] = useState<DomainPackId>(
+    settings.activeDomainPackId || 'kirana-general'
+  );
+  const [shopName, setShopName] = useState<string>(
+    settings.business.name === 'My Shop' ? '' : settings.business.name
+  );
+  const [hasGst, setHasGst] = useState<boolean>(settings.tax.gstEnabled);
+  const [gstin, setGstin] = useState<string>(settings.business.gstin || '');
+  const [upiId, setUpiId] = useState<string>(settings.business.bankDetails?.upiId || '');
+  const [printerWidth, setPrinterWidth] = useState<'58mm' | '80mm' | 'a4'>(
+    settings.printer?.paperWidth || '80mm'
+  );
+  const [loadStarterItems, setLoadStarterItems] = useState<boolean>(true);
+  const [isApplying, setIsApplying] = useState<boolean>(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Restore draft state if user exited previously
+  useEffect(() => {
+    if (isOpen && settings.wizardDraft) {
+      const d = settings.wizardDraft;
+      if (d.step) setStep(d.step);
+      if (d.selectedPackId) setSelectedPackId(d.selectedPackId);
+      if (d.shopName) setShopName(d.shopName);
+      if (d.hasGst !== undefined) setHasGst(d.hasGst);
+      if (d.gstin) setGstin(d.gstin);
+      if (d.upiId) setUpiId(d.upiId);
+      if (d.printerWidth) setPrinterWidth(d.printerWidth);
+      if (d.loadStarterItems !== undefined) setLoadStarterItems(d.loadStarterItems);
+    }
+  }, [isOpen]);
+
+  // Persist draft on changes
+  const saveDraft = (patch: Record<string, any>) => {
+    updateSettings({
+      ...settings,
+      wizardDraft: {
+        ...(settings.wizardDraft || {}),
+        ...patch,
+      },
+    });
+  };
+
+  if (!isOpen) return null;
+
+  const validateStep2 = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (!shopName.trim()) {
+      errs.shopName = 'Please enter your business or shop name';
+    }
+    if (hasGst && gstin.trim()) {
+      if (gstin.trim().length !== 15) {
+        errs.gstin = 'Indian GSTIN must be exactly 15 characters (e.g. 27AABCU9603R1ZM)';
+      }
+    }
+    if (upiId.trim()) {
+      if (!isValidVpa(upiId.trim())) {
+        errs.upiId = 'Invalid UPI VPA format (e.g. shopname@okhdfcbank or 9822001122@upi)';
+      }
+    }
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleNext = () => {
+    if (step === 2) {
+      if (!validateStep2()) return;
+    }
+    const nextStep = step + 1;
+    setStep(nextStep);
+    saveDraft({
+      step: nextStep,
+      selectedPackId,
+      shopName,
+      hasGst,
+      gstin,
+      upiId,
+      printerWidth,
+      loadStarterItems,
+    });
+  };
+
+  const handleBack = () => {
+    const prevStep = Math.max(1, step - 1);
+    setStep(prevStep);
+    saveDraft({ step: prevStep });
+  };
+
+  const handleFinish = async () => {
+    setIsApplying(true);
+    try {
+      const chosenPack = BUILTIN_PACKS[selectedPackId] || BUILTIN_PACKS['kirana-general'];
+
+      // Perform atomic configuration and product seeding in single Dexie transaction
+      await db.transaction('rw', [db.settings, db.products], async () => {
+        const currentSettings = (await db.settings.get('current')) || settings;
+
+        const updatedSettings = {
+          ...currentSettings,
+          activeDomainPackId: selectedPackId,
+          onboardingCompleted: true,
+          wizardDraft: undefined, // Clear draft on completion
+          business: {
+            ...currentSettings.business,
+            name: shopName.trim() || 'My Shop',
+            gstin: hasGst ? gstin.trim().toUpperCase() : '',
+            bankDetails: {
+              ...(currentSettings.business.bankDetails || {
+                bankName: '',
+                accountNumber: '',
+                ifsc: '',
+              }),
+              upiId: upiId.trim(),
+            },
+          },
+          tax: {
+            ...currentSettings.tax,
+            gstEnabled: hasGst,
+            defaultGstRate: (hasGst ? 5 : 0) as any,
+          },
+          printer: {
+            ...(currentSettings.printer || {
+              printerName: 'Default Printer',
+              connectionType: 'system' as const,
+              paperWidth: '80mm' as const,
+              layout: 'standard' as const,
+              showLogo: true,
+              showBusinessName: true,
+              showContactDetails: true,
+              showGstin: true,
+              showTaxBreakdown: true,
+              showInvoiceNumber: true,
+              showCustomerDetails: true,
+              showQrCode: true,
+              footerMessage: 'Thank you for your business!',
+              fontSize: 'medium' as const,
+              lineSpacing: 'normal' as const,
+              autoCut: true,
+              autoPrintOnFinalize: false,
+            }),
+            paperWidth: printerWidth,
+          },
+        };
+
+        await db.settings.put(updatedSettings);
+
+        // Optionally seed sample items if requested
+        if (loadStarterItems && chosenPack.sampleProducts && chosenPack.sampleProducts.length > 0) {
+          const productRows = chosenPack.sampleProducts.map((p) => ({
+            name: p.name,
+            category: p.category,
+            unit: p.unit,
+            sellingPrice: p.sellingPricePaise / 100,
+            gstRate: p.gstRate as any,
+            pricingType: 'inclusive' as const,
+            stockQuantity: 50,
+            lowStockThreshold: 10,
+            isActive: true,
+            trackInventory: true,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }));
+          await db.products.bulkAdd(productRows);
+        }
+      });
+
+      await setActivePackId(selectedPackId);
+      if (onFinish) onFinish();
+      onClose();
+    } catch (err: any) {
+      console.error('Failed to complete onboarding wizard:', err);
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const chosenPack = BUILTIN_PACKS[selectedPackId] || BUILTIN_PACKS['kirana-general'];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-xs">
+      <div className="relative w-full max-w-xl bg-surface-raised border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-content">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-content">
+              Welcome to PocketBill 2.0
+            </h2>
+            <p className="text-xs text-content-muted">
+              Step {step} of 3: {step === 1 ? 'Choose Business Type' : step === 2 ? 'Shop & Tax Profile' : 'Confirm Configuration'}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
+            title="Skip for now"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content Body */}
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+          {/* STEP 1: BUSINESS TYPE CARDS */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <p className="text-xs text-content-muted">
+                Select your business type. PocketBill will configure terminology, tax slabs, units, and starter categories.
+              </p>
+              <div className="grid grid-cols-1 gap-3">
+                {PACK_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const isSelected = selectedPackId === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPackId(opt.id);
+                        saveDraft({ selectedPackId: opt.id });
+                      }}
+                      className={`p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all ${
+                        isSelected
+                          ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/20 ring-1 ring-brand-600'
+                          : 'border-border bg-surface hover:bg-surface-subtle'
+                      }`}
+                    >
+                      <div
+                        className={`p-2.5 rounded-lg shrink-0 ${
+                          isSelected
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-surface-subtle text-content-muted'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-sm text-content">{opt.name}</span>
+                          {isSelected && <Check className="w-4 h-4 text-brand-600" />}
+                        </div>
+                        <p className="text-xs text-content-muted mt-1 leading-relaxed">
+                          {opt.desc}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: SHOP NAME, GST, UPI, PRINTER */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <Input
+                label="Shop / Business Name *"
+                placeholder="e.g. Laxmi Provision Stores"
+                value={shopName}
+                onChange={(e) => {
+                  setShopName(e.target.value);
+                  if (errors.shopName) setErrors({ ...errors, shopName: '' });
+                }}
+                error={errors.shopName}
+                autoFocus
+              />
+
+              <div className="p-3.5 rounded-xl border border-border bg-surface-subtle space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-xs text-content">Registered for GST?</span>
+                    <p className="text-[11px] text-content-muted">
+                      Enables CGST, SGST, IGST tax breakdown on invoices
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={hasGst}
+                    onChange={(e) => setHasGst(e.target.checked)}
+                    className="w-4 h-4 accent-brand-600 rounded"
+                  />
+                </div>
+
+                {hasGst && (
+                  <Input
+                    label="GSTIN (15 Digits)"
+                    placeholder="e.g. 27AABCU9603R1ZM"
+                    value={gstin}
+                    onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                    error={errors.gstin}
+                  />
+                )}
+              </div>
+
+              <Input
+                label="UPI ID / VPA for Dynamic QR Payment"
+                placeholder="e.g. 9822001122@upi or shop@okhdfcbank"
+                value={upiId}
+                onChange={(e) => {
+                  setUpiId(e.target.value);
+                  if (errors.upiId) setErrors({ ...errors, upiId: '' });
+                }}
+                error={errors.upiId}
+                helperText="Generates instant UPI QR code on billing screen and printed receipts"
+              />
+
+              <div>
+                <label className="block text-xs font-semibold text-content mb-1.5">
+                  Receipt Printer Paper Size
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['58mm', '80mm', 'a4'] as const).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setPrinterWidth(size)}
+                      className={`py-2 px-3 rounded-lg border text-xs font-medium text-center transition-all ${
+                        printerWidth === size
+                          ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 font-bold'
+                          : 'border-border bg-surface text-content hover:bg-surface-subtle'
+                      }`}
+                    >
+                      {size === '58mm' ? '2" Thermal (58mm)' : size === '80mm' ? '3" Thermal (80mm)' : 'Standard A4'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {chosenPack.sampleProducts && chosenPack.sampleProducts.length > 0 && (
+                <label className="flex items-center gap-2 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={loadStarterItems}
+                    onChange={(e) => setLoadStarterItems(e.target.checked)}
+                    className="w-4 h-4 accent-brand-600 rounded"
+                  />
+                  <span className="text-xs text-content">
+                    Load {chosenPack.sampleProducts.length} starter {chosenPack.terminology.itemPlural.toLowerCase()} for {chosenPack.name}
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
+          {/* STEP 3: PRE-CONFIRMATION PREVIEW */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl border border-border bg-surface-subtle space-y-3">
+                <div className="flex items-center gap-2 pb-2 border-b border-border">
+                  <ShieldCheck className="w-5 h-5 text-brand-600" />
+                  <span className="font-bold text-sm text-content">Ready to Start Billing</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-content-muted block">Business Type</span>
+                    <strong className="text-content">{chosenPack.name}</strong>
+                  </div>
+                  <div>
+                    <span className="text-content-muted block">Shop Name</span>
+                    <strong className="text-content">{shopName || 'My Shop'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-content-muted block">Terminology</span>
+                    <strong className="text-content">
+                      {chosenPack.terminology.item} &bull; {chosenPack.terminology.customer} &bull; {chosenPack.terminology.bill}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-content-muted block">GST Status</span>
+                    <strong className="text-content">
+                      {hasGst ? `Registered (${gstin || 'No GSTIN'})` : 'Non-GST Billing'}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-content-muted block">UPI Payments</span>
+                    <strong className="text-content">{upiId || 'Not configured'}</strong>
+                  </div>
+                  <div>
+                    <span className="text-content-muted block">Printer Format</span>
+                    <strong className="text-content">{printerWidth.toUpperCase()}</strong>
+                  </div>
+                </div>
+
+                {loadStarterItems && chosenPack.sampleProducts && (
+                  <p className="text-[11px] text-content-muted pt-2 border-t border-border">
+                    Will seed {chosenPack.sampleProducts.length} starter products atomically into IndexedDB.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Navigation */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-t border-border bg-surface-subtle">
+          {step > 1 ? (
+            <Button variant="outline" size="sm" onClick={handleBack} disabled={isApplying}>
+              <ChevronLeft className="w-4 h-4 mr-1" />
+              <span>Back</span>
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={onClose}>
+              Skip Setup
+            </Button>
+          )}
+
+          {step < 3 ? (
+            <Button variant="primary" size="sm" onClick={handleNext}>
+              <span>Continue</span>
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleFinish}
+              disabled={isApplying}
+              className="bg-brand-700 hover:bg-brand-800"
+            >
+              <Check className="w-4 h-4 mr-1" />
+              <span>{isApplying ? 'Applying...' : 'Confirm & Launch'}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

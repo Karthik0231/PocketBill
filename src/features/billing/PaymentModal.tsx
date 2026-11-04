@@ -382,13 +382,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           prev.map((p) => (p.method === 'upi' ? { ...p, reference: upiRefInput || p.reference } : p))
                         );
                       }}
-                      className={`px-3 py-1 rounded-md text-xs font-bold transition-all ${
+                      className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${
                         upiConfirmed
                           ? 'bg-emerald-700 text-white shadow-xs'
                           : 'bg-surface-subtle border border-border text-content hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                       }`}
                     >
-                      ✓ Yes, Confirmed
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Yes, Confirmed</span>
                     </button>
                     <button
                       type="button"
@@ -423,7 +424,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {upiPayments.length > 0 && upiId && (
               <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
-                ⚠️ <strong>Verification Notice:</strong> Customer scanning this QR sends money directly to your UPI ID. Please check your own UPI app or bank SMS notification to confirm receipt before finalizing.
+                <strong>Verification Notice:</strong> Customer scanning this QR sends money directly to your UPI ID. Please check your own UPI app or bank SMS notification to confirm receipt before finalizing.
               </div>
             )}
           </div>

@@ -1,3 +1,5 @@
+import { DomainPackConfig, DomainPackId, UserLayoutOverrides } from './domain-pack';
+
 export type TaxRate = 0 | 0.1 | 0.25 | 1 | 1.5 | 3 | 5 | 6 | 12 | 18 | 28 | number;
 
 export type PricingType = 'exclusive' | 'inclusive';
@@ -392,5 +394,10 @@ export interface AppSettings {
   ui: UiPreferences;
   printer?: PrinterSettings;
   lastBackupAt?: string; // ISO timestamp of last successful backup
+  activeDomainPackId?: DomainPackId;
+  customDomainPacks?: Record<string, DomainPackConfig>;
+  domainOverrides?: Record<DomainPackId, Partial<UserLayoutOverrides>>;
+  wizardDraft?: Record<string, any>;
+  onboardingCompleted?: boolean;
 }
 

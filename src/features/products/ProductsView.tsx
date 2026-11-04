@@ -11,6 +11,7 @@ import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
+import { useDomain } from '@/context/DomainContext';
 import {
   Plus,
   Upload,
@@ -27,6 +28,7 @@ import {
 
 export const ProductsView: React.FC = () => {
   const { showToast } = useToast();
+  const { t } = useDomain();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string | number>>(new Set());
@@ -417,7 +419,7 @@ export const ProductsView: React.FC = () => {
         data={filteredProducts}
         columns={columns}
         keyExtractor={(p) => p.id!}
-        searchPlaceholder="Search products by name, SKU, or barcode..."
+        searchPlaceholder={`Search ${t('itemPlural').toLowerCase()} by name, SKU, or barcode...`}
         searchableFields={['name', 'sku', 'barcode', 'category']}
         initialSortKey="name"
         initialSortDirection="asc"

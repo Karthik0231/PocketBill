@@ -149,22 +149,22 @@ export const KhataModal: React.FC<KhataModalProps> = ({
         note: `Payment to ${settings.business.name}`,
       });
       if (upiRes.success) {
-        upiNote = `\n💳 *Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*\n• Instant Pay Link: ${upiRes.uri}`;
+        upiNote = `\n*Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*\n• Instant Pay Link: ${upiRes.uri}`;
       } else {
-        upiNote = `\n💳 *Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*`;
+        upiNote = `\n*Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*`;
       }
     }
 
-    const text = `Namaste *${customer.name}* 🙏,
+    const text = `Namaste *${customer.name}*,
 
 This is a gentle reminder from *${settings.business.name}* regarding your pending ledger/khata balance:
 
-📌 *Outstanding Due:* *₹${customer.outstandingBalance || 0}*
+*Outstanding Due:* *₹${customer.outstandingBalance || 0}*
 ${upiNote}
 
 Kindly clear this at your earliest convenience. Thank you for your continued patronage!
-📍 ${settings.business.address}
-📞 ${settings.business.phone}`;
+Address: ${settings.business.address}
+Phone: ${settings.business.phone}`;
 
     const url = targetPhone
       ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`

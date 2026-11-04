@@ -177,30 +177,30 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
   };
 
   const handleShareDayReportWhatsApp = () => {
-    const text = `📊 *DAY-END CASH DRAWER REPORT (GALLA)*
-🏪 *${settings.business.name.toUpperCase()}*
-📅 *Date:* ${todayStr}
+    const text = `*DAY-END CASH DRAWER REPORT (GALLA)*
+*${settings.business.name.toUpperCase()}*
+*Date:* ${todayStr}
 ━━━━━━━━━━━━━━━━━━
-🧾 *Bills Finalized:* ${invoicesCount}
-💰 *Total Turnover:* ${formatCurrency(totalSalesPaise)}
+*Bills Finalized:* ${invoicesCount}
+*Total Turnover:* ${formatCurrency(totalSalesPaise)}
 • UPI Sales: ${formatCurrency(upiSalesPaise)}
 • Card Sales: ${formatCurrency(cardSalesPaise)}
 • Cash Sales: ${formatCurrency(cashSalesPaise)}
 ━━━━━━━━━━━━━━━━━━
-💵 *CASH RECONCILIATION:*
+*CASH RECONCILIATION:*
 • Opening Cash: ${formatCurrency(openingCashPaise)}
 • Cash Sales: +${formatCurrency(cashSalesPaise)}
 • Cash In / Recoveries: +${formatCurrency(cashInPaise)}
 • Cash Out / Expenses: -${formatCurrency(cashOutPaise)}
 *EXPECTED CASH:* *${formatCurrency(expectedCashPaise)}*
 ━━━━━━━━━━━━━━━━━━
-🪙 *PHYSICAL CASH COUNTED:* *${formatCurrency(countedCashPaise)}*
+*PHYSICAL CASH COUNTED:* *${formatCurrency(countedCashPaise)}*
 ${
   differencePaise === 0
-    ? '✅ *Difference: EXACT MATCH (₹0)*'
+    ? '*Difference: EXACT MATCH (₹0)*'
     : differencePaise > 0
-    ? `📈 *Difference: SURPLUS (+${formatCurrency(differencePaise)})*`
-    : `⚠️ *Difference: SHORTAGE (${formatCurrency(differencePaise)})*`
+    ? `*Difference: SURPLUS (+${formatCurrency(differencePaise)})*`
+    : `*Difference: SHORTAGE (${formatCurrency(differencePaise)})*`
 }
 ━━━━━━━━━━━━━━━━━━
 PocketBill POS Report`;

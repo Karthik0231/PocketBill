@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSettings } from './context/SettingsContext';
+import { useDomain } from './context/DomainContext';
 import { PosTopUtilityBar } from './components/layout/PosTopUtilityBar';
 import { ManagementSidebar } from './components/layout/ManagementSidebar';
 import { ManagementTopNav } from './components/layout/ManagementTopNav';
@@ -9,6 +10,13 @@ import { HelpGuideModal } from './components/layout/HelpGuideModal';
 import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
+
+const FirstRunWizardModal = lazy(() =>
+  import('./features/onboarding/FirstRunWizardModal').then((m) => ({ default: m.FirstRunWizardModal }))
+);
+const LayoutCustomizerModal = lazy(() =>
+  import('./features/settings/LayoutCustomizerModal').then((m) => ({ default: m.LayoutCustomizerModal }))
+);
 
 import { OverviewView } from './features/overview/OverviewView';
 import { BillingView } from './features/billing/BillingView';
@@ -34,6 +42,30 @@ export const App: React.FC = () => {
   const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [activeItemCount, setActiveItemCount] = useState(0);
+  const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(false);
+  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
+
+  // Auto-open first-run wizard ONLY on clean/empty databases
+  useEffect(() => {
+    async function checkFirstRun() {
+      if (settings.onboardingCompleted) return;
+
+      const [pCount, iCount, cCount] = await Promise.all([
+        db.products.count(),
+        db.invoices.count(),
+        db.customers.count(),
+      ]);
+
+      // If database already contains any products, invoices, or customers, do not auto-open
+      if (pCount > 0 || iCount > 0 || cCount > 0) {
+        return;
+      }
+
+      setIsFirstRunWizardOpen(true);
+    }
+
+    checkFirstRun();
+  }, [settings.onboardingCompleted]);
 
   // Cross-module states
   const [selectedInvoiceForModal, setSelectedInvoiceForModal] = useState<Invoice | null>(null);
@@ -201,6 +233,27 @@ export const App: React.FC = () => {
       {/* PWA First-Visit Offer Banner & Persistent Install Modal */}
       <PwaInstallBanner />
       <PwaInstallModal />
+
+      {/* Lazy-loaded First-Run Wizard */}
+      {isFirstRunWizardOpen && (
+        <Suspense fallback={null}>
+          <FirstRunWizardModal
+            isOpen={isFirstRunWizardOpen}
+            onClose={() => setIsFirstRunWizardOpen(false)}
+            onFinish={() => setIsFirstRunWizardOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {/* Lazy-loaded Layout Customizer */}
+      {isCustomizerOpen && (
+        <Suspense fallback={null}>
+          <LayoutCustomizerModal
+            isOpen={isCustomizerOpen}
+            onClose={() => setIsCustomizerOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Global Invoice Preview Modal */}
       {selectedInvoiceForModal && (

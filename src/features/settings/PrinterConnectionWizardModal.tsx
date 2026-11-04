@@ -7,6 +7,7 @@ import {
   Bluetooth,
   Usb,
   Monitor,
+  Check,
   CheckCircle2,
   AlertCircle,
   HelpCircle,
@@ -158,7 +159,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                     : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400'
                 }`}
               >
-                {step > s.num ? '✓' : s.num}
+                {step > s.num ? <Check className="w-3 h-3" /> : s.num}
               </span>
               <span className="hidden sm:inline">{s.label}</span>
             </div>

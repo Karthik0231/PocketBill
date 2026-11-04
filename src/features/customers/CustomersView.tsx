@@ -9,6 +9,7 @@ import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
+import { useDomain } from '@/context/DomainContext';
 import {
   Plus,
   Users,
@@ -31,6 +32,7 @@ interface CustomersViewProps {
 
 export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling }) => {
   const { showToast } = useToast();
+  const { t } = useDomain();
   const [balanceFilter, setBalanceFilter] = useState<'all' | 'has_balance' | 'zero_balance'>('all');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string | number>>(new Set());

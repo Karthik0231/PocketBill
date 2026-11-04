@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
+import { useDomain } from '@/context/DomainContext';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
@@ -37,18 +38,22 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   onOpenHelp,
 }) => {
   const { settings } = useSettings();
+  const { t, isModuleEnabled } = useDomain();
   const { showToast } = useToast();
   const { isInstalled, openInstallGuide } = usePwa();
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: 'Products & Stock', icon: Package },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'invoices', label: 'Invoice History', icon: FileText },
+    { id: 'products', label: `${t('itemPlural')} & Stock`, icon: Package },
+    { id: 'customers', label: t('customerPlural'), icon: Users },
+    { id: 'invoices', label: `${t('bill')} History`, icon: FileText },
     { id: 'reports', label: 'Reports & GST', icon: BarChart3 },
     { id: 'settings', label: 'Settings', icon: Settings },
     { id: 'help', label: 'Help & User Guide', icon: HelpCircle },
-  ];
+  ].filter((item) => {
+    if (item.id === 'overview' || item.id === 'help' || item.id === 'settings') return true;
+    return isModuleEnabled(item.id as any);
+  });
 
   const handleQuickBackup = async () => {
     try {

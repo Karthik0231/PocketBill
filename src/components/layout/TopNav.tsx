@@ -26,7 +26,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   const titles: Record<string, string> = {
     overview: 'Overview & Insights',
-    billing: isQuickBill ? '⚡ Quick Bill Mode' : 'New Bill POS',
+    billing: isQuickBill ? 'Quick Bill Mode' : 'New Bill POS',
     products: 'Product Catalog',
     customers: 'Customer Directory',
     invoices: 'Invoice History',

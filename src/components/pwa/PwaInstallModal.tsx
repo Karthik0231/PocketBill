@@ -177,7 +177,7 @@ export const PwaInstallModal: React.FC = () => {
               <ol className="space-y-2 text-neutral-700 dark:text-neutral-300 list-decimal pl-4">
                 <li>Open this site in Chrome, Edge, or Brave on your PC or Mac.</li>
                 <li>
-                  Look for the <span className="font-bold text-emerald-700 dark:text-emerald-400">Install icon (⊕ or 💻)</span> on the right side of the address bar.
+                  Look for the <span className="font-bold text-emerald-700 dark:text-emerald-400">Install icon</span> on the right side of the address bar.
                 </li>
                 <li>
                   Or click browser menu <span className="font-bold">⋮ &gt; Save and share &gt; Install PocketBill</span>.

@@ -31,18 +31,18 @@ export function buildWhatsAppReceiptText(
       note: `Bill #${invoice.invoiceNumber}`,
     });
     if (upiRes.success) {
-      upiSection = `\n💳 *Pay Balance Online via UPI:*\n${upiRes.uri}\n━━━━━━━━━━━━━━━━━━`;
+      upiSection = `\n*Pay Balance Online via UPI:*\n${upiRes.uri}\n━━━━━━━━━━━━━━━━━━`;
     }
   }
 
-  const text = `🧾 *TAX INVOICE* — *${business.name.toUpperCase()}*
-${business.tagline ? `_${business.tagline}_\n` : ''}📍 ${business.address}
-📞 Phone: ${business.phone}${business.gstin ? `\n🏛 GSTIN: ${business.gstin}` : ''}
+  const text = `*TAX INVOICE* — *${business.name.toUpperCase()}*
+${business.tagline ? `_${business.tagline}_\n` : ''}Address: ${business.address}
+Phone: ${business.phone}${business.gstin ? `\nGSTIN: ${business.gstin}` : ''}
 ━━━━━━━━━━━━━━━━━━
-📄 *Invoice No:* #${invoice.invoiceNumber}
-📅 *Date:* ${invoice.date} ${invoice.time}
-👤 *Billed To:* ${invoice.customerName || 'Walk-in Customer'}
-${invoice.customerPhone ? `📱 Customer Ph: ${invoice.customerPhone}\n` : ''}━━━━━━━━━━━━━━━━━━
+*Invoice No:* #${invoice.invoiceNumber}
+*Date:* ${invoice.date} ${invoice.time}
+*Billed To:* ${invoice.customerName || 'Walk-in Customer'}
+${invoice.customerPhone ? `Customer Ph: ${invoice.customerPhone}\n` : ''}━━━━━━━━━━━━━━━━━━
 *ITEMS BILLED:*
 ${lineItems}
 ━━━━━━━━━━━━━━━━━━
@@ -51,9 +51,9 @@ ${invoice.totalDiscountPaise > 0 ? `*Discount:* -${formatCurrency(invoice.totalD
 ${invoice.roundOffPaise !== 0 ? `*Round Off:* ${invoice.roundOffPaise > 0 ? '+' : ''}${formatCurrency(invoice.roundOffPaise)}\n` : ''}*GRAND TOTAL:* *${formatCurrency(invoice.grandTotalPaise)}*
 ━━━━━━━━━━━━━━━━━━
 *Paid:* ${formatCurrency(invoice.totalPaidPaise)} via ${paymentModes}
-${invoice.balanceDuePaise > 0 ? `⚠️ *Balance Due:* ${formatCurrency(invoice.balanceDuePaise)}\n` : ''}${invoice.changeReturnedPaise > 0 ? `🪙 *Change Returned:* ${formatCurrency(invoice.changeReturnedPaise)}\n` : ''}*Status:* ${invoice.status === 'cancelled' ? 'CANCELLED ❌' : invoice.paymentStatus === 'paid' ? 'PAID ✅' : 'PARTIALLY PAID ⏳'}
+${invoice.balanceDuePaise > 0 ? `*Balance Due:* ${formatCurrency(invoice.balanceDuePaise)}\n` : ''}${invoice.changeReturnedPaise > 0 ? `*Change Returned:* ${formatCurrency(invoice.changeReturnedPaise)}\n` : ''}*Status:* ${invoice.status === 'cancelled' ? 'CANCELLED' : invoice.paymentStatus === 'paid' ? 'PAID' : 'PARTIALLY PAID'}
 ━━━━━━━━━━━━━━━━━━${upiSection}
-${footerText} 🙏`;
+${footerText}`;
 
   return text;
 }

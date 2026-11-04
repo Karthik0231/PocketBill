@@ -102,7 +102,7 @@ export const HelpGuideModal: React.FC<HelpGuideModalProps> = ({ isOpen, onClose 
                 <h4 className="font-bold text-sm">Quick Bill Mode — Counter Speed Billing</h4>
               </div>
               <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                When you have a long queue of customers during peak hours, toggle <strong>⚡ Quick Bill</strong> on.
+                When you have a long queue of customers during peak hours, toggle <strong>Quick Bill</strong> on.
               </p>
               <div className="space-y-2 bg-amber-50/60 dark:bg-amber-950/30 p-3.5 rounded-xl border border-amber-200 dark:border-amber-900">
                 <p>• <strong>Auto-Focus:</strong> Search and barcode reader input stays automatically focused so you never have to click with a mouse.</p>
@@ -124,15 +124,15 @@ export const HelpGuideModal: React.FC<HelpGuideModalProps> = ({ isOpen, onClose 
               </p>
               <div className="space-y-2.5">
                 <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850">
-                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">🟢 Simple Mode:</span>
+                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">Simple Mode:</span>
                   <span className="text-neutral-600 dark:text-neutral-400">Essential controls only. Large touch tiles, fast quantity adjustments, and single-tap checkout. Perfect for food stalls, tea shops, and small kiosks.</span>
                 </div>
                 <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850">
-                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">🔵 Standard Mode (Recommended):</span>
+                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">Standard Mode (Recommended):</span>
                   <span className="text-neutral-600 dark:text-neutral-400">The everyday retail setup for Indian kiranas, grocery stores, pharmacies, and apparel shops. Includes customer selection, bill discounts, round-off, and GST summary.</span>
                 </div>
                 <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-850">
-                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">🟣 Advanced Mode:</span>
+                  <span className="font-bold text-neutral-900 dark:text-neutral-100 block">Advanced Mode:</span>
                   <span className="text-neutral-600 dark:text-neutral-400">For distributors, wholesalers, and B2B traders. Exposes item-level price edits, Interstate IGST overrides, packaging/delivery charges, and HSN/SAC codes.</span>
                 </div>
               </div>

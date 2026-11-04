@@ -20,6 +20,13 @@ import { Input } from '@/components/ui/Input';
 import { Pill } from '@/components/ui/Pill';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
+
+const FirstRunWizardModal = React.lazy(() =>
+  import('../onboarding/FirstRunWizardModal').then((m) => ({ default: m.FirstRunWizardModal }))
+);
+const LayoutCustomizerModal = React.lazy(() =>
+  import('./LayoutCustomizerModal').then((m) => ({ default: m.LayoutCustomizerModal }))
+);
 import {
   Store,
   FileText,
@@ -59,6 +66,8 @@ export const SettingsView: React.FC = () => {
   const { isInstalled, openInstallGuide, promptInstall, canDirectInstall } = usePwa();
 
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(false);
+  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'business' | 'printer' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
@@ -289,7 +298,7 @@ export const SettingsView: React.FC = () => {
 
   const handleFactoryReset = async () => {
     if (
-      window.confirm('⚠️ FACTORY RESET: This will wipe all local products, customers, and invoice history from IndexedDB. Are you sure?')
+      window.confirm('FACTORY RESET: This will wipe all local products, customers, and invoice history from IndexedDB. Are you sure?')
     ) {
       await resetDatabase();
       const fresh = await db.settings.get('current');
@@ -312,15 +321,27 @@ export const SettingsView: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setIsOnboardingOpen(true)}
-          className="gap-1.5 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-brand-50/50 dark:bg-brand-950/20 hover:bg-brand-100 font-semibold shrink-0"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-          <span>Change Store Type / Industry Preset</span>
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsCustomizerOpen(true)}
+            className="gap-1.5 border-border text-content hover:bg-surface-subtle font-semibold"
+          >
+            <Sliders className="w-3.5 h-3.5 text-brand-600" />
+            <span>Customize Pack & Layout</span>
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsFirstRunWizardOpen(true)}
+            className="gap-1.5 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-brand-50/50 dark:bg-brand-950/20 hover:bg-brand-100 font-semibold"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+            <span>Setup Wizard</span>
+          </Button>
+        </div>
       </div>
 
       {/* Settings Navigation Tabs */}
@@ -1308,6 +1329,30 @@ export const SettingsView: React.FC = () => {
         }}
       />
 
+      {isFirstRunWizardOpen && (
+        <React.Suspense fallback={null}>
+          <FirstRunWizardModal
+            isOpen={isFirstRunWizardOpen}
+            onClose={() => setIsFirstRunWizardOpen(false)}
+            onFinish={() => {
+              setIsFirstRunWizardOpen(false);
+              db.settings.get('current').then((st) => {
+                if (st) setFormData(st);
+              });
+            }}
+          />
+        </React.Suspense>
+      )}
+
+      {isCustomizerOpen && (
+        <React.Suspense fallback={null}>
+          <LayoutCustomizerModal
+            isOpen={isCustomizerOpen}
+            onClose={() => setIsCustomizerOpen(false)}
+          />
+        </React.Suspense>
+      )}
+
       {/* Restore Dry-Run Preview Modal */}
       {previewModalOpen && backupPreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
@@ -1324,7 +1369,7 @@ export const SettingsView: React.FC = () => {
 
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs space-y-1">
               <p className="font-bold text-amber-950 dark:text-amber-200">
-                ⚠️ Review Incoming Data Counts
+                Review Incoming Data Counts
               </p>
               <p className="text-amber-900/90 dark:text-amber-300">
                 Backup file date: <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> (DB v{backupPreview.version}, size: {importFileSizeMB} MB).

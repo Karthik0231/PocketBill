@@ -6,6 +6,7 @@ import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { calculateInvoice } from '@/lib/calculations/invoice-calculator';
 import { determineIsInterState } from '@/lib/calculations/gst';
 import { useSettings } from '@/context/SettingsContext';
+import { useDomain } from '@/context/DomainContext';
 import { useToast } from '@/context/ToastContext';
 import { playSuccessChime, playBeep } from '@/lib/utils/sound';
 import { CustomerSelectModal } from './CustomerSelectModal';
@@ -80,27 +81,27 @@ interface RawBillItem {
 const getCategoryGlyph = (category: string) => {
   const cat = (category || '').toLowerCase();
   if (cat.includes('coffee') || cat.includes('tea') || cat.includes('beverage') || cat.includes('drink')) {
-    return { bg: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', label: '☕' };
+    return { bg: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', label: 'BV' };
   }
   if (cat.includes('spice') || cat.includes('masala') || cat.includes('chilli') || cat.includes('turmeric')) {
-    return { bg: 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300', label: '🌶️' };
+    return { bg: 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300', label: 'SP' };
   }
   if (cat.includes('dairy') || cat.includes('milk') || cat.includes('ghee') || cat.includes('butter')) {
-    return { bg: 'bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300', label: '🥛' };
+    return { bg: 'bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300', label: 'DY' };
   }
   if (cat.includes('snack') || cat.includes('namkeen') || cat.includes('biscuit') || cat.includes('sweet') || cat.includes('chocolate')) {
-    return { bg: 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300', label: '🍪' };
+    return { bg: 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300', label: 'SN' };
   }
   if (cat.includes('dry fruit') || cat.includes('almond') || cat.includes('cashew') || cat.includes('nut')) {
-    return { bg: 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200', label: '🥜' };
+    return { bg: 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200', label: 'DF' };
   }
   if (cat.includes('personal') || cat.includes('soap') || cat.includes('shampoo')) {
-    return { bg: 'bg-purple-100 text-purple-900 dark:bg-purple-950/60 dark:text-purple-300', label: '🧼' };
+    return { bg: 'bg-purple-100 text-purple-900 dark:bg-purple-950/60 dark:text-purple-300', label: 'PC' };
   }
   if (cat.includes('household') || cat.includes('clean') || cat.includes('detergent')) {
-    return { bg: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-300', label: '🧹' };
+    return { bg: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-300', label: 'HC' };
   }
-  return { bg: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', label: '🌾' };
+  return { bg: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', label: 'GR' };
 };
 
 export const BillingView: React.FC<BillingViewProps> = ({
@@ -109,6 +110,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   onItemCountChange,
 }) => {
   const { settings, updateSettings } = useSettings();
+  const { t } = useDomain();
   const { showToast } = useToast();
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
@@ -927,8 +929,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
                   placeholder={
                     isQuickBill
-                      ? '⚡ Type name or barcode, press Enter... [F2]'
-                      : 'Search by name, SKU or barcode... [F2]'
+                      ? 'Type name or barcode, press Enter... [F2]'
+                      : `Search ${t('itemPlural').toLowerCase()} by name, SKU or barcode... [F2]`
                   }
                   value={productSearch}
                   onChange={(e) => {
@@ -1017,7 +1019,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 {categories.map((cat) => {
                   const isSelected = selectedCategory === cat;
                   const isFav = cat === 'favorites';
-                  const label = isFav ? '⭐ Favourites' : cat === 'all' ? 'All Products' : cat;
+                  const label = isFav ? 'Favourites' : cat === 'all' ? `All ${t('itemPlural')}` : cat;
                   return (
                     <button
                       key={cat}

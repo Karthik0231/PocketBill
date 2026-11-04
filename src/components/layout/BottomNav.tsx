@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download } from 'lucide-react';
 import { BottomSheet } from '../ui/BottomSheet';
 import { usePwa } from '@/context/PwaContext';
+import { useDomain } from '@/context/DomainContext';
 import { BackupBadge } from '@/components/layout/BackupBadge';
 
 interface BottomNavProps {
@@ -19,11 +20,12 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   const [showMore, setShowMore] = useState(false);
   const { isInstalled, openInstallGuide } = usePwa();
+  const { t } = useDomain();
 
   const navItems = [
-    { id: 'billing', label: 'New Bill', icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
+    { id: 'billing', label: `New ${t('bill')}`, icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: 'Products', icon: Package },
+    { id: 'products', label: t('itemPlural'), icon: Package },
     { id: 'invoices', label: 'History', icon: FileText },
   ];
 
