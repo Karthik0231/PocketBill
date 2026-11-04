@@ -5,4 +5,8 @@
 
 node_modules
 tools/visual-qa/
+tools/keygen/
+*.key
+private-key.*
+
 

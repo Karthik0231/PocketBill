@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { db } from '@/lib/database/db';
 import { StaffUser, UserRole, SecuritySettings } from '@/types/auth';
-import { hashPin, verifyPin } from '@/lib/security/pin-auth';
+import { hashPin, verifyPin, checkPinLockout, recordFailedPinAttempt, resetPinLockout } from '@/lib/security/pin-auth';
 import { logAuditEvent, setCurrentAuditActor } from '@/lib/security/audit-logger';
 
 interface AuthContextValue {
@@ -77,6 +77,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const unlockWithPin = useCallback(
     async (pin: string): Promise<{ success: boolean; error?: string }> => {
       try {
+        const lockout = checkPinLockout();
+        if (lockout.isLockedOut) {
+          return {
+            success: false,
+            error: `Too many failed attempts. Terminal locked for ${lockout.remainingSeconds}s.`,
+          };
+        }
+
         if (!db.staffUsers) return { success: true };
         const staff = await db.staffUsers.where('isActive').equals(1 as any).toArray();
 
@@ -84,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         for (const user of staff) {
           const isMatch = await verifyPin(pin, user.pinSalt, user.pinHash);
           if (isMatch) {
+            resetPinLockout();
             setCurrentUser(user);
             setCurrentAuditActor({
               id: user.id,
@@ -96,8 +105,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
 
-        logAuditEvent('Failed PIN Attempt', 'Incorrect PIN entered on lock screen', 'warning');
-        return { success: false, error: 'Incorrect PIN. Please try again.' };
+        const attemptState = recordFailedPinAttempt();
+        if (attemptState.isLockedOut) {
+          logAuditEvent('Brute Force Lockout', `Terminal locked for ${attemptState.remainingSeconds}s after ${attemptState.attempts} failed tries`, 'critical');
+          return {
+            success: false,
+            error: `Account locked for ${attemptState.remainingSeconds}s due to 5 failed attempts.`,
+          };
+        }
+
+        logAuditEvent('Failed PIN Attempt', `Incorrect PIN entered (attempt ${attemptState.attempts}/5)`, 'warning');
+        return { success: false, error: `Incorrect PIN (${attemptState.attempts}/5). Please try again.` };
       } catch (err: any) {
         return { success: false, error: err?.message || 'Authentication error' };
       }

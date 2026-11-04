@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Product } from '@/types/models';
+import { auditStockEdit } from '@/lib/security/permissions';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +36,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
     try {
       const delta = type === 'damage' ? -quantity : quantity;
       await onAdjust(delta, type, notes);
+      auditStockEdit(product.name, product.stockQuantity, newStock, `${type}: ${notes || 'Manual'}`);
       onClose();
     } finally {
       setIsSubmitting(false);

@@ -1,7 +1,15 @@
 /**
- * Cryptographic PIN hashing and verification using salted SHA-256.
- * Zero external dependencies.
+ * Cryptographic PIN hashing and verification using PBKDF2 with SHA-256 (100,000 iterations).
+ * Includes brute-force lockout delay (60s lockout after 5 consecutive failed attempts).
+ * Zero external dependencies — pure Web Crypto API.
  */
+
+const PBKDF2_ITERATIONS = 100000;
+const MAX_CONSECUTIVE_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60 * 1000; // 60 seconds
+
+let failedAttemptsCount = 0;
+let lockoutUntilTimestamp: number | null = null;
 
 export function generateSalt(length = 16): string {
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
@@ -11,21 +19,80 @@ export function generateSalt(length = 16): string {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Fallback
   return Math.random().toString(36).substring(2) + Date.now().toString(36);
 }
 
+export function checkPinLockout(): { isLockedOut: boolean; remainingSeconds: number } {
+  if (lockoutUntilTimestamp) {
+    const remainingMs = lockoutUntilTimestamp - Date.now();
+    if (remainingMs > 0) {
+      return {
+        isLockedOut: true,
+        remainingSeconds: Math.ceil(remainingMs / 1000),
+      };
+    }
+    // Lockout expired
+    lockoutUntilTimestamp = null;
+    failedAttemptsCount = 0;
+  }
+  return { isLockedOut: false, remainingSeconds: 0 };
+}
+
+export function recordFailedPinAttempt(): { isLockedOut: boolean; remainingSeconds: number; attempts: number } {
+  failedAttemptsCount += 1;
+  if (failedAttemptsCount >= MAX_CONSECUTIVE_ATTEMPTS) {
+    lockoutUntilTimestamp = Date.now() + LOCKOUT_DURATION_MS;
+    return {
+      isLockedOut: true,
+      remainingSeconds: Math.ceil(LOCKOUT_DURATION_MS / 1000),
+      attempts: failedAttemptsCount,
+    };
+  }
+  return {
+    isLockedOut: false,
+    remainingSeconds: 0,
+    attempts: failedAttemptsCount,
+  };
+}
+
+export function resetPinLockout(): void {
+  failedAttemptsCount = 0;
+  lockoutUntilTimestamp = null;
+}
+
 export async function hashPin(pin: string, salt: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(`${salt}:${pin.trim()}`);
+  const enc = new TextEncoder();
+  const pinBytes = enc.encode(pin.trim());
 
   if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const baseKey = await crypto.subtle.importKey(
+      'raw',
+      pinBytes,
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+
+    const saltBytes = new Uint8Array(
+      salt.match(/.{1,2}/g)?.map((byte) => parseInt(byte, 16)) || Array.from(enc.encode(salt))
+    );
+
+    const derivedBits = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes,
+        iterations: PBKDF2_ITERATIONS,
+        hash: 'SHA-256',
+      },
+      baseKey,
+      256
+    );
+
+    const hashArray = Array.from(new Uint8Array(derivedBits));
     return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
-  // Fallback
+  // Fallback for non-WebCrypto environments
   let hash = 0;
   const str = `${salt}:${pin.trim()}`;
   for (let i = 0; i < str.length; i++) {

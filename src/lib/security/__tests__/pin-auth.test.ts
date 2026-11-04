@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateSalt, hashPin, verifyPin } from '../pin-auth';
+import { generateSalt, hashPin, verifyPin, checkPinLockout, recordFailedPinAttempt, resetPinLockout } from '../pin-auth';
 import { exportAuditLogsToCsv } from '../audit-logger';
 import { AuditLogEntry } from '@/types/auth';
 
@@ -58,6 +58,31 @@ describe('Block 4 (P5): Cashier/Manager/Owner PIN Security & Audit Logs', () => 
     ];
 
     expect(() => exportAuditLogsToCsv(sampleLogs)).not.toThrow();
+  });
+
+  it('enforces lockout delay after 5 failed PIN attempts', () => {
+    resetPinLockout();
+    expect(checkPinLockout().isLockedOut).toBe(false);
+
+    // 4 failed attempts: not locked out yet
+    for (let i = 1; i <= 4; i++) {
+      const res = recordFailedPinAttempt();
+      expect(res.isLockedOut).toBe(false);
+      expect(res.attempts).toBe(i);
+    }
+
+    // 5th failed attempt: triggers lockout
+    const fifth = recordFailedPinAttempt();
+    expect(fifth.isLockedOut).toBe(true);
+    expect(fifth.remainingSeconds).toBeGreaterThan(0);
+
+    const check = checkPinLockout();
+    expect(check.isLockedOut).toBe(true);
+    expect(check.remainingSeconds).toBeGreaterThan(0);
+
+    // Resetting lockout restores access
+    resetPinLockout();
+    expect(checkPinLockout().isLockedOut).toBe(false);
   });
 });
 

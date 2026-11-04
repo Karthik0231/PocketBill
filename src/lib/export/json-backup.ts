@@ -1,4 +1,5 @@
 import { db } from '../database/db';
+import { auditBackupPerformed, auditRestorePerformed } from '../security/permissions';
 
 export interface BackupData {
   version: number;
@@ -148,6 +149,8 @@ export async function exportDatabaseToJson(chunkSize = 1000): Promise<string> {
   } catch (err) {
     console.error('Failed to update lastBackupAt in settings:', err);
   }
+
+  auditBackupPerformed(`${tableNames.length} tables exported`);
 
   return chunks.join('');
 }
@@ -353,6 +356,8 @@ export async function restoreDatabaseAtomically(
         percentage: 100,
       });
     }
+
+    auditRestorePerformed(backup.exportedAt || 'Unknown');
 
     return {
       success: true,

@@ -5,7 +5,9 @@ import { Invoice } from '@/types/models';
 import { formatCurrency, toRupees } from '@/lib/calculations/money';
 import { exportInvoicesToCsv } from '@/lib/export/csv-export';
 import { useSettings } from '@/context/SettingsContext';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { assertCanCancelInvoice, auditInvoiceCancel } from '@/lib/security/permissions';
 import { InvoiceDetailModal } from './InvoiceDetailModal';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
@@ -28,6 +30,7 @@ interface InvoicesViewProps {
 
 export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }) => {
   const { settings } = useSettings();
+  const { currentUser } = useAuth();
   const { showToast } = useToast();
 
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
@@ -71,6 +74,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
   const handleCancelInvoice = async (invoice: Invoice, reason: string) => {
     if (!invoice.id) return;
+
+    try {
+      assertCanCancelInvoice(currentUser?.role, invoice.invoiceNumber);
+    } catch (err: any) {
+      showToast(err?.message || 'Unauthorized action', 'error');
+      return;
+    }
 
     let alreadyCancelled = false;
 
@@ -179,6 +189,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     }
 
     showToast(`Invoice #${invoice.invoiceNumber} cancelled & inventory restored`, 'success');
+    auditInvoiceCancel(invoice.invoiceNumber, invoice.grandTotalPaise, reason);
     setViewingInvoice(null);
   };
 

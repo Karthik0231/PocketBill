@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Product, TaxRate, UnitType } from '@/types/models';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
 import { parseRupeesToPaise, toRupees, toPaise } from '@/lib/calculations/money';
+import { auditPriceChange } from '@/lib/security/permissions';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -128,6 +129,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       const sPaise = parseRupeesToPaise(formData.sellingPrice);
       const cPaise = formData.costPrice ? parseRupeesToPaise(formData.costPrice) : undefined;
       const mPaise = formData.mrp ? parseRupeesToPaise(formData.mrp) : undefined;
+
+      if (productToEdit && productToEdit.id) {
+        const oldPaise = productToEdit.sellingPricePaise ?? toPaise(productToEdit.sellingPrice || 0);
+        if (oldPaise !== sPaise) {
+          auditPriceChange(formData.name || 'Product', oldPaise, sPaise);
+        }
+      }
 
       await onSave({
         ...formData,
