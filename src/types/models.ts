@@ -496,12 +496,28 @@ export interface KotTicket {
 // ----------------------------------------------------
 export interface SevaItem {
   id?: number;
-  name: string;
+  name: string; // English name
+  nameKn?: string; // Kannada name
+  nameHi?: string; // Hindi name
   category: string; // e.g. "Daily Pooja", "Abhisheka & Homa", "Special Seva", "Anna Daana"
   pricePaise: number;
+  isVariableAmount?: boolean;
+  scheduleType: 'daily' | 'weekly' | 'festival' | 'specific_dates';
+  scheduleDetails?: string;
   maxCapacityDaily: number;
+  deityOrShrine?: string;
   isActive: boolean;
   description?: string;
+}
+
+export interface DevoteeFamilyMember {
+  name: string;
+  relationship: string;
+  gothra?: string;
+  nakshatra?: string;
+  rashi?: string;
+  birthday?: string;
+  anniversary?: string;
 }
 
 export interface Devotee {
@@ -513,6 +529,10 @@ export interface Devotee {
   rashi?: string;
   address?: string;
   panNumber?: string;
+  email?: string;
+  birthday?: string;
+  anniversary?: string;
+  familyMembers?: DevoteeFamilyMember[];
   totalDonationsPaise: number;
   createdAt: string;
   updatedAt: string;
@@ -520,35 +540,50 @@ export interface Devotee {
 
 export interface SevaBooking {
   id?: number;
+  receiptNo: string; // e.g. "SB-2026-27/0001"
+  tokenNo: number; // Sequential daily token number (1, 2, 3...)
   sevaId: number;
   sevaName: string;
+  sevaNameKn?: string;
+  sevaNameHi?: string;
   devoteeId?: number;
   devoteeName: string;
   devoteePhone?: string;
   gothra?: string;
   nakshatra?: string;
   rashi?: string;
-  sankalpaNotes?: string;
+  names?: string[]; // Family members included in sankalpa
+  sankalpa: string;
   date: string; // YYYY-MM-DD
-  pricePaise: number;
-  paymentStatus: 'paid' | 'unpaid';
-  slipNumber: string; // e.g. "SLIP-2026-001"
+  slot: string; // e.g. "Morning 08:00 AM", "Pradosha", "Evening 06:30 PM"
+  amountPaise: number;
+  payments: PaymentEntry[];
+  status: 'booked' | 'cancelled' | 'rescheduled';
   createdAt: string;
+  cancelledAt?: string;
+  rescheduledAt?: string;
+  originalBookingId?: number;
+  reason?: string;
 }
 
 export interface TempleDonation {
   id?: number;
+  receiptNumber: string; // e.g. "DON-2026-27/0001"
+  head: 'general' | 'annadanam' | 'building_fund' | 'in_kind' | 'custom';
+  headCustomName?: string;
+  isAnonymous?: boolean;
   devoteeId?: number;
   devoteeName: string;
   devoteePhone?: string;
   devoteeAddress?: string;
   panNumber?: string;
   amountPaise: number;
-  purpose: string; // e.g. "Anna Daana (Free Meal Fund)", "Temple Renovation"
-  receiptNumber: string; // e.g. "DON-80G-2026-001"
-  date: string;
+  inKindDetails?: string;
+  paymentMethod: PaymentMethod;
+  paymentReference?: string;
+  date: string; // YYYY-MM-DD
   is80GEligible: boolean;
-  caNoteVerified: boolean;
+  notes?: string;
   createdAt: string;
 }
 
@@ -556,10 +591,12 @@ export interface HundiCollection {
   id?: number;
   date: string;
   boxNumber: string;
-  denominationsJson: string; // Record<string, number>
+  denominations: Record<string, number>;
   totalAmountPaise: number;
-  countedBy: string;
-  verifiedBy: string;
+  declaredAmountPaise?: number;
+  shortageOrSurplusPaise?: number;
+  verifier1Name: string;
+  verifier2Name: string;
   notes?: string;
   createdAt: string;
 }

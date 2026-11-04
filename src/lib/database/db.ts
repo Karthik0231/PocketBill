@@ -293,6 +293,107 @@ export class PocketBillDatabase extends Dexie {
           throw new Error(`Database migration to version 5 failed: ${e?.message || e}`);
         }
       });
+
+    this.version(6)
+      .stores({
+        products:
+          '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt, sellingPricePaise, [category+name], [isActive+category]',
+        customers:
+          '++id, name, phone, gstin, updatedAt, outstandingBalancePaise, [name+phone]',
+        invoices:
+          '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise, [customerId+date], [status+date]',
+        stockMovements: '++id, productId, type, date, [productId+date]',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt, [customerId+date]',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date, [shiftId+date]',
+        auditLogs: '++id, timestamp, actorRole, action, severity, [actorRole+timestamp]',
+        staffUsers: '&id, role, isActive',
+        medicineBatches: '++id, productId, batchNumber, expiryDate, stockQuantity, [productId+expiryDate]',
+        scheduleHRegister: '++id, date, patientName, doctorName, medicineName, invoiceNumber',
+        diningTables: '++id, tableNumber, capacity, status',
+        runningOrders: '++id, tableNumber, status, createdAt',
+        kotTickets: '++id, orderId, tableNumber, printedAt',
+        sevas: '++id, name, category, pricePaise, isActive, scheduleType',
+        devotees: '++id, name, phone, gothra, nakshatra, panNumber',
+        sevaBookings: '++id, &receiptNo, sevaId, date, slot, status, createdAt, [date+slot], [sevaId+date]',
+        donations: '++id, &receiptNumber, head, date, is80GEligible, devoteeId',
+        hundiCollections: '++id, date, boxNumber',
+        jobCards: '++id, jobNumber, customerPhone, status, createdAt',
+      })
+      .upgrade(async (tx) => {
+        try {
+          const sevasTable = tx.table('sevas');
+          const sCount = await sevasTable.count();
+          if (sCount === 0) {
+            await sevasTable.bulkAdd([
+              {
+                name: 'Nitya Archana & Kumkuma Archana',
+                nameKn: 'ನಿತ್ಯ ಅರ್ಚನೆ ಮತ್ತು ಕುಂಕುಮಾರ್ಚನೆ',
+                nameHi: 'नित्य अर्चना एवं कुमकुमार्चना',
+                category: 'Daily Pooja',
+                pricePaise: 5100,
+                isVariableAmount: false,
+                scheduleType: 'daily',
+                maxCapacityDaily: 50,
+                deityOrShrine: 'Main Sanctum',
+                isActive: true,
+                description: 'Daily morning floral Archana with Ashtothara',
+              },
+              {
+                name: 'Maha Rudrabhisheka with Prasadam',
+                nameKn: 'ಮಹಾ ರುದ್ರಾಭಿಷೇಕ ಮತ್ತು ಪ್ರಸಾದ',
+                nameHi: 'महा रुद्राभिषेक एवं प्रसाद',
+                category: 'Abhisheka & Homa',
+                pricePaise: 50100,
+                isVariableAmount: false,
+                scheduleType: 'daily',
+                maxCapacityDaily: 5,
+                deityOrShrine: 'Shiva Shrine',
+                isActive: true,
+                description: 'Panchamrutha Abhisheka with Rudra Prashna chanting',
+              },
+              {
+                name: 'Anna Daana Seva (Feeding 50 Devotees)',
+                nameKn: 'ಅನ್ನದಾನ ಸೇವೆ (50 ಭಕ್ತರಿಗೆ)',
+                nameHi: 'अन्नदान सेवा (50 भक्तों के लिए)',
+                category: 'Anna Daana',
+                pricePaise: 250000,
+                isVariableAmount: true,
+                scheduleType: 'daily',
+                maxCapacityDaily: 10,
+                deityOrShrine: 'Annapurna Hall',
+                isActive: true,
+                description: 'Sponsoring afternoon prasadam for pilgrims and needy',
+              },
+              {
+                name: 'Navagraha Shanti Homa',
+                nameKn: 'ನವಗ್ರಹ ಶಾಂತಿ ಹೋಮ',
+                nameHi: 'नवग्रह शांति होम',
+                category: 'Abhisheka & Homa',
+                pricePaise: 110000,
+                isVariableAmount: false,
+                scheduleType: 'weekly',
+                scheduleDetails: 'Saturdays',
+                maxCapacityDaily: 3,
+                deityOrShrine: 'Yagashala',
+                isActive: true,
+                description: 'Navagraha propitiation homa for family peace and health',
+              },
+            ]);
+          }
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 6,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          throw new Error(`Database migration to version 6 failed: ${e?.message || e}`);
+        }
+      });
   }
 }
 
