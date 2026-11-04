@@ -6,6 +6,7 @@ import { DomainProvider } from './context/DomainContext';
 import { I18nProvider } from './lib/i18n/i18n-context';
 import { ToastProvider } from './context/ToastContext';
 import { PwaProvider } from './context/PwaContext';
+import { AuthProvider } from './context/AuthContext';
 import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 
@@ -17,11 +18,13 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <SettingsProvider>
       <DomainProvider>
         <I18nProvider>
-          <ToastProvider>
-            <PwaProvider>
-              <App />
-            </PwaProvider>
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <PwaProvider>
+                <App />
+              </PwaProvider>
+            </ToastProvider>
+          </AuthProvider>
         </I18nProvider>
       </DomainProvider>
     </SettingsProvider>

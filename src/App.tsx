@@ -8,6 +8,7 @@ import { BottomNav } from './components/layout/BottomNav';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { HelpGuideModal } from './components/layout/HelpGuideModal';
 import { CommandPaletteModal } from './components/layout/CommandPaletteModal';
+import { PinLockScreenModal } from './components/layout/PinLockScreenModal';
 import { useTranslation } from './lib/i18n/i18n-context';
 import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
 import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
@@ -358,6 +359,9 @@ export const App: React.FC = () => {
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
       />
+
+      {/* POS Security PIN Lock Screen */}
+      <PinLockScreenModal />
     </div>
   );
 };

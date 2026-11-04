@@ -1,0 +1,182 @@
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { db } from '@/lib/database/db';
+import { StaffUser, UserRole, SecuritySettings } from '@/types/auth';
+import { hashPin, verifyPin } from '@/lib/security/pin-auth';
+import { logAuditEvent, setCurrentAuditActor } from '@/lib/security/audit-logger';
+
+interface AuthContextValue {
+  currentUser: StaffUser | null;
+  isLocked: boolean;
+  securitySettings: SecuritySettings;
+  updateSecuritySettings: (settings: Partial<SecuritySettings>) => void;
+  lockScreen: () => void;
+  unlockWithPin: (pin: string) => Promise<{ success: boolean; error?: string }>;
+  switchUser: (user: StaffUser) => void;
+  hasRole: (requiredRole: UserRole) => boolean;
+}
+
+const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
+  pinLockEnabled: false,
+  autoLockMinutes: 0, // Disabled by default
+  requireManagerForDiscounts: true,
+  requireManagerForRefunds: true,
+  requireManagerForPriceOverride: true,
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState<StaffUser | null>(null);
+  const [isLocked, setIsLocked] = useState(false);
+  const [securitySettings, setSecuritySettings] = useState<SecuritySettings>(() => {
+    try {
+      const saved = localStorage.getItem('pocketbill_security_settings');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return DEFAULT_SECURITY_SETTINGS;
+  });
+
+  // Load default owner on initial mount
+  useEffect(() => {
+    async function initUser() {
+      try {
+        if (!db.staffUsers) return;
+        const owner = await db.staffUsers.get('owner-default');
+        if (owner) {
+          setCurrentUser(owner);
+          setCurrentAuditActor({
+            id: owner.id,
+            name: owner.name,
+            role: owner.role,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to initialize staff user:', err);
+      }
+    }
+    initUser();
+  }, []);
+
+  const updateSecuritySettings = useCallback((updates: Partial<SecuritySettings>) => {
+    setSecuritySettings((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem('pocketbill_security_settings', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const lockScreen = useCallback(() => {
+    if (securitySettings.pinLockEnabled) {
+      setIsLocked(true);
+      logAuditEvent('Screen Locked', 'Terminal manually or automatically locked', 'info');
+    }
+  }, [securitySettings.pinLockEnabled]);
+
+  const unlockWithPin = useCallback(
+    async (pin: string): Promise<{ success: boolean; error?: string }> => {
+      try {
+        if (!db.staffUsers) return { success: true };
+        const staff = await db.staffUsers.where('isActive').equals(1 as any).toArray();
+
+        // Check if any active staff member matches this PIN
+        for (const user of staff) {
+          const isMatch = await verifyPin(pin, user.pinSalt, user.pinHash);
+          if (isMatch) {
+            setCurrentUser(user);
+            setCurrentAuditActor({
+              id: user.id,
+              name: user.name,
+              role: user.role,
+            });
+            setIsLocked(false);
+            logAuditEvent('Terminal Unlocked', `Unlocked by ${user.name} (${user.role})`, 'info');
+            return { success: true };
+          }
+        }
+
+        logAuditEvent('Failed PIN Attempt', 'Incorrect PIN entered on lock screen', 'warning');
+        return { success: false, error: 'Incorrect PIN. Please try again.' };
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'Authentication error' };
+      }
+    },
+    []
+  );
+
+  const switchUser = useCallback((user: StaffUser) => {
+    setCurrentUser(user);
+    setCurrentAuditActor({
+      id: user.id,
+      name: user.name,
+      role: user.role,
+    });
+    logAuditEvent('Staff Switched', `Switched active cashier to ${user.name}`, 'info');
+  }, []);
+
+  const hasRole = useCallback(
+    (requiredRole: UserRole): boolean => {
+      if (!currentUser) return true;
+      if (currentUser.role === 'owner') return true;
+      if (currentUser.role === 'manager' && requiredRole !== 'owner') return true;
+      return currentUser.role === requiredRole;
+    },
+    [currentUser]
+  );
+
+  // Auto-lock timer on user inactivity
+  useEffect(() => {
+    if (!securitySettings.pinLockEnabled || securitySettings.autoLockMinutes <= 0) return;
+
+    let timer: any;
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setIsLocked(true);
+      }, securitySettings.autoLockMinutes * 60 * 1000);
+    };
+
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+    resetTimer();
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+    };
+  }, [securitySettings.pinLockEnabled, securitySettings.autoLockMinutes]);
+
+  const value = useMemo(
+    () => ({
+      currentUser,
+      isLocked,
+      securitySettings,
+      updateSecuritySettings,
+      lockScreen,
+      unlockWithPin,
+      switchUser,
+      hasRole,
+    }),
+    [
+      currentUser,
+      isLocked,
+      securitySettings,
+      updateSecuritySettings,
+      lockScreen,
+      unlockWithPin,
+      switchUser,
+      hasRole,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
+
+export const useAuth = (): AuthContextValue => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return ctx;
+};

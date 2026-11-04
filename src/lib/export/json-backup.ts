@@ -153,6 +153,7 @@ export async function exportDatabaseToJson(chunkSize = 1000): Promise<string> {
 }
 
 export function downloadFile(content: string, fileName: string, contentType: string): void {
+  if (typeof document === 'undefined') return;
   const blob = new Blob([content], { type: contentType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

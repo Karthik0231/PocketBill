@@ -11,6 +11,7 @@ import {
   StockMovement,
   DEFAULT_PRINTER_SETTINGS,
 } from '@/types/models';
+import { AuditLogEntry, StaffUser } from '@/types/auth';
 
 // Global diagnostic flag to surface upgrade errors to the UI
 export interface MigrationDiagnostic {
@@ -41,6 +42,8 @@ export class PocketBillDatabase extends Dexie {
   khataTransactions!: Table<KhataTransaction, number>;
   cashShifts!: Table<CashShift, number>;
   cashMovements!: Table<CashMovement, number>;
+  auditLogs!: Table<AuditLogEntry, number>;
+  staffUsers!: Table<StaffUser, string>;
 
   constructor() {
     super('PocketBillDB');
@@ -169,6 +172,50 @@ export class PocketBillDatabase extends Dexie {
             timestamp: new Date().toISOString(),
           };
           throw new Error(`Database migration to version 3 failed: ${e?.message || e}`);
+        }
+      });
+
+    this.version(4)
+      .stores({
+        products:
+          '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt, sellingPricePaise, [category+name], [isActive+category]',
+        customers:
+          '++id, name, phone, gstin, updatedAt, outstandingBalancePaise, [name+phone]',
+        invoices:
+          '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise, [customerId+date], [status+date]',
+        stockMovements: '++id, productId, type, date, [productId+date]',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt, [customerId+date]',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date, [shiftId+date]',
+        auditLogs: '++id, timestamp, actorRole, action, severity, [actorRole+timestamp]',
+        staffUsers: '&id, role, isActive',
+      })
+      .upgrade(async (tx) => {
+        try {
+          const staffTable = tx.table('staffUsers');
+          const count = await staffTable.count();
+          if (count === 0) {
+            await staffTable.add({
+              id: 'owner-default',
+              name: 'Store Owner',
+              role: 'owner',
+              pinHash: '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4',
+              pinSalt: 'default_salt_owner',
+              isActive: true,
+              createdAt: new Date().toISOString(),
+            });
+          }
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 4,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          throw new Error(`Database migration to version 4 failed: ${e?.message || e}`);
         }
       });
   }
