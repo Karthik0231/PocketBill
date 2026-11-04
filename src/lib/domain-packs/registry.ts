@@ -6,6 +6,8 @@ import { SUPERMARKET_PACK } from './supermarket-pack';
 import { GARMENTS_PACK } from './garments-pack';
 import { ELECTRONICS_PACK } from './electronics-pack';
 import { HARDWARE_PACK } from './hardware-pack';
+import { RESTAURANT_PACK } from './restaurant-pack';
+import { SALON_PACK } from './salon-pack';
 
 export const BUILTIN_PACKS: Record<string, DomainPackConfig> = {
   'kirana-general': KIRANA_PACK,
@@ -14,6 +16,8 @@ export const BUILTIN_PACKS: Record<string, DomainPackConfig> = {
   'garments-apparel': GARMENTS_PACK,
   'electronics-mobile': ELECTRONICS_PACK,
   'hardware-electrical': HARDWARE_PACK,
+  'restaurant-qsr': RESTAURANT_PACK,
+  'salon-spa': SALON_PACK,
   'blank-custom': BLANK_PACK,
 };
 
