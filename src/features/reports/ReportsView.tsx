@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
-import { formatCurrency, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
 import { downloadFile } from '@/lib/export/json-backup';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -127,11 +127,11 @@ export const ReportsView: React.FC = () => {
     const headers = ['GST Rate (%)', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Total Tax (₹)'];
     const rows = rateWiseList.map((r) => [
       `${r.rate}%`,
-      toRupees(r.taxablePaise).toFixed(2),
-      toRupees(r.cgstPaise).toFixed(2),
-      toRupees(r.sgstPaise).toFixed(2),
-      toRupees(r.igstPaise).toFixed(2),
-      toRupees(r.totalTaxPaise).toFixed(2),
+      formatPaiseToRupeeString(r.taxablePaise),
+      formatPaiseToRupeeString(r.cgstPaise),
+      formatPaiseToRupeeString(r.sgstPaise),
+      formatPaiseToRupeeString(r.igstPaise),
+      formatPaiseToRupeeString(r.totalTaxPaise),
     ]);
 
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');

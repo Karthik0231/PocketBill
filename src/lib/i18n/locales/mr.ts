@@ -12,3 +12,4 @@ export const mr: Record<string, string> = {
   'btn.cancel': 'रद्द करा',
   'pos.pay_now': 'पेमेंट करा [F8]',
 };
+

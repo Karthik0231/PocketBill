@@ -68,3 +68,4 @@ export const SALON_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

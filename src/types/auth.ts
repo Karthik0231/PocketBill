@@ -30,3 +30,4 @@ export interface SecuritySettings {
   requireManagerForRefunds: boolean;
   requireManagerForPriceOverride: boolean;
 }
+

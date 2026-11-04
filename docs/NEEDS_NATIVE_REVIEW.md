@@ -53,3 +53,4 @@ This document tracks all user-facing strings translated for PocketBill 2.0. Nati
 | `pay.upi` | UPI / QR | UPI / QR ಕೋಡ್ | Payment method pill | Retained |
 | `pay.credit` | Credit (Khata) | ಉದ್ದರಿ (ಖಾತಾ) | Customer debt payment | Traditional retail term |
 | `tax.legal_note` | GST reports and tax summaries... | GST ವರದಿಗಳು ಮತ್ತು ತೆರಿಗೆ ಸಾರಾಂಶಗಳು ಆಂತರಿಕ ಲೆಕ್ಕಪತ್ರ ಸಹಾಯಕ್ಕಾಗಿ ಮಾತ್ರ. ಶಾಸನಬದ್ಧ ರಿಟರ್ನ್ಸ್ ಸಲ್ಲಿಸುವ ಮೊದಲು ನಿಮ್ಮ CA ಅಥವಾ ತೆರಿಗೆ ಸಲಹೆಗಾರರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ. | Legal statutory note | Mandatory compliance notice |
+

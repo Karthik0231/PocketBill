@@ -49,3 +49,4 @@ Invalid Price Item,Spices,pkt,-10`;
     expect(rows[1].error).toContain('Selling price must be > 0');
   });
 });
+

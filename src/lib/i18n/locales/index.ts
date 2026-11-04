@@ -20,3 +20,4 @@ export const LOCALES: Record<SupportedLocale, Record<string, string>> = {
   gu,
   bn,
 };
+

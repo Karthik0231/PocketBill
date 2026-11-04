@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Customer } from '@/types/models';
-import { formatCurrency, toPaise } from '@/lib/calculations/money';
+import { formatCurrency, toPaise, formatPaiseToRupeeString } from '@/lib/calculations/money';
 import { CustomerModal } from './CustomerModal';
 import { KhataModal } from './KhataModal';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
@@ -171,15 +171,17 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       header: 'Khata Udhar',
       sortable: true,
       align: 'right',
-      accessor: (c) => c.outstandingBalance || 0,
+      accessor: (c) => (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)),
       render: (c) => {
-        const bal = c.outstandingBalance || 0;
-        if (bal > 0) {
+        const balPaise = c.outstandingBalancePaise !== undefined
+          ? c.outstandingBalancePaise
+          : toPaise(c.outstandingBalance || 0);
+        if (balPaise > 0) {
           return (
             <div className="text-right">
               <Pill variant="danger" size="sm" tabular className="gap-1 font-bold">
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>₹{bal.toFixed(2)} Due</span>
+                <span>₹{formatPaiseToRupeeString(balPaise)} Due</span>
               </Pill>
             </div>
           );
@@ -199,12 +201,17 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       header: 'Total Purchases',
       sortable: true,
       align: 'right',
-      accessor: (c) => c.totalPurchases || 0,
-      render: (c) => (
-        <span className="font-semibold text-xs text-neutral-800 dark:text-neutral-200 tabular-nums">
-          ₹{(c.totalPurchases || 0).toFixed(2)}
-        </span>
-      ),
+      accessor: (c) => (c.totalPurchasesPaise !== undefined ? c.totalPurchasesPaise : toPaise(c.totalPurchases || 0)),
+      render: (c) => {
+        const purchasesPaise = c.totalPurchasesPaise !== undefined
+          ? c.totalPurchasesPaise
+          : toPaise(c.totalPurchases || 0);
+        return (
+          <span className="font-semibold text-xs text-neutral-800 dark:text-neutral-200 tabular-nums">
+            ₹{formatPaiseToRupeeString(purchasesPaise)}
+          </span>
+        );
+      },
     },
     {
       key: 'actions',
@@ -469,12 +476,12 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                     </span>
                     <span
                       className={`font-bold text-sm tabular-nums ${
-                        (c.outstandingBalance || 0) > 0
+                        (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)) > 0
                           ? 'text-rose-600 dark:text-rose-400'
                           : 'text-neutral-700 dark:text-neutral-300'
                       }`}
                     >
-                      ₹{(c.outstandingBalance || 0).toFixed(2)}
+                      ₹{formatPaiseToRupeeString(c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0))}
                     </span>
                   </div>
 

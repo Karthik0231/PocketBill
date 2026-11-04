@@ -1,5 +1,5 @@
 import { InvoiceItem, TaxGroupSummary, TaxRate } from '@/types/models';
-import { calculateRoundOff, toPaise } from './money';
+import { calculateRoundOff, toPaise, toRupees } from './money';
 import { calculateDiscountPaise } from './discounts';
 import { calculateGst } from './gst';
 
@@ -13,6 +13,9 @@ export interface InvoiceCalculationInput {
     unit: string;
     quantity: number;
     unitPrice: number; // in Rupees
+    unitPricePaise?: number; // in integer paise
+    mrp?: number;
+    mrpPaise?: number;
     pricingType: 'exclusive' | 'inclusive';
     discountType: 'percentage' | 'fixed';
     discountValue: number;
@@ -72,7 +75,10 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
 
   const processedItems: InvoiceItem[] = rawItems.map((raw) => {
     const qty = Math.max(0, raw.quantity || 0);
-    const unitPricePaise = toPaise(raw.unitPrice || 0);
+    const unitPricePaise = raw.unitPricePaise !== undefined
+      ? raw.unitPricePaise
+      : toPaise(raw.unitPrice || 0);
+    const unitPrice = toRupees(unitPricePaise);
     // Line gross paise = round(qty * unitPricePaise)
     const lineGrossPaise = Math.round(qty * unitPricePaise);
 
@@ -126,7 +132,8 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
       hsnSac: raw.hsnSac,
       unit: raw.unit,
       quantity: qty,
-      unitPrice: raw.unitPrice,
+      unitPrice,
+      unitPricePaise,
       pricingType: raw.pricingType,
       discountType: raw.discountType,
       discountValue: raw.discountValue,

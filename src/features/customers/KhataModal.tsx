@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/database/db';
 import { Customer, KhataTransaction, PaymentMethod } from '@/types/models';
-import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, toPaise, toRupees, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { buildUpiPayUri } from '@/lib/utils/qr';
@@ -45,7 +45,9 @@ export const KhataModal: React.FC<KhataModalProps> = ({
   const [collectNote, setCollectNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const outstandingPaise = toPaise(customer.outstandingBalance || 0);
+  const outstandingPaise = customer.outstandingBalancePaise !== undefined
+    ? customer.outstandingBalancePaise
+    : toPaise(customer.outstandingBalance || 0);
 
   const loadTransactions = async () => {
     if (!customer.id) return;
@@ -67,18 +69,21 @@ export const KhataModal: React.FC<KhataModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       loadTransactions();
-      setCollectAmountRupees(customer.outstandingBalance || 0);
+      const currentDuePaise = customer.outstandingBalancePaise !== undefined
+        ? customer.outstandingBalancePaise
+        : toPaise(customer.outstandingBalance || 0);
+      setCollectAmountRupees(toRupees(currentDuePaise));
       setShowCollectForm(false);
     }
   }, [isOpen, customer]);
 
   const handleCollectPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customer.id || collectAmountRupees <= 0) return;
+    const paidPaise = parseRupeesToPaise(collectAmountRupees);
+    if (!customer.id || paidPaise <= 0) return;
 
     try {
       setIsSubmitting(true);
-      const paidPaise = toPaise(collectAmountRupees);
       const newBalancePaise = Math.max(0, outstandingPaise - paidPaise);
       const newBalanceRupees = toRupees(newBalancePaise);
 
@@ -99,8 +104,9 @@ export const KhataModal: React.FC<KhataModalProps> = ({
 
         await db.khataTransactions.add(tx);
 
-        // 2. Update customer record
+        // 2. Update customer record with integer paise and rupees
         await db.customers.update(customer.id!, {
+          outstandingBalancePaise: newBalancePaise,
           outstandingBalance: newBalanceRupees,
           updatedAt: new Date().toISOString(),
         });
@@ -139,9 +145,12 @@ export const KhataModal: React.FC<KhataModalProps> = ({
 
     const upiId = settings.business.bankDetails?.upiId?.trim();
     let upiNote = '';
+    const duePaise = customer.outstandingBalancePaise !== undefined
+      ? customer.outstandingBalancePaise
+      : toPaise(customer.outstandingBalance || 0);
+    const dueRupeesStr = formatPaiseToRupeeString(duePaise);
+
     if (upiId) {
-      // TODO: outstandingBalance stored as float rupees; convert to integer paise until customer money-to-paise migration
-      const duePaise = Math.round((customer.outstandingBalance || 0) * 100);
       const upiRes = buildUpiPayUri({
         upiId,
         businessName: settings.business.name,
@@ -149,9 +158,9 @@ export const KhataModal: React.FC<KhataModalProps> = ({
         note: `Payment to ${settings.business.name}`,
       });
       if (upiRes.success) {
-        upiNote = `\n*Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*\n• Instant Pay Link: ${upiRes.uri}`;
+        upiNote = `\n*Payment Details:*\n• Amount: *₹${dueRupeesStr}*\n• UPI ID: *${upiId}*\n• Instant Pay Link: ${upiRes.uri}`;
       } else {
-        upiNote = `\n*Payment Details:*\n• Amount: *₹${customer.outstandingBalance || 0}*\n• UPI ID: *${upiId}*`;
+        upiNote = `\n*Payment Details:*\n• Amount: *₹${dueRupeesStr}*\n• UPI ID: *${upiId}*`;
       }
     }
 
@@ -159,7 +168,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({
 
 This is a gentle reminder from *${settings.business.name}* regarding your pending ledger/khata balance:
 
-*Outstanding Due:* *₹${customer.outstandingBalance || 0}*
+*Outstanding Due:* *₹${dueRupeesStr}*
 ${upiNote}
 
 Kindly clear this at your earliest convenience. Thank you for your continued patronage!
@@ -237,7 +246,7 @@ Phone: ${settings.business.phone}`;
                   min="1"
                   step="0.01"
                   value={collectAmountRupees || ''}
-                  onChange={(e) => setCollectAmountRupees(parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setCollectAmountRupees(e.target.value as any)}
                   placeholder="e.g. 500"
                   required
                   className="font-bold text-base"

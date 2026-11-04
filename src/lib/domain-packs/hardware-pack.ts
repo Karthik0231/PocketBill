@@ -58,3 +58,4 @@ export const HARDWARE_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

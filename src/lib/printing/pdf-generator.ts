@@ -1,5 +1,5 @@
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
-import { formatCurrency, toRupees } from '../calculations/money';
+import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
 
 export async function generateInvoicePdf(
   invoice: Invoice,
@@ -99,10 +99,11 @@ export async function generateInvoicePdf(
 
     doc.text(doc.splitTextToSize(itemLabel, 65), 16, y + 4);
     doc.text(`${item.quantity} ${item.unit}`, 90, y + 4, { align: 'right' });
-    doc.text(item.unitPrice.toFixed(2), 115, y + 4, { align: 'right' });
-    doc.text(toRupees(item.taxablePaise).toFixed(2), 140, y + 4, { align: 'right' });
+    const uPaise = item.unitPricePaise ?? Math.round(item.unitPrice * 100);
+    doc.text(formatPaiseToRupeeString(uPaise), 115, y + 4, { align: 'right' });
+    doc.text(formatPaiseToRupeeString(item.taxablePaise), 140, y + 4, { align: 'right' });
     doc.text(`${item.gstRate}%`, 160, y + 4, { align: 'right' });
-    doc.text(toRupees(item.lineTotalPaise).toFixed(2), pageWidth - 16, y + 4, { align: 'right' });
+    doc.text(formatPaiseToRupeeString(item.lineTotalPaise), pageWidth - 16, y + 4, { align: 'right' });
 
     y += 7;
     doc.setDrawColor(240, 240, 240);

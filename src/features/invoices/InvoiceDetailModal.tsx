@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
-import { formatCurrency } from '@/lib/calculations/money';
+import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
 import { printReceipt } from '@/lib/printing/receipt-templates';
 import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
@@ -170,7 +170,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     {it.hsnSac && <span className="text-[10px] text-neutral-400">HSN: {it.hsnSac}</span>}
                   </td>
                   <td className="p-2.5 text-right">{it.quantity} {it.unit}</td>
-                  <td className="p-2.5 text-right font-medium">₹{it.unitPrice.toFixed(2)}</td>
+                  <td className="p-2.5 text-right font-medium">₹{formatPaiseToRupeeString(it.unitPricePaise ?? Math.round(it.unitPrice * 100))}</td>
                   <td className="p-2.5 text-right">{it.gstRate}%</td>
                   <td className="p-2.5 text-right font-semibold">{formatCurrency(it.lineTotalPaise)}</td>
                 </tr>

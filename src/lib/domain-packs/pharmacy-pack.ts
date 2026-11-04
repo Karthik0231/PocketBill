@@ -67,3 +67,4 @@ export const PHARMACY_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

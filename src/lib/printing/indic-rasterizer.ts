@@ -105,3 +105,4 @@ export function generatePrinterDoctorTestBytes(paperWidth: '58mm' | '80mm' = '58
 
   return full;
 }
+

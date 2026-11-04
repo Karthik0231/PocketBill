@@ -115,3 +115,4 @@ export async function verifyOfflineLicense(
     return { valid: false, isExpired: true, daysRemaining: 0, error: err?.message || 'Verification failed.' };
   }
 }
+

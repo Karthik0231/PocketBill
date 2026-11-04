@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Product } from '@/types/models';
-import { formatCurrency } from '@/lib/calculations/money';
+import { formatCurrency, formatPaiseToRupeeString, toRupees } from '@/lib/calculations/money';
 import { ProductModal } from './ProductModal';
 import { StockAdjustModal } from './StockAdjustModal';
 import { ProductImportModal } from './ProductImportModal';
@@ -207,35 +207,42 @@ export const ProductsView: React.FC = () => {
       header: 'Selling Price',
       sortable: true,
       align: 'right',
-      accessor: (p) => p.sellingPrice,
-      render: (p) => (
-        <div className="text-right">
-          <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums block">
-            ₹{p.sellingPrice.toFixed(2)}
-          </span>
-          <span className="text-[10px] text-neutral-400">
-            {p.pricingType === 'inclusive' ? 'Inc. Tax' : '+ Tax Excl'} /{p.unit}
-          </span>
-        </div>
-      ),
+      accessor: (p) => p.sellingPricePaise ?? Math.round(p.sellingPrice * 100),
+      render: (p) => {
+        const paise = p.sellingPricePaise ?? Math.round(p.sellingPrice * 100);
+        return (
+          <div className="text-right">
+            <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums block">
+              ₹{formatPaiseToRupeeString(paise)}
+            </span>
+            <span className="text-[10px] text-neutral-400">
+              {p.pricingType === 'inclusive' ? 'Inc. Tax' : '+ Tax Excl'} /{p.unit}
+            </span>
+          </div>
+        );
+      },
     },
     {
       key: 'mrp',
       header: 'MRP',
       sortable: true,
       align: 'right',
-      accessor: (p) => p.mrp || 0,
-      render: (p) => (
-        <div className="text-right tabular-nums">
-          {p.mrp ? (
-            <span className={p.mrp > p.sellingPrice ? 'text-neutral-500' : 'text-neutral-800'}>
-              ₹{p.mrp.toFixed(2)}
-            </span>
-          ) : (
-            <span className="text-neutral-300 dark:text-neutral-600">—</span>
-          )}
-        </div>
-      ),
+      accessor: (p) => p.mrpPaise ?? (p.mrp ? Math.round(p.mrp * 100) : 0),
+      render: (p) => {
+        const mPaise = p.mrpPaise ?? (p.mrp ? Math.round(p.mrp * 100) : undefined);
+        const sPaise = p.sellingPricePaise ?? Math.round(p.sellingPrice * 100);
+        return (
+          <div className="text-right tabular-nums">
+            {mPaise !== undefined ? (
+              <span className={mPaise > sPaise ? 'text-neutral-500' : 'text-neutral-800'}>
+                ₹{formatPaiseToRupeeString(mPaise)}
+              </span>
+            ) : (
+              <span className="text-neutral-300 dark:text-neutral-600">—</span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'costPrice',
@@ -243,12 +250,15 @@ export const ProductsView: React.FC = () => {
       sortable: true,
       align: 'right',
       defaultVisible: false,
-      accessor: (p) => p.costPrice || 0,
-      render: (p) => (
-        <div className="text-right tabular-nums text-neutral-600">
-          {p.costPrice ? `₹${p.costPrice.toFixed(2)}` : '—'}
-        </div>
-      ),
+      accessor: (p) => p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : 0),
+      render: (p) => {
+        const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
+        return (
+          <div className="text-right tabular-nums text-neutral-600">
+            {cPaise !== undefined ? `₹${formatPaiseToRupeeString(cPaise)}` : '—'}
+          </div>
+        );
+      },
     },
     {
       key: 'gstRate',

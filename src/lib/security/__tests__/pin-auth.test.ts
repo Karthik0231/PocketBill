@@ -60,3 +60,4 @@ describe('Block 4 (P5): Cashier/Manager/Owner PIN Security & Audit Logs', () => 
     expect(() => exportAuditLogsToCsv(sampleLogs)).not.toThrow();
   });
 });
+

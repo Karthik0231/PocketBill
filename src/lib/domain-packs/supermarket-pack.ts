@@ -50,3 +50,4 @@ export const SUPERMARKET_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

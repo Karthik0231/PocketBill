@@ -101,3 +101,4 @@ export const RESTAURANT_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

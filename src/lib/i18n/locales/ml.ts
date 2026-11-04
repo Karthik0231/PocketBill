@@ -12,3 +12,4 @@ export const ml: Record<string, string> = {
   'btn.cancel': 'റദ്ദാക്കുക',
   'pos.pay_now': 'പണമടയ്ക്കുക [F8]',
 };
+

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TaxRate } from '@/types/models';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
+import { parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +12,7 @@ interface CustomItemModalProps {
   onAddCustomItem: (item: {
     name: string;
     unitPrice: number;
+    unitPricePaise?: number;
     quantity: number;
     unit: string;
     gstRate: TaxRate;
@@ -32,11 +34,13 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || unitPrice <= 0 || quantity <= 0) return;
+    const pricePaise = parseRupeesToPaise(unitPrice);
+    if (!name.trim() || pricePaise <= 0 || quantity <= 0) return;
 
     onAddCustomItem({
       name: name.trim(),
-      unitPrice,
+      unitPrice: toRupees(pricePaise),
+      unitPricePaise: pricePaise,
       quantity,
       unit,
       gstRate,
@@ -69,7 +73,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
             min="0"
             prefixText="₹"
             value={unitPrice || ''}
-            onChange={(e) => setUnitPrice(parseFloat(e.target.value) || 0)}
+            onChange={(e) => setUnitPrice(toRupees(parseRupeesToPaise(e.target.value)))}
           />
 
           <Input

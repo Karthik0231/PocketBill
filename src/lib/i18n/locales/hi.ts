@@ -79,3 +79,4 @@ export const hi: Record<string, string> = {
   // Legal & Tax Disclaimers
   'tax.legal_note': 'GST रिपोर्ट और टैक्स सारांश केवल आंतरिक हिसाब-किताब के लिए हैं। कृपया सरकारी रिटर्न भरने से पहले अपने CA या टैक्स सलाहकार से पुष्टि करें।',
 };
+

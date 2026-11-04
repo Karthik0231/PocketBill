@@ -64,3 +64,4 @@ describe('Block 9 (PR): Indic Rasterization & Thermal Printer Doctor', () => {
     expect(lastBytes).toEqual([0x1d, 0x56, 0x42, 0x00]);
   });
 });
+

@@ -1,5 +1,5 @@
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
-import { formatCurrency, toRupees } from '../calculations/money';
+import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
 
 export function generateReceiptHtml(
   invoice: Invoice,
@@ -155,13 +155,13 @@ export function generateReceiptHtml(
                 ${it.hsnSac && invoiceSettings.showHsn ? `<span style="font-size:9px;color:#666;">HSN: ${it.hsnSac}</span>` : ''}
               </td>
               <td class="text-right">${it.quantity} ${it.unit}</td>
-              <td class="text-right">${it.unitPrice.toFixed(2)}</td>
+              <td class="text-right">${formatPaiseToRupeeString(it.unitPricePaise ?? Math.round(it.unitPrice * 100))}</td>
               ${isA4 ? `
-                <td class="text-right">${toRupees(it.lineDiscountPaise).toFixed(2)}</td>
-                <td class="text-right">${toRupees(it.taxablePaise).toFixed(2)}</td>
+                <td class="text-right">${formatPaiseToRupeeString(it.lineDiscountPaise)}</td>
+                <td class="text-right">${formatPaiseToRupeeString(it.taxablePaise)}</td>
                 <td class="text-right">${it.gstRate}%</td>
               ` : ''}
-              <td class="text-right">${toRupees(it.lineTotalPaise).toFixed(2)}</td>
+              <td class="text-right">${formatPaiseToRupeeString(it.lineTotalPaise)}</td>
             </tr>
           `).join('')}
         </tbody>
@@ -246,11 +246,11 @@ export function generateReceiptHtml(
               ${invoice.taxSummary.map((t) => `
                 <tr>
                   <td>${t.gstRate}%</td>
-                  <td class="text-right">${toRupees(t.taxablePaise).toFixed(2)}</td>
-                  <td class="text-right">${toRupees(t.cgstPaise).toFixed(2)}</td>
-                  <td class="text-right">${toRupees(t.sgstPaise).toFixed(2)}</td>
-                  <td class="text-right">${toRupees(t.igstPaise).toFixed(2)}</td>
-                  <td class="text-right">${toRupees(t.totalTaxPaise).toFixed(2)}</td>
+                  <td class="text-right">${formatPaiseToRupeeString(t.taxablePaise)}</td>
+                  <td class="text-right">${formatPaiseToRupeeString(t.cgstPaise)}</td>
+                  <td class="text-right">${formatPaiseToRupeeString(t.sgstPaise)}</td>
+                  <td class="text-right">${formatPaiseToRupeeString(t.igstPaise)}</td>
+                  <td class="text-right">${formatPaiseToRupeeString(t.totalTaxPaise)}</td>
                 </tr>
               `).join('')}
             </tbody>

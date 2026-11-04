@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
 import { Upload, FileText, CheckCircle2, AlertCircle, Download } from 'lucide-react';
 import { parseCsvAsync, CsvProductRow } from '@/lib/workers/csv-parser';
+import { formatPaiseToRupeeString } from '@/lib/calculations/money';
 
 interface ProductImportModalProps {
   isOpen: boolean;
@@ -192,8 +193,8 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
                       </td>
                       <td className="p-2 font-medium">{r.name}</td>
                       <td className="p-2 text-neutral-500">{r.category}</td>
-                      <td className="p-2 text-right font-semibold">₹{r.sellingPrice}</td>
-                      <td className="p-2 text-right text-neutral-500">₹{r.mrp || r.sellingPrice}</td>
+                      <td className="p-2 text-right font-semibold">₹{formatPaiseToRupeeString(r.sellingPricePaise)}</td>
+                      <td className="p-2 text-right text-neutral-500">₹{formatPaiseToRupeeString(r.mrpPaise || r.sellingPricePaise)}</td>
                       <td className="p-2 text-right">{r.stockQuantity} {r.unit}</td>
                     </tr>
                   ))}

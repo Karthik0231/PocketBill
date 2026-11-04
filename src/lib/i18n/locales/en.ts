@@ -79,3 +79,4 @@ export const en: Record<string, string> = {
   // Legal & Tax Disclaimers
   'tax.legal_note': 'GST reports and tax summaries are for internal accounting assistance. Please verify statutory returns with a qualified Chartered Accountant (CA) or tax consultant.',
 };
+

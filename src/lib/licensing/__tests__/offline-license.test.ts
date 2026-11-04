@@ -105,3 +105,4 @@ describe('Block 10 (D6): Reseller Offline Cryptographic Licensing', () => {
     expect(result.error).toContain('signature mismatch');
   });
 });
+

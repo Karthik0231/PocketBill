@@ -56,3 +56,4 @@ export function exportAuditLogsToCsv(logs: AuditLogEntry[]): void {
   const dateStr = new Date().toISOString().split('T')[0];
   downloadFile(csvContent, `PocketBill_AuditLog_${dateStr}.csv`, 'text/csv;charset=utf-8;');
 }
+

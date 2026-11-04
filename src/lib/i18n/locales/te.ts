@@ -12,3 +12,4 @@ export const te: Record<string, string> = {
   'btn.cancel': 'రద్దు చేయి',
   'pos.pay_now': 'చెల్లించండి [F8]',
 };
+

@@ -202,3 +202,4 @@ export const TEMPLE_PACK: DomainPackConfig = {
     { name: 'Navagraha Shanti Homa', category: 'Abhisheka & Homa', unit: 'seva', sellingPricePaise: 110000, gstRate: 0 },
   ],
 };
+

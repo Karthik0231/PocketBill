@@ -65,7 +65,9 @@ export interface InvoiceItem {
   unit: UnitType;
   quantity: number;
   unitPrice: number; // In Rupees, user entered / product price
+  unitPricePaise?: number; // Integer paise
   mrp?: number; // In Rupees
+  mrpPaise?: number; // Integer paise
   pricingType: PricingType;
   discountType: 'percentage' | 'fixed';
   discountValue: number; // e.g. 10 for 10% or 50 for 50 rupees

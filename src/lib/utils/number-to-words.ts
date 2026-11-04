@@ -188,3 +188,4 @@ export function paiseToWords(paise: number, locale: SupportedLocale = 'en'): str
   parts.push(dict.only);
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
+

@@ -6,6 +6,7 @@ import {
   calculateQuantityFromRupees,
   formatFriendlyQuantity,
 } from '@/lib/calculations/price-to-qty';
+import { parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { Calculator, ArrowRight } from 'lucide-react';
 
 interface PriceToQtyModalProps {
@@ -71,7 +72,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
             step="1"
             autoFocus
             value={targetRupees || ''}
-            onChange={(e) => setTargetRupees(parseFloat(e.target.value) || 0)}
+            onChange={(e) => setTargetRupees(toRupees(parseRupeesToPaise(e.target.value)))}
             placeholder="e.g. 50"
             className="text-lg font-bold"
           />

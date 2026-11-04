@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Customer, ExperienceMode, Invoice, PaymentEntry, Product, TaxRate } from '@/types/models';
-import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, toPaise, toRupees, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { calculateInvoice } from '@/lib/calculations/invoice-calculator';
 import { determineIsInterState } from '@/lib/calculations/gst';
 import { useSettings } from '@/context/SettingsContext';
@@ -71,7 +71,9 @@ interface RawBillItem {
   unit: string;
   quantity: number;
   unitPrice: number;
+  unitPricePaise?: number;
   mrp?: number;
+  mrpPaise?: number;
   pricingType: 'exclusive' | 'inclusive';
   discountType: 'percentage' | 'fixed';
   discountValue: number;
@@ -419,8 +421,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
           hsnSac: product.hsnSac,
           unit: product.unit,
           quantity: qtyToAdd,
-          unitPrice: product.sellingPrice,
-          mrp: product.mrp || product.sellingPrice,
+          unitPrice: toRupees(product.sellingPricePaise !== undefined ? product.sellingPricePaise : toPaise(product.sellingPrice || 0)),
+          unitPricePaise: product.sellingPricePaise !== undefined ? product.sellingPricePaise : toPaise(product.sellingPrice || 0),
+          mrp: product.mrpPaise !== undefined ? toRupees(product.mrpPaise) : (product.mrp || product.sellingPrice),
+          mrpPaise: product.mrpPaise !== undefined ? product.mrpPaise : (product.mrp ? toPaise(product.mrp) : (product.sellingPricePaise !== undefined ? product.sellingPricePaise : toPaise(product.sellingPrice || 0))),
           pricingType: product.pricingType || 'exclusive',
           discountType: 'percentage',
           discountValue: 0,
@@ -810,13 +814,21 @@ export const BillingView: React.FC<BillingViewProps> = ({
           if (creditPayment && selectedCustomer?.id) {
             const cust = await db.customers.get(selectedCustomer.id);
             if (cust) {
-              const prevBalance = cust.outstandingBalance || 0;
-              const creditAmountRupees = toRupees(creditPayment.amountPaise);
-              const newBalance = prevBalance + creditAmountRupees;
+              const prevBalancePaise = cust.outstandingBalancePaise !== undefined
+                ? cust.outstandingBalancePaise
+                : Math.round((cust.outstandingBalance || 0) * 100);
+              const newBalancePaise = prevBalancePaise + creditPayment.amountPaise;
+
+              const prevPurchasesPaise = cust.totalPurchasesPaise !== undefined
+                ? cust.totalPurchasesPaise
+                : Math.round((cust.totalPurchases || 0) * 100);
+              const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
 
               await db.customers.update(cust.id!, {
-                outstandingBalance: newBalance,
-                totalPurchases: (cust.totalPurchases || 0) + toRupees(grandTotalPaise),
+                outstandingBalancePaise: newBalancePaise,
+                outstandingBalance: toRupees(newBalancePaise),
+                totalPurchasesPaise: newPurchasesPaise,
+                totalPurchases: toRupees(newPurchasesPaise),
                 updatedAt: now.toISOString(),
               });
 
@@ -826,7 +838,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 customerPhone: cust.phone,
                 type: 'debit',
                 amountPaise: creditPayment.amountPaise,
-                balanceAfterPaise: Math.round(newBalance * 100),
+                balanceAfterPaise: newBalancePaise,
                 invoiceId,
                 invoiceNumber,
                 notes: `Credit sale - Invoice #${invoiceNumber}`,
@@ -1257,7 +1269,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       {/* Pricing and Unit */}
                       <div className="mt-2.5 pt-2 border-t border-neutral-200/60 dark:border-neutral-800 flex items-baseline justify-between">
                         <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 tabular-nums">
-                          ₹{p.sellingPrice.toFixed(2)}
+                          ₹{formatPaiseToRupeeString(p.sellingPricePaise !== undefined ? p.sellingPricePaise : toPaise(p.sellingPrice || 0))}
                         </span>
                         <span className="text-[11px] text-neutral-400 font-medium">
                           /{p.unit}
@@ -1305,7 +1317,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
                           <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 block tabular-nums">
-                            ₹{p.sellingPrice.toFixed(2)}
+                            ₹{formatPaiseToRupeeString(p.sellingPricePaise !== undefined ? p.sellingPricePaise : toPaise(p.sellingPrice || 0))}
                           </span>
                           <span className="text-[10px] text-neutral-400 block">
                             /{p.unit}
@@ -1473,20 +1485,22 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   step="0.01"
                                   className="w-16 h-5 px-1 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 font-medium"
                                   value={item.unitPrice}
-                                  onChange={(e) =>
+                                  onChange={(e) => {
+                                    const uPaise = parseRupeesToPaise(e.target.value);
                                     handleUpdateItem(item.id, {
-                                      unitPrice: parseFloat(e.target.value) || 0,
-                                    })
-                                  }
+                                      unitPricePaise: uPaise,
+                                      unitPrice: toRupees(uPaise),
+                                    });
+                                  }}
                                 />
                               </div>
                             ) : (
-                              <span>₹{item.unitPrice.toFixed(2)}/{item.unit}</span>
+                              <span>₹{formatPaiseToRupeeString(item.unitPricePaise !== undefined ? item.unitPricePaise : toPaise(item.unitPrice || 0))}/{item.unit}</span>
                             )}
 
                             {mrp && mrp > item.unitPrice && (
                               <span className="line-through text-neutral-400 text-[10px]">
-                                ₹{mrp.toFixed(2)}
+                                ₹{formatPaiseToRupeeString(item.mrpPaise !== undefined ? item.mrpPaise : toPaise(mrp || 0))}
                               </span>
                             )}
 
@@ -1767,7 +1781,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       {item.name}
                     </span>
                     <span className="text-[11px] text-neutral-500">
-                      ₹{item.unitPrice.toFixed(2)}/{item.unit}
+                      ₹{formatPaiseToRupeeString(item.unitPricePaise !== undefined ? item.unitPricePaise : toPaise(item.unitPrice || 0))}/{item.unit}
                     </span>
                   </div>
 

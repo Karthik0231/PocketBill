@@ -12,3 +12,4 @@ export const gu: Record<string, string> = {
   'btn.cancel': 'રદ કરો',
   'pos.pay_now': 'ચૂકવણી કરો [F8]',
 };
+

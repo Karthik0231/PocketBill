@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PaymentEntry, PaymentMethod } from '@/types/models';
-import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, toPaise, toRupees, parseRupeesToPaise } from '@/lib/calculations/money';
 import { calculatePayments } from '@/lib/calculations/payments';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
@@ -300,7 +300,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     value={toRupees(p.amountPaise) || ''}
                     onChange={(e) =>
                       handleUpdatePayment(idx, {
-                        amountPaise: toPaise(parseFloat(e.target.value) || 0),
+                        amountPaise: parseRupeesToPaise(e.target.value),
                       })
                     }
                   />
@@ -450,7 +450,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 prefixText="₹"
                 placeholder="Amount given by customer"
                 value={cashTenderedRupees || ''}
-                onChange={(e) => setCashTenderedRupees(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setCashTenderedRupees(toRupees(parseRupeesToPaise(e.target.value)))}
               />
             </div>
 

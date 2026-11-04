@@ -71,3 +71,4 @@ describe('Block 7 (D5): Temple & Trust Domain Pack Verification', () => {
     expect(() => playTempleBellChime()).not.toThrow();
   });
 });
+

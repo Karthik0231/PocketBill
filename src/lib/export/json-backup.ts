@@ -287,6 +287,39 @@ export async function restoreDatabaseAtomically(
 
           await table.clear();
 
+          // Normalize legacy v1 and v2 records to strict integer paise format before bulk insertion
+          if (tableName === 'products') {
+            for (const p of records) {
+              if (p.sellingPricePaise === undefined && p.sellingPrice !== undefined) {
+                p.sellingPricePaise = Math.round(Number(p.sellingPrice) * 100);
+              }
+              if (p.costPricePaise === undefined && p.costPrice !== undefined) {
+                p.costPricePaise = Math.round(Number(p.costPrice) * 100);
+              }
+              if (p.mrpPaise === undefined && p.mrp !== undefined) {
+                p.mrpPaise = Math.round(Number(p.mrp) * 100);
+              }
+            }
+          } else if (tableName === 'customers') {
+            for (const c of records) {
+              if (c.outstandingBalancePaise === undefined && c.outstandingBalance !== undefined) {
+                c.outstandingBalancePaise = Math.round(Number(c.outstandingBalance) * 100);
+              }
+              if (c.totalPurchasesPaise === undefined && c.totalPurchases !== undefined) {
+                c.totalPurchasesPaise = Math.round(Number(c.totalPurchases) * 100);
+              }
+            }
+          } else if (tableName === 'invoices') {
+            for (const inv of records) {
+              if (inv.grandTotalPaise === undefined && inv.grandTotal !== undefined) {
+                inv.grandTotalPaise = Math.round(Number(inv.grandTotal) * 100);
+              }
+              if (inv.subtotalGrossPaise === undefined && inv.subtotal !== undefined) {
+                inv.subtotalGrossPaise = Math.round(Number(inv.subtotal) * 100);
+              }
+            }
+          }
+
           // Write in chunks inside the transaction
           let offset = 0;
           while (offset < records.length) {

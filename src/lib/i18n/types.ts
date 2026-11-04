@@ -18,3 +18,4 @@ export const SUPPORTED_LOCALES: LocaleDefinition[] = [
   { code: 'gu', name: 'ગુજરાતી', englishName: 'Gujarati', isComplete: false },
   { code: 'bn', name: 'বাংলা', englishName: 'Bengali', isComplete: false },
 ];
+

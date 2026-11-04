@@ -59,3 +59,4 @@ export const GARMENTS_PACK: DomainPackConfig = {
     gstRate: p.gstRate,
   })),
 };
+

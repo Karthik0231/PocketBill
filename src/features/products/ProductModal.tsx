@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product, TaxRate, UnitType } from '@/types/models';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
+import { parseRupeesToPaise, toRupees, toPaise } from '@/lib/calculations/money';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -56,9 +57,27 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   useEffect(() => {
     if (productToEdit) {
-      setFormData(productToEdit);
+      const sellPaise = productToEdit.sellingPricePaise !== undefined
+        ? productToEdit.sellingPricePaise
+        : toPaise(productToEdit.sellingPrice || 0);
+      const mrpPaise = productToEdit.mrpPaise !== undefined
+        ? productToEdit.mrpPaise
+        : (productToEdit.mrp ? toPaise(productToEdit.mrp) : undefined);
+      const costPaise = productToEdit.costPricePaise !== undefined
+        ? productToEdit.costPricePaise
+        : (productToEdit.costPrice ? toPaise(productToEdit.costPrice) : undefined);
+
+      setFormData({
+        ...productToEdit,
+        sellingPrice: toRupees(sellPaise),
+        sellingPricePaise: sellPaise,
+        mrp: mrpPaise !== undefined ? toRupees(mrpPaise) : undefined,
+        mrpPaise,
+        costPrice: costPaise !== undefined ? toRupees(costPaise) : undefined,
+        costPricePaise: costPaise,
+      });
       // Auto expand if product has advanced data filled
-      if (productToEdit.barcode || productToEdit.hsnSac || productToEdit.costPrice || (productToEdit.gstRate && productToEdit.gstRate > 0)) {
+      if (productToEdit.barcode || productToEdit.hsnSac || costPaise || (productToEdit.gstRate && productToEdit.gstRate > 0)) {
         setShowAdvanced(true);
       }
     } else {
@@ -69,7 +88,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         category: 'General',
         unit: 'pcs',
         sellingPrice: 0,
+        sellingPricePaise: 0,
         costPrice: 0,
+        costPricePaise: 0,
         gstRate: 0,
         pricingType: 'inclusive',
         hsnSac: '',
@@ -88,7 +109,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
     if (!formData.name?.trim()) errs.name = 'Product name is required';
-    if (formData.sellingPrice === undefined || formData.sellingPrice < 0) {
+    const sPaise = parseRupeesToPaise(formData.sellingPrice);
+    if (sPaise < 0) {
       errs.sellingPrice = 'Valid selling price is required';
     }
     if ((formData.stockQuantity ?? 0) < 0) {
@@ -103,10 +125,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     if (!validate()) return;
     setIsSaving(true);
     try {
+      const sPaise = parseRupeesToPaise(formData.sellingPrice);
+      const cPaise = formData.costPrice ? parseRupeesToPaise(formData.costPrice) : undefined;
+      const mPaise = formData.mrp ? parseRupeesToPaise(formData.mrp) : undefined;
+
       await onSave({
         ...formData,
-        sellingPrice: Number(formData.sellingPrice) || 0,
-        costPrice: formData.costPrice ? Number(formData.costPrice) : undefined,
+        sellingPricePaise: sPaise,
+        sellingPrice: toRupees(sPaise),
+        costPricePaise: cPaise,
+        costPrice: cPaise !== undefined ? toRupees(cPaise) : undefined,
+        mrpPaise: mPaise,
+        mrp: mPaise !== undefined ? toRupees(mPaise) : undefined,
         stockQuantity: Number(formData.stockQuantity) || 0,
         lowStockThreshold: Number(formData.lowStockThreshold) || 5,
         gstRate: Number(formData.gstRate) as TaxRate,
@@ -145,7 +175,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               prefixText="₹"
               placeholder="0.00"
               value={formData.sellingPrice ?? ''}
-              onChange={(e) => setFormData({ ...formData, sellingPrice: parseFloat(e.target.value) || 0 })}
+              onChange={(e) => setFormData({ ...formData, sellingPrice: e.target.value as any })}
               error={errors.sellingPrice}
             />
 
@@ -233,7 +263,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   prefixText="₹"
                   placeholder="Printed MRP"
                   value={formData.mrp ?? ''}
-                  onChange={(e) => setFormData({ ...formData, mrp: parseFloat(e.target.value) || undefined })}
+                  onChange={(e) => setFormData({ ...formData, mrp: e.target.value as any })}
                   helperText="Shows customer savings on bill"
                 />
 
@@ -245,7 +275,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   prefixText="₹"
                   placeholder="Your buying cost"
                   value={formData.costPrice ?? ''}
-                  onChange={(e) => setFormData({ ...formData, costPrice: parseFloat(e.target.value) || 0 })}
+                  onChange={(e) => setFormData({ ...formData, costPrice: e.target.value as any })}
                   helperText="Used for profit reports"
                 />
               </div>

@@ -164,3 +164,4 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
     </Modal>
   );
 };
+

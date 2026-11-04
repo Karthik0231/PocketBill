@@ -1,5 +1,5 @@
 import { Invoice, Product } from '@/types/models';
-import { toRupees } from '../calculations/money';
+import { formatPaiseToRupeeString } from '../calculations/money';
 import { downloadFile } from './json-backup';
 
 export function exportInvoicesToCsv(invoices: Invoice[]): void {
@@ -33,16 +33,16 @@ export function exportInvoicesToCsv(invoices: Invoice[]): void {
     inv.customerGstin || '',
     inv.status,
     inv.paymentStatus,
-    toRupees(inv.taxableTotalPaise).toFixed(2),
-    toRupees(inv.cgstTotalPaise).toFixed(2),
-    toRupees(inv.sgstTotalPaise).toFixed(2),
-    toRupees(inv.igstTotalPaise).toFixed(2),
-    toRupees(inv.taxTotalPaise).toFixed(2),
-    toRupees(inv.totalDiscountPaise).toFixed(2),
-    toRupees(inv.roundOffPaise).toFixed(2),
-    toRupees(inv.grandTotalPaise).toFixed(2),
-    toRupees(inv.totalPaidPaise).toFixed(2),
-    toRupees(inv.balanceDuePaise).toFixed(2),
+    formatPaiseToRupeeString(inv.taxableTotalPaise),
+    formatPaiseToRupeeString(inv.cgstTotalPaise),
+    formatPaiseToRupeeString(inv.sgstTotalPaise),
+    formatPaiseToRupeeString(inv.igstTotalPaise),
+    formatPaiseToRupeeString(inv.taxTotalPaise),
+    formatPaiseToRupeeString(inv.totalDiscountPaise),
+    formatPaiseToRupeeString(inv.roundOffPaise),
+    formatPaiseToRupeeString(inv.grandTotalPaise),
+    formatPaiseToRupeeString(inv.totalPaidPaise),
+    formatPaiseToRupeeString(inv.balanceDuePaise),
   ]);
 
   const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
@@ -66,21 +66,25 @@ export function exportProductsToCsv(products: Product[]): void {
     'Is Active',
   ];
 
-  const rows = products.map((p) => [
-    `"${p.name.replace(/"/g, '""')}"`,
-    p.sku || '',
-    p.barcode || '',
-    `"${(p.category || '').replace(/"/g, '""')}"`,
-    p.unit,
-    p.sellingPrice.toFixed(2),
-    p.costPrice ? p.costPrice.toFixed(2) : '',
-    p.gstRate,
-    p.pricingType,
-    p.hsnSac || '',
-    p.stockQuantity,
-    p.trackInventory ? 'Yes' : 'No',
-    p.isActive ? 'Active' : 'Inactive',
-  ]);
+  const rows = products.map((p) => {
+    const sPaise = p.sellingPricePaise ?? Math.round(p.sellingPrice * 100);
+    const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
+    return [
+      `"${p.name.replace(/"/g, '""')}"`,
+      p.sku || '',
+      p.barcode || '',
+      `"${(p.category || '').replace(/"/g, '""')}"`,
+      p.unit,
+      formatPaiseToRupeeString(sPaise),
+      cPaise !== undefined ? formatPaiseToRupeeString(cPaise) : '',
+      p.gstRate,
+      p.pricingType,
+      p.hsnSac || '',
+      p.stockQuantity,
+      p.trackInventory ? 'Yes' : 'No',
+      p.isActive ? 'Active' : 'Inactive',
+    ];
+  });
 
   const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
   downloadFile(csvContent, `PocketBill_Products_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv;charset=utf-8;');

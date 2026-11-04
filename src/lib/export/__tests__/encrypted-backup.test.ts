@@ -58,3 +58,4 @@ describe('Block 8 (P2B): AES-GCM PBKDF2 Encrypted Backup & Security', () => {
     await expect(decryptBackup(JSON.stringify(envelope), 'ValidPassword')).rejects.toThrow();
   });
 });
+

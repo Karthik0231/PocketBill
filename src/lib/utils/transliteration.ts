@@ -126,3 +126,4 @@ export function matchesTransliterated(text: string, query: string): boolean {
 
   return searchTerms.some((term) => textLower.includes(term));
 }
+

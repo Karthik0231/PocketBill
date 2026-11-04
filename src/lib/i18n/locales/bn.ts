@@ -12,3 +12,4 @@ export const bn: Record<string, string> = {
   'btn.cancel': 'বাতিল করুন',
   'pos.pay_now': 'পরিশোধ করুন [F8]',
 };
+

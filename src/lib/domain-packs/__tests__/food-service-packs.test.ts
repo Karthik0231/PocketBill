@@ -67,3 +67,4 @@ describe('Block 6 (D4): Food & Service Packs Verification', () => {
     expect(table.status).toBe('vacant');
   });
 });
+

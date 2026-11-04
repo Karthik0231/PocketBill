@@ -1,5 +1,5 @@
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings } from '@/types/models';
-import { toRupees } from '../calculations/money';
+import { formatPaiseToRupeeString } from '../calculations/money';
 
 // Standard ESC/POS Control Byte Constants
 const ESC = 0x1b;
@@ -205,8 +205,9 @@ export function encodeEscPosReceipt(
   builder.divider(cols, '-');
 
   for (const it of invoice.items) {
-    const itemTotal = `Rs.${toRupees(it.lineTotalPaise).toFixed(2)}`;
-    const unitPrice = toRupees(it.unitPrice).toFixed(2);
+    const itemTotal = `Rs.${formatPaiseToRupeeString(it.lineTotalPaise)}`;
+    const unitPricePaise = it.unitPricePaise ?? Math.round(it.unitPrice * 100);
+    const unitPrice = formatPaiseToRupeeString(unitPricePaise);
     const qtyUnit = `${it.quantity} ${it.unit}`;
 
     if (is58mm) {
@@ -232,7 +233,7 @@ export function encodeEscPosReceipt(
     }
 
     if (printerSettings.showTaxBreakdown && it.gstRate > 0 && it.totalTaxPaise > 0) {
-      builder.line(`  GST ${it.gstRate}% (Rs.${toRupees(it.totalTaxPaise).toFixed(2)})`);
+      builder.line(`  GST ${it.gstRate}% (Rs.${formatPaiseToRupeeString(it.totalTaxPaise)})`);
     }
   }
 
@@ -240,60 +241,60 @@ export function encodeEscPosReceipt(
 
   // 4. Totals Breakdown
   builder.align('left');
-  builder.justifyLine('Subtotal (Gross):', `Rs.${toRupees(invoice.subtotalGrossPaise).toFixed(2)}`, cols);
+  builder.justifyLine('Subtotal (Gross):', `Rs.${formatPaiseToRupeeString(invoice.subtotalGrossPaise)}`, cols);
 
   if (invoice.totalDiscountPaise > 0) {
-    builder.justifyLine('Discount:', `-Rs.${toRupees(invoice.totalDiscountPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Discount:', `-Rs.${formatPaiseToRupeeString(invoice.totalDiscountPaise)}`, cols);
   }
 
-  builder.justifyLine('Taxable Amount:', `Rs.${toRupees(invoice.taxableTotalPaise).toFixed(2)}`, cols);
+  builder.justifyLine('Taxable Amount:', `Rs.${formatPaiseToRupeeString(invoice.taxableTotalPaise)}`, cols);
 
   if (invoice.taxTotalPaise > 0) {
     if (invoice.isInterState) {
-      builder.justifyLine('IGST:', `Rs.${toRupees(invoice.igstTotalPaise).toFixed(2)}`, cols);
+      builder.justifyLine('IGST:', `Rs.${formatPaiseToRupeeString(invoice.igstTotalPaise)}`, cols);
     } else {
-      builder.justifyLine('CGST:', `Rs.${toRupees(invoice.cgstTotalPaise).toFixed(2)}`, cols);
-      builder.justifyLine('SGST:', `Rs.${toRupees(invoice.sgstTotalPaise).toFixed(2)}`, cols);
+      builder.justifyLine('CGST:', `Rs.${formatPaiseToRupeeString(invoice.cgstTotalPaise)}`, cols);
+      builder.justifyLine('SGST:', `Rs.${formatPaiseToRupeeString(invoice.sgstTotalPaise)}`, cols);
     }
   }
 
   if (invoice.additionalChargesPaise > 0) {
-    builder.justifyLine('Other Charges:', `Rs.${toRupees(invoice.additionalChargesPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Other Charges:', `Rs.${formatPaiseToRupeeString(invoice.additionalChargesPaise)}`, cols);
   }
 
   if (invoice.roundOffPaise !== 0) {
     const sign = invoice.roundOffPaise > 0 ? '+' : '';
-    builder.justifyLine('Round Off:', `${sign}Rs.${toRupees(invoice.roundOffPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Round Off:', `${sign}Rs.${formatPaiseToRupeeString(invoice.roundOffPaise)}`, cols);
   }
 
   builder.divider(cols, '=');
 
   // 5. Grand Total (Double size & Bold)
   builder.bold(true).doubleHeight(true);
-  builder.justifyLine('GRAND TOTAL:', `Rs.${toRupees(invoice.grandTotalPaise).toFixed(2)}`, cols);
+  builder.justifyLine('GRAND TOTAL:', `Rs.${formatPaiseToRupeeString(invoice.grandTotalPaise)}`, cols);
   builder.doubleHeight(false).bold(false);
   builder.divider(cols, '=');
 
   // 6. Payments
   if (invoice.payments.length > 1) {
     for (const p of invoice.payments) {
-      builder.justifyLine(`Paid (${p.method.toUpperCase()}):`, `Rs.${toRupees(p.amountPaise).toFixed(2)}`, cols);
+      builder.justifyLine(`Paid (${p.method.toUpperCase()}):`, `Rs.${formatPaiseToRupeeString(p.amountPaise)}`, cols);
     }
-    builder.justifyLine('Total Paid:', `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Total Paid:', `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
   } else if (invoice.payments.length === 1) {
-    builder.justifyLine(`Paid (${invoice.payments[0].method.toUpperCase()}):`, `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+    builder.justifyLine(`Paid (${invoice.payments[0].method.toUpperCase()}):`, `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
   } else {
-    builder.justifyLine('Paid Amount:', `Rs.${toRupees(invoice.totalPaidPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Paid Amount:', `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
   }
 
   if (invoice.balanceDuePaise > 0) {
     builder.bold(true);
-    builder.justifyLine('BALANCE DUE (UDHAR):', `Rs.${toRupees(invoice.balanceDuePaise).toFixed(2)}`, cols);
+    builder.justifyLine('BALANCE DUE (UDHAR):', `Rs.${formatPaiseToRupeeString(invoice.balanceDuePaise)}`, cols);
     builder.bold(false);
   }
 
   if (invoice.changeReturnedPaise > 0) {
-    builder.justifyLine('Change Returned:', `Rs.${toRupees(invoice.changeReturnedPaise).toFixed(2)}`, cols);
+    builder.justifyLine('Change Returned:', `Rs.${formatPaiseToRupeeString(invoice.changeReturnedPaise)}`, cols);
   }
 
   // 7. Footer

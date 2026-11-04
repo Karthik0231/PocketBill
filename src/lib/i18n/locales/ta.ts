@@ -12,3 +12,4 @@ export const ta: Record<string, string> = {
   'btn.cancel': 'ரத்துசெய்',
   'pos.pay_now': 'பணம் செலுத்து [F8]',
 };
+

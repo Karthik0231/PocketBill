@@ -5,6 +5,7 @@
  */
 
 import { TaxRate, UnitType } from '@/types/models';
+import { parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 
 export interface CsvProductRow {
   name: string;
@@ -73,9 +74,18 @@ export async function parseCsvAsync(
   for (let i = 1; i < lines.length; i++) {
     const cols = parseCsvLine(lines[i]);
     const name = nameIdx !== -1 ? cols[nameIdx] : cols[0];
-    const sellingPrice = parseFloat(sellPriceIdx !== -1 ? cols[sellPriceIdx] : cols[3]) || 0;
-    const mrp = mrpIdx !== -1 && cols[mrpIdx] ? parseFloat(cols[mrpIdx]) : undefined;
-    const costPrice = costIdx !== -1 && cols[costIdx] ? parseFloat(cols[costIdx]) : undefined;
+    const rawSell = sellPriceIdx !== -1 ? cols[sellPriceIdx] : cols[3];
+    const sellingPricePaise = parseRupeesToPaise(rawSell);
+    const sellingPrice = toRupees(sellingPricePaise);
+
+    const rawMrp = mrpIdx !== -1 && cols[mrpIdx] ? cols[mrpIdx] : undefined;
+    const mrpPaise = rawMrp ? parseRupeesToPaise(rawMrp) : undefined;
+    const mrp = mrpPaise !== undefined ? toRupees(mrpPaise) : undefined;
+
+    const rawCost = costIdx !== -1 && cols[costIdx] ? cols[costIdx] : undefined;
+    const costPricePaise = rawCost ? parseRupeesToPaise(rawCost) : undefined;
+    const costPrice = costPricePaise !== undefined ? toRupees(costPricePaise) : undefined;
+
     const category = catIdx !== -1 && cols[catIdx] ? cols[catIdx] : 'General';
     const unit = (unitIdx !== -1 && cols[unitIdx] ? cols[unitIdx] : 'pcs') as UnitType;
     const gstRate = (gstIdx !== -1 && cols[gstIdx] ? parseFloat(cols[gstIdx]) : 0) as TaxRate;
@@ -88,7 +98,7 @@ export async function parseCsvAsync(
     if (!name || !name.trim()) {
       isValid = false;
       error = 'Missing product name';
-    } else if (sellingPrice <= 0) {
+    } else if (sellingPricePaise <= 0) {
       isValid = false;
       error = 'Selling price must be > 0';
     } else if (barcode && seenBarcodes.has(barcode)) {
@@ -105,11 +115,11 @@ export async function parseCsvAsync(
       category,
       unit,
       sellingPrice,
-      sellingPricePaise: Math.round(sellingPrice * 100),
+      sellingPricePaise,
       mrp,
-      mrpPaise: mrp !== undefined ? Math.round(mrp * 100) : undefined,
+      mrpPaise,
       costPrice,
-      costPricePaise: costPrice !== undefined ? Math.round(costPrice * 100) : undefined,
+      costPricePaise,
       gstRate,
       barcode,
       stockQuantity,
@@ -132,3 +142,4 @@ export async function parseCsvAsync(
 
   return rows;
 }
+
