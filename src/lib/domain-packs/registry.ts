@@ -1,9 +1,19 @@
 import { DomainPackConfig } from '@/types/domain-pack';
 import { KIRANA_PACK } from './kirana-pack';
 import { BLANK_PACK } from './blank-pack';
+import { PHARMACY_PACK } from './pharmacy-pack';
+import { SUPERMARKET_PACK } from './supermarket-pack';
+import { GARMENTS_PACK } from './garments-pack';
+import { ELECTRONICS_PACK } from './electronics-pack';
+import { HARDWARE_PACK } from './hardware-pack';
 
 export const BUILTIN_PACKS: Record<string, DomainPackConfig> = {
   'kirana-general': KIRANA_PACK,
+  'pharmacy-retail': PHARMACY_PACK,
+  'supermarket-mart': SUPERMARKET_PACK,
+  'garments-apparel': GARMENTS_PACK,
+  'electronics-mobile': ELECTRONICS_PACK,
+  'hardware-electrical': HARDWARE_PACK,
   'blank-custom': BLANK_PACK,
 };
 
