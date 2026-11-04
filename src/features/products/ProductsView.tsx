@@ -6,6 +6,7 @@ import { formatCurrency, formatPaiseToRupeeString, toRupees } from '@/lib/calcul
 import { ProductModal } from './ProductModal';
 import { StockAdjustModal } from './StockAdjustModal';
 import { ProductImportModal } from './ProductImportModal';
+import { BulkPriceUpdateModal } from './BulkPriceUpdateModal';
 import { exportProductsToCsv } from '@/lib/export/csv-export';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
@@ -37,6 +38,8 @@ export const ProductsView: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
+  const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
+  const [bulkPriceItems, setBulkPriceItems] = useState<Product[]>([]);
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
 
@@ -439,6 +442,13 @@ export const ProductsView: React.FC = () => {
             onClick: (items) => exportProductsToCsv(items),
           },
           {
+            label: 'Update Prices',
+            onClick: (items) => {
+              setBulkPriceItems(items);
+              setIsBulkPriceModalOpen(true);
+            },
+          },
+          {
             label: 'Toggle Active',
             onClick: handleBulkToggleActive,
           },
@@ -519,6 +529,19 @@ export const ProductsView: React.FC = () => {
         onImportComplete={() => {
           setIsImportModalOpen(false);
           showToast('CSV import completed successfully', 'success');
+        }}
+      />
+
+      <BulkPriceUpdateModal
+        isOpen={isBulkPriceModalOpen}
+        onClose={() => {
+          setIsBulkPriceModalOpen(false);
+          setBulkPriceItems([]);
+        }}
+        selectedProducts={bulkPriceItems}
+        onUpdated={(count) => {
+          setSelectedProductIds(new Set());
+          showToast(`Updated selling prices for ${count} items`, 'success');
         }}
       />
     </div>

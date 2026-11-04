@@ -20,6 +20,9 @@ const FirstRunWizardModal = lazy(() =>
 const LayoutCustomizerModal = lazy(() =>
   import('./features/settings/LayoutCustomizerModal').then((m) => ({ default: m.LayoutCustomizerModal }))
 );
+const GuidedTourModal = lazy(() =>
+  import('./features/onboarding/GuidedTourModal').then((m) => ({ default: m.GuidedTourModal }))
+);
 
 const OverviewView = lazy(() =>
   import('./features/overview/OverviewView').then((m) => ({ default: m.OverviewView }))
@@ -65,6 +68,7 @@ export const App: React.FC = () => {
   const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(false);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
 
   // Global keyboard shortcuts (Ctrl+K palette, Ctrl+B quick bill, Ctrl+L language, ? shortcuts)
   useEffect(() => {
@@ -358,7 +362,19 @@ export const App: React.FC = () => {
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
+        onOpenTour={() => setIsTourOpen(true)}
       />
+
+      {/* Guided Tour for First-Time Users */}
+      {isTourOpen && (
+        <Suspense fallback={null}>
+          <GuidedTourModal
+            isOpen={isTourOpen}
+            onClose={() => setIsTourOpen(false)}
+            onNavigate={(v) => setCurrentView(v)}
+          />
+        </Suspense>
+      )}
 
       {/* POS Security PIN Lock Screen */}
       <PinLockScreenModal />

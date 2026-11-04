@@ -67,10 +67,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
     filter === 'today'
       ? todayStr
       : filter === 'yesterday'
-      ? yestStr
-      : filter === '7days'
-      ? d7Str
-      : d30Str;
+        ? yestStr
+        : filter === '7days'
+          ? d7Str
+          : d30Str;
 
   const validInvoices = invoices.filter((inv) => {
     if (inv.status === 'cancelled') return false;
@@ -132,11 +132,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
-                filter === tab.id
-                  ? 'bg-[#162d24] text-white shadow-xs font-semibold'
-                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
-              }`}
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${filter === tab.id
+                ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                }`}
             >
               {tab.label}
             </button>

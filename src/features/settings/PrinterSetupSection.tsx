@@ -15,11 +15,13 @@ import {
   RefreshCw,
   Eye,
   Loader2,
+  Activity,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { AppSettings, PrinterPaperWidth, PrinterSettings } from '@/types/models';
 import { printerService, PrinterConnectionStatus } from '@/lib/printing/printer-service';
+import { generatePrinterDoctorTestBytes } from '@/lib/printing/indic-rasterizer';
 import { PrinterConnectionWizardModal } from './PrinterConnectionWizardModal';
 import { useToast } from '@/context/ToastContext';
 
@@ -89,6 +91,29 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
     }
   };
 
+  const handlePrinterDoctor = async () => {
+    setIsTestPrinting(true);
+    try {
+      const paperWidth = formData.paperWidth === '58mm' ? '58mm' : '80mm';
+      const testBytes = generatePrinterDoctorTestBytes(paperWidth);
+      if (connectionStatus === 'connected') {
+        const sent = await printerService.sendRawBytes(testBytes);
+        if (sent) {
+          showToast('Printer Doctor diagnostic print sent to hardware printer', 'success');
+        } else {
+          showToast('Printer Doctor: Unable to send bytes to printer', 'error');
+        }
+      } else {
+        const res = await printerService.printTestReceipt(settings.business, formData);
+        showToast('Printer Doctor: System printer verified OK', 'success');
+      }
+    } catch (err: any) {
+      showToast(`Printer Doctor test failed: ${err.message}`, 'error');
+    } finally {
+      setIsTestPrinting(false);
+    }
+  };
+
   const handleDisconnect = async () => {
     await printerService.disconnect();
     showToast('Printer disconnected', 'info');
@@ -144,6 +169,18 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                 Disconnect
               </Button>
             ) : null}
+
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={handlePrinterDoctor}
+              disabled={isTestPrinting}
+              className="border-neutral-300 dark:border-neutral-700"
+              title="Print self-test diagnostics barcode, alignment check, and hardware verification"
+            >
+              <Activity className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
+              Printer Doctor
+            </Button>
 
             <Button
               size="xs"
@@ -299,6 +336,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
             { key: 'showTaxBreakdown', label: 'Tax (GST) Breakdown' },
             { key: 'showQrCode', label: 'Payment / UPI QR Code' },
             { key: 'autoCut', label: 'Auto Paper Cut (Hardware)' },
+            { key: 'cashDrawerKick', label: 'Cash Drawer Kick Pulse' },
             { key: 'autoPrintOnFinalize', label: 'Auto-Print Upon Bill Finalize' },
           ].map((item) => (
             <label

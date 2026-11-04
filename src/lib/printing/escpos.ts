@@ -52,6 +52,12 @@ export class EscPosBuilder {
     return this;
   }
 
+  // Pulse kick command to RJ11/RJ12 cash drawer (pin 0 or pin 1)
+  openCashDrawer(pin: 0 | 1 = 0): this {
+    this.buffer.push(ESC, 0x70, pin, 0x19, 0xFA); // ESC p m t1 t2
+    return this;
+  }
+
   // Write plain ASCII/UTF-8 string (sanitized for Indian thermal POS)
   text(str: string): this {
     // Standard thermal printers don't support multi-byte ₹ without flash font. Replace ₹ with Rs.
@@ -313,6 +319,9 @@ export function encodeEscPosReceipt(
   builder.feed(3);
   if (printerSettings.autoCut) {
     builder.cut(false);
+  }
+  if (printerSettings.cashDrawerKick) {
+    builder.openCashDrawer(0);
   }
 
   return builder.toBytes();

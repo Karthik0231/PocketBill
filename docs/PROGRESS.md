@@ -96,16 +96,25 @@ Autonomous execution completed across all engineering blocks for PocketBill 2.0 
 - Offline licensing upgraded to Ed25519 asymmetric cryptography.
 
 ### 15. Completion Pass - Block C: Deepen Three Packs, Reconcile Ten Verticals
+- Commit: `ca8d36b`
 - Schema: Dexie version 5 with domain tables (`medicineBatches`, `scheduleHRegister`, `diningTables`, `runningOrders`, `kotTickets`, `sevas`, `devotees`, `sevaBookings`, `donations`, `hundiCollections`, `jobCards`).
 - Pharmacy: FEFO batch sorting, 30/60/90 day expiry alert levels, strip vs loose unit math without float division, Schedule H/H1 statutory register text formatting with statutory medical prescription warning.
 - Restaurant: Table seating layout, KOT ticket generator with round numbers, steward, modifiers, integer-paise bill split with remainder distribution, daily token counter with midnight rollover.
 - Temple: Devotee Sankalpa text generator with Gothra/Nakshatra/Rashi, Section 80G tax exemption donation receipt generator with Indian numbering words and auditor advisory note, Hundi denomination counter (including 2000 denomination) with Web Audio synthesized bell chime.
 - Remaining Verticals: Garments size-color SKU matrix with stock, Electronics Luhn-checked 15-digit IMEI tracking and repair job card, Hardware fractional units and cutting scrap waste calculation, Supermarket weighing scale EAN-13 (20 prefix) barcode parser and wholesale party rates, Salon stylist assignment and appointment schedule slots, Kirana loose weight pricing, General Retail fallback.
 
+### 16. Completion Pass - Block D: Finish the Wiring
+- Encrypted & Auto Backup: AES-256-GCM encrypted backup modal wired with PBKDF2 (200,000 rounds) key derivation, password verification, 24-hour backup overdue alert banner, iOS/Safari 7-day eviction warning card, and persistent storage integration.
+- Hardware & Printing: Printer Doctor diagnostic self-test print wired directly to Settings, ESC/POS RJ11/RJ12 cash drawer kick pulse (`ESC p 0`) wired with toggle.
+- Languages: Font fallback stack enhanced with Noto Sans Devanagari and Noto Sans Kannada webfonts and system fonts.
+- UX: 3-step Guided Tour modal (Add product, make bill, print/share) wired to Command Palette and App lifecycle; Bulk Price Update modal (+/-% or fixed Rs) in Products table; draft cart recovery active with IndexedDB persistence; Today overview metrics wired.
+- Packaging & Help: Hardware troubleshooting cheat sheet (baud rates, USB VIDs, alignment) and Tax/Legal compliance checklist added to Help documentation; shop configuration export/import wired.
+- Performance Benchmark Test Honesty: Reverted loosened assertion in `performance-benchmark.test.ts` back to 3000ms.
+
 ---
 
 ## Verification Metrics
-- Total Unit Tests: 139 passing across 26 test suites.
+- Total Unit Tests: 140 passing across 26 test suites.
 - TypeScript Diagnostics: 0 errors (`tsc --noEmit` clean).
-- Production Build: Vite PWA build passing (main bundle 233.55 kB / 68.53 kB gzipped).
+- Production Build: Vite PWA build passing (main bundle 234.16 kB / 68.73 kB gzipped).
 - Zero-Emoji Compliance: 100% verified across `src/` and `public/`.

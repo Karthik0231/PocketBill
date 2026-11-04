@@ -33,6 +33,7 @@ interface CommandPaletteModalProps {
   onNewBill?: () => void;
   onOpenShortcuts?: () => void;
   onOpenHelp?: () => void;
+  onOpenTour?: () => void;
   onAddProductToBill?: (product: Product) => void;
 }
 
@@ -54,6 +55,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onNewBill,
   onOpenShortcuts,
   onOpenHelp,
+  onOpenTour,
   onAddProductToBill,
 }) => {
   const { settings, updateSettings } = useSettings();
@@ -172,6 +174,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: Layers,
         handler: () => {
           if (onOpenShortcuts) onOpenShortcuts();
+        },
+      },
+      {
+        id: 'act-guided-tour',
+        category: 'Actions',
+        title: 'Guided Tour for First-Time Users',
+        subtitle: '3 steps: Add product, make bill, print/share',
+        icon: HelpCircle,
+        handler: () => {
+          if (onOpenTour) onOpenTour();
         },
       },
 

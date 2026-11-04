@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Pill } from '@/components/ui/Pill';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
+import { EncryptedBackupModal } from './EncryptedBackupModal';
 
 const FirstRunWizardModal = React.lazy(() =>
   import('../onboarding/FirstRunWizardModal').then((m) => ({ default: m.FirstRunWizardModal }))
@@ -45,6 +46,7 @@ import {
   Database,
   Layers,
   Printer,
+  Lock,
 } from 'lucide-react';
 
 interface StorageMetrics {
@@ -85,6 +87,9 @@ export const SettingsView: React.FC = () => {
     percentage: number;
   } | null>(null);
   const [importFileSizeMB, setImportFileSizeMB] = useState<number>(0);
+  const [isEncryptedModalOpen, setIsEncryptedModalOpen] = useState(false);
+  const [encryptedModalMode, setEncryptedModalMode] = useState<'export' | 'decrypt'>('export');
+  const [encryptedFileContent, setEncryptedFileContent] = useState<string>('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -232,6 +237,15 @@ export const SettingsView: React.FC = () => {
     const reader = new FileReader();
     reader.onload = async (event) => {
       const content = event.target?.result as string;
+
+      // Check if file is AES-256 encrypted
+      if (file.name.endsWith('.pbenc') || (content.includes('"cipherText"') && content.includes('"salt"'))) {
+        setEncryptedFileContent(content);
+        setEncryptedModalMode('decrypt');
+        setIsEncryptedModalOpen(true);
+        return;
+      }
+
       const previewRes = await inspectBackupPreview(content);
       if (!previewRes.success || !previewRes.preview || !previewRes.parsedData) {
         showToast('Invalid backup file: ' + (previewRes.message || 'Cannot inspect contents'), 'error');
@@ -1163,6 +1177,21 @@ export const SettingsView: React.FC = () => {
               </div>
             )}
 
+            {/* 24-Hour Backup Alert */}
+            {(!settings.lastBackupDate || (Date.now() - new Date(settings.lastBackupDate).getTime()) > 24 * 60 * 60 * 1000) && (
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl flex items-center justify-between gap-3 text-xs text-red-800 dark:text-red-300">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>
+                    <strong>Backup Notice:</strong> No backup saved in the last 24 hours. Export an encrypted or standard backup now to ensure complete offline safety.
+                  </span>
+                </div>
+                <Button size="xs" variant="primary" onClick={handleExportBackup} className="shrink-0 bg-red-700 hover:bg-red-800 text-white font-semibold">
+                  Backup Now
+                </Button>
+              </div>
+            )}
+
             {/* Offline Data Notice */}
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -1170,6 +1199,17 @@ export const SettingsView: React.FC = () => {
                 <span className="font-bold">Zero-Cloud Offline Invariant:</span>
                 <p>
                   All business data lives 100% on your device. Clearing browser history or website cookies may delete local IndexedDB tables. Download regular JSON safety backups to your phone, pendrive, or PC!
+                </p>
+              </div>
+            </div>
+
+            {/* iOS Safari Storage Purge Notice */}
+            <div className="p-3 bg-neutral-50 dark:bg-neutral-850 border border-neutral-200 dark:border-neutral-800 rounded-xl flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300">
+              <ShieldAlert className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100">iOS / Mobile Safari Storage Notice:</span>
+                <p className="text-neutral-500">
+                  Apple WebKit may automatically purge IndexedDB data after 7 days without user interaction. To ensure permanent data safety, enable Persistent Storage above, add PocketBill to your Home Screen, and export regular offline backups.
                 </p>
               </div>
             </div>
@@ -1216,7 +1256,7 @@ export const SettingsView: React.FC = () => {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".json"
+                    accept=".json,.pbenc"
                     className="hidden"
                     onChange={handleImportFile}
                   />
@@ -1228,7 +1268,33 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Upload className="w-4 h-4" />
-                    <span>Select & Restore File (.json)</span>
+                    <span>Select & Restore File (.json / .pbenc)</span>
+                  </Button>
+                </div>
+
+                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-brand-600" />
+                      <span>AES-256 Encrypted Backup</span>
+                    </span>
+                    <span className="text-[10px] text-brand-600 font-semibold">Protected</span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    Encrypts all business tables with PBKDF2 (200k rounds) and AES-GCM before file download.
+                  </p>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    fullWidth
+                    onClick={() => {
+                      setEncryptedModalMode('export');
+                      setIsEncryptedModalOpen(true);
+                    }}
+                    className="gap-1.5 bg-[#162d24] hover:bg-[#1f3f33] text-white"
+                  >
+                    <Lock className="w-4 h-4" />
+                    <span>Download Encrypted Backup (.pbenc)</span>
                   </Button>
                 </div>
 
@@ -1451,6 +1517,27 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* AES-256 Encrypted Backup / Decrypt Modal */}
+      <EncryptedBackupModal
+        isOpen={isEncryptedModalOpen}
+        onClose={() => setIsEncryptedModalOpen(false)}
+        mode={encryptedModalMode}
+        encryptedContentToDecrypt={encryptedFileContent}
+        onDecryptedSuccess={async (decryptedJson) => {
+          const previewRes = await inspectBackupPreview(decryptedJson);
+          if (previewRes.success && previewRes.preview && previewRes.parsedData) {
+            setBackupPreview(previewRes.preview);
+            setPendingBackupData(previewRes.parsedData);
+            setSnapshotDownloaded(false);
+            setRestoreProgress(null);
+            setPreviewModalOpen(true);
+          } else {
+            showToast('Decrypted backup content is invalid: ' + (previewRes.message || ''), 'error');
+          }
+        }}
+        onToast={showToast}
+      />
     </div>
   );
 };

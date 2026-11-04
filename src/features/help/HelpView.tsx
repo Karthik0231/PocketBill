@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   ExternalLink,
   BookOpen,
+  FileText,
 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -368,6 +369,64 @@ const HELP_TOPICS: HelpTopic[] = [
     tips: [
       'We recommend exporting a backup at the end of every business day.',
       'Your data never leaves your computer; zero third-party cloud servers can access your business financials.',
+    ],
+  },
+  {
+    id: 'hardware_troubleshooting',
+    title: 'Hardware Troubleshooting Cheat Sheet',
+    category: 'Hardware & Data',
+    icon: Printer,
+    summary: 'Serial baud rates, USB vendor IDs (VID), thermal paper widths, and print alignment reference for counter hardware.',
+    steps: [
+      {
+        title: 'Baud Rates & Communication Settings',
+        description: 'Standard serial / COM port thermal printers require 9600 bps or 115200 bps (8 data bits, no parity, 1 stop bit, RTS/CTS or DTR/DSR flow control). Bluetooth SPP profiles default to 9600 bps.',
+      },
+      {
+        title: 'Common Thermal Printer USB Vendor IDs (VID)',
+        description: 'Epson: 0x04B8 | Star Micronics: 0x0519 | Xprinter: 0x1FC9 / 0x0416 | Citizen: 0x2730 | Posiflex: 0x0D3A | Generic POS-58/80: 0x0483 / 0x0493. Ensure browser site permissions allow WebUSB connection.',
+      },
+      {
+        title: 'Print Widths & Dot Density Calibration',
+        description: '58mm Paper Roll: 384 dots per line (48mm printable area). 80mm Paper Roll: 576 dots per line (72mm printable area). Use integer raster scaling to prevent blurry barcodes.',
+      },
+      {
+        title: 'Cash Drawer Trigger Pulse',
+        description: 'Pin 2 connection using standard ESC/POS command ESC p 0 25 250 (50ms pulse duration). Verified compatible with RJ11 / RJ12 cash drawers.',
+      },
+    ],
+    tips: [
+      'If test prints feed paper but print blank, check thermal paper orientation - thermal coating is only on one side.',
+      'For Android USB OTG connections, accept the USB device permission prompt when plugging in the printer.',
+    ],
+  },
+  {
+    id: 'tax_legal_checklist',
+    title: 'Tax & Statutory Legal Checklist for Shop Owners',
+    category: 'Accounting',
+    icon: FileText,
+    summary: 'Statutory compliance guide covering GST registration thresholds, e-invoicing mandates, pharmacy drug licenses, and FSSAI rules.',
+    steps: [
+      {
+        title: 'GST Registration Thresholds',
+        description: 'Goods Suppliers: Mandatory registration above Rs 40 Lakhs annual aggregate turnover (Rs 20 Lakhs for special category states). Services Providers: Threshold is Rs 20 Lakhs (Rs 10 Lakhs for special category). Composition Scheme: Eligible up to Rs 1.5 Crore annual turnover with flat 1% rate for traders/manufacturers.',
+      },
+      {
+        title: 'e-Invoicing Mandate (Rule 48(4))',
+        description: 'Mandatory for all B2B and export invoices if aggregate turnover exceeded Rs 5 Crore in any preceding financial year since 2017-18. B2C retail sales remain exempt from IRN generation.',
+      },
+      {
+        title: 'Pharmacy Statutory Compliance (Drugs & Cosmetics Act)',
+        description: 'Retail Form 20 / 21 Drug License numbers must be clearly printed on tax invoice headers. Schedule H and H1 prescription drugs require doctor registration details and mandatory entry in Form 35 register retained for 2 years.',
+      },
+      {
+        title: 'FSSAI Food License Display Requirement',
+        description: 'Under Food Safety and Standards (Licensing and Registration) Regulations, every food business operator must print their 14-digit FSSAI license number on all cash receipts and display the certificate at the billing counter.',
+      },
+    ],
+    tips: [
+      'Statutory compliance advisory: Verify applicable thresholds, tax rates, and filing deadlines with your Chartered Accountant (CA) or certified tax practitioner.',
+      'Always retain physical or offline encrypted digital backup registers for the statutory minimum of 6 years under Section 36 of GST Act.',
     ],
   },
 ];

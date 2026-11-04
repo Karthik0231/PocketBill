@@ -301,4 +301,27 @@ describe('Printer Service & ESC/POS Protocol Tests', () => {
     expect(text).toContain('BALANCE DUE (UDHAR):');
     expect(text).toContain('Rs.100.00');
   });
+
+  it('sends cash drawer kick pulse (ESC p 0) when cashDrawerKick is enabled', () => {
+    const kickSettings: PrinterSettings = {
+      ...DEFAULT_PRINTER_SETTINGS,
+      cashDrawerKick: true,
+    };
+    const bytes = encodeEscPosReceipt(mockInvoice, mockBusiness, mockInvoiceSettings, kickSettings);
+    const byteArr = Array.from(bytes);
+    let foundKick = false;
+    for (let i = 0; i < byteArr.length - 4; i++) {
+      if (
+        byteArr[i] === 0x1b &&
+        byteArr[i + 1] === 0x70 &&
+        byteArr[i + 2] === 0x00 &&
+        byteArr[i + 3] === 0x19 &&
+        byteArr[i + 4] === 0xfa
+      ) {
+        foundKick = true;
+        break;
+      }
+    }
+    expect(foundKick).toBe(true);
+  });
 });

@@ -368,6 +368,7 @@ export interface PrinterSettings {
   lineSpacing: 'compact' | 'normal' | 'relaxed';
   autoCut: boolean;
   autoPrintOnFinalize: boolean;
+  cashDrawerKick?: boolean;
   savedDeviceId?: string;
   savedDeviceName?: string;
 }
@@ -401,6 +402,7 @@ export interface AppSettings {
   ui: UiPreferences;
   printer?: PrinterSettings;
   lastBackupAt?: string; // ISO timestamp of last successful backup
+  lastBackupDate?: string;
   activeDomainPackId?: DomainPackId;
   customDomainPacks?: Record<string, DomainPackConfig>;
   domainOverrides?: Record<DomainPackId, Partial<UserLayoutOverrides>>;

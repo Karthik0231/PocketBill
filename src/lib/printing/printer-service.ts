@@ -312,7 +312,7 @@ export class PrinterService {
   /**
    * Send binary ESC/POS byte payload over connected hardware
    */
-  private async sendRawBytes(bytes: Uint8Array): Promise<boolean> {
+  public async sendRawBytes(bytes: Uint8Array): Promise<boolean> {
     // 1. Direct Bluetooth
     if (this.bluetoothCharacteristic && this.bluetoothDevice?.gatt?.connected) {
       // Write in 128-byte chunks with 20ms delays to avoid buffer overflow on small thermal printers
