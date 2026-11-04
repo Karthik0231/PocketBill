@@ -48,6 +48,24 @@ const SettingsView = lazy(() =>
 const HelpView = lazy(() =>
   import('./features/help/HelpView').then((m) => ({ default: m.HelpView }))
 );
+const SevaView = lazy(() =>
+  import('./features/temple/SevaView').then((m) => ({ default: m.SevaView }))
+);
+const SevaBookingView = lazy(() =>
+  import('./features/temple/SevaBookingView').then((m) => ({ default: m.SevaBookingView }))
+);
+const DonationView = lazy(() =>
+  import('./features/temple/DonationView').then((m) => ({ default: m.DonationView }))
+);
+const DevoteeView = lazy(() =>
+  import('./features/temple/DevoteeView').then((m) => ({ default: m.DevoteeView }))
+);
+const PriestsDailyListView = lazy(() =>
+  import('./features/temple/PriestsDailyListView').then((m) => ({ default: m.PriestsDailyListView }))
+);
+const TempleReportsView = lazy(() =>
+  import('./features/temple/TempleReportsView').then((m) => ({ default: m.TempleReportsView }))
+);
 import { Customer, ExperienceMode, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
@@ -57,6 +75,8 @@ export const App: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
   const { locale, setLocale } = useTranslation();
+  const { activePack } = useDomain();
+  const isTemple = activePack.id === 'temple-trust';
 
   const [currentView, setCurrentView] = useState<string>('billing');
   const [isQuickBill, setIsQuickBill] = useState(false);
@@ -268,6 +288,14 @@ export const App: React.FC = () => {
                 {currentView === 'settings' && <SettingsView />}
 
                 {currentView === 'help' && <HelpView />}
+
+                {/* Temple Pack Screens — lazy-loaded, only when temple pack active */}
+                {isTemple && currentView === 'temple_seva' && <SevaView />}
+                {isTemple && currentView === 'temple_booking' && <SevaBookingView />}
+                {isTemple && currentView === 'temple_donations' && <DonationView />}
+                {isTemple && currentView === 'temple_devotees' && <DevoteeView />}
+                {isTemple && currentView === 'temple_priests_list' && <PriestsDailyListView />}
+                {isTemple && currentView === 'temple_reports' && <TempleReportsView />}
               </Suspense>
             </main>
 

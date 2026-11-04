@@ -12,6 +12,10 @@ import {
   HelpCircle,
   ChevronLeft,
   ChevronRight,
+  CalendarCheck,
+  Heart,
+  ScrollText,
+  Building2,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
@@ -39,12 +43,14 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   onOpenHelp,
 }) => {
   const { settings } = useSettings();
-  const { t, isModuleEnabled } = useDomain();
+  const { t, isModuleEnabled, activePack } = useDomain();
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
   const { isInstalled, openInstallGuide } = usePwa();
 
-  const navItems = [
+  const isTemple = activePack.id === 'temple-trust';
+
+  const baseNavItems = [
     { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
     { id: 'products', label: tLang('nav.products'), icon: Package },
     { id: 'customers', label: tLang('nav.customers'), icon: Users },
@@ -56,6 +62,20 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
     if (item.id === 'overview' || item.id === 'help' || item.id === 'settings') return true;
     return isModuleEnabled(item.id as any);
   });
+
+  const templeNavItems = isTemple
+    ? [
+        { id: 'temple_booking', label: tLang('temple.seva_booking'), icon: CalendarCheck },
+        { id: 'temple_seva', label: tLang('temple.seva_master'), icon: Building2 },
+        { id: 'temple_donations', label: tLang('temple.donations'), icon: Heart },
+        { id: 'temple_devotees', label: tLang('temple.devotees'), icon: Users },
+        { id: 'temple_priests_list', label: tLang('temple.daily_list'), icon: ScrollText },
+        { id: 'temple_reports', label: tLang('temple.reports'), icon: BarChart3 },
+      ]
+    : [];
+
+  const navItems = [...baseNavItems.filter((i) => i.id === 'overview'), ...templeNavItems,
+    ...baseNavItems.filter((i) => i.id !== 'overview')];
 
   const handleQuickBackup = async () => {
     try {
