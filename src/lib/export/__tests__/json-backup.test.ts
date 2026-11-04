@@ -8,6 +8,8 @@ import {
   getRegisteredTableNames,
   createPreRestoreSafetySnapshot,
   SAFETY_SNAPSHOT_KEY,
+  saveSafetySnapshotToStore,
+  getSafetySnapshotFromStore,
 } from '../json-backup';
 
 describe('Phase 2A Backup & Restore Safety', () => {
@@ -77,20 +79,25 @@ describe('Phase 2A Backup & Restore Safety', () => {
     expect(result.preview?.tableCounts.customers.incoming).toBe(1);
   });
 
-  it('4. Safety snapshot stores JSON in separate local store', async () => {
-    const mockStorage: Record<string, string> = {};
-    (globalThis as any).window = {
-      localStorage: {
-        setItem: (k: string, v: string) => { mockStorage[k] = v; },
-        getItem: (k: string) => mockStorage[k] || null,
-        clear: () => { Object.keys(mockStorage).forEach(k => delete mockStorage[k]); },
-      },
-    };
+  it('4. Safety snapshot stores JSON in separate IndexedDB database (>10 MB support)', async () => {
+    // Generate snapshot larger than 10 MB (10,500,000 chars)
+    // Note: localStorage throws QuotaExceededError at ~5MB; separate IndexedDB handles this effortlessly
+    const largeDummyPadding = 'X'.repeat(10 * 1024 * 1024 + 1024); // > 10 MB
+    const largeSnapshotJson = JSON.stringify({
+      version: 2,
+      pocketBillVersion: '2.0.0',
+      exportedAt: new Date().toISOString(),
+      padding: largeDummyPadding,
+      data: { products: [], customers: [] },
+    });
 
-    const snapshot = await createPreRestoreSafetySnapshot();
+    await saveSafetySnapshotToStore(largeSnapshotJson);
 
-    expect(snapshot).toContain('"products"');
-    expect((globalThis as any).window.localStorage.getItem(SAFETY_SNAPSHOT_KEY)).toBe(snapshot);
+    const stored = await getSafetySnapshotFromStore();
+    expect(stored).toBeDefined();
+    expect(stored?.id).toBe(SAFETY_SNAPSHOT_KEY);
+    expect(stored?.sizeBytes).toBeGreaterThan(10 * 1024 * 1024);
+    expect(stored?.data.length).toBe(largeSnapshotJson.length);
   });
 
   it('5. Atomic rollback: failed restore leaves original data completely untouched', async () => {

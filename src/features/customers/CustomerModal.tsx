@@ -87,7 +87,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Essential Primary Fields */}
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           <Input
             label="Customer Name *"
             placeholder="e.g. Rajesh Sharma"
@@ -111,7 +111,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           <button
             type="button"
             onClick={() => setShowBillingDetails(!showBillingDetails)}
-            className="w-full p-3 bg-neutral-50 dark:bg-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-between text-left transition-colors"
+            className="w-full p-3.5 bg-neutral-50 dark:bg-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-between text-left transition-colors"
           >
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand-700 dark:text-brand-400" />
@@ -127,8 +127,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           </button>
 
           {showBillingDetails && (
-            <div className="p-3.5 space-y-3 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-4 space-y-3.5 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
                   label="GSTIN (15 Digits)"
                   placeholder="e.g. 27AABCU9603R1ZM"
@@ -138,11 +138,11 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 />
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                     State (Place of Supply)
                   </label>
                   <select
-                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-9 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
+                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
                     value={formData.state || 'Maharashtra'}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                   >
@@ -180,7 +180,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

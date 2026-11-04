@@ -68,6 +68,14 @@ export const SettingsView: React.FC = () => {
   const [pendingBackupData, setPendingBackupData] = useState<BackupData | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [snapshotDownloaded, setSnapshotDownloaded] = useState(false);
+  const [restoreProgress, setRestoreProgress] = useState<{
+    phase: string;
+    table: string;
+    processed: number;
+    total: number;
+    percentage: number;
+  } | null>(null);
+  const [importFileSizeMB, setImportFileSizeMB] = useState<number>(0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -199,6 +207,19 @@ export const SettingsView: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const sizeInMB = file.size / (1024 * 1024);
+    setImportFileSizeMB(Math.round(sizeInMB * 10) / 10);
+
+    if (sizeInMB > 50) {
+      const proceed = window.confirm(
+        `Warning: Selected backup file is ${sizeInMB.toFixed(1)} MB (over 50 MB limit). Restoring large backups will parse the entire file into memory before writing, which may cause low-RAM phones to freeze. Do you want to continue?`
+      );
+      if (!proceed) {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+    }
+
     const reader = new FileReader();
     reader.onload = async (event) => {
       const content = event.target?.result as string;
@@ -211,6 +232,7 @@ export const SettingsView: React.FC = () => {
       setBackupPreview(previewRes.preview);
       setPendingBackupData(previewRes.parsedData);
       setSnapshotDownloaded(false);
+      setRestoreProgress(null);
       setPreviewModalOpen(true);
     };
     reader.readAsText(file);
@@ -220,19 +242,31 @@ export const SettingsView: React.FC = () => {
   const handleConfirmRestore = async () => {
     if (!pendingBackupData) return;
     setIsRestoring(true);
+    setRestoreProgress({
+      phase: 'starting',
+      table: 'initializing',
+      processed: 0,
+      total: 100,
+      percentage: 0,
+    });
+
     try {
       // 1. Create emergency safety snapshot in separate local store and offer download
       const snapshot = await createPreRestoreSafetySnapshot();
       downloadFile(snapshot, `PocketBill_SafetySnapshot_BeforeRestore_${Date.now()}.json`, 'application/json');
       setSnapshotDownloaded(true);
 
-      // 2. Perform atomic restore inside single read-write transaction
-      const res = await restoreDatabaseAtomically(pendingBackupData);
+      // 2. Perform atomic restore inside single read-write transaction with live progress
+      const res = await restoreDatabaseAtomically(pendingBackupData, 1000, (prog) => {
+        setRestoreProgress(prog);
+      });
+
       if (res.success) {
         showToast(res.message, 'success');
         setPreviewModalOpen(false);
         setPendingBackupData(null);
         setBackupPreview(null);
+        setRestoreProgress(null);
         const fresh = await db.settings.get('current');
         if (fresh) setFormData(fresh);
         loadStorageMetrics();
@@ -1293,13 +1327,34 @@ export const SettingsView: React.FC = () => {
                 ⚠️ Review Incoming Data Counts
               </p>
               <p className="text-amber-900/90 dark:text-amber-300">
-                Backup file date: <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> (DB v{backupPreview.version}).
+                Backup file date: <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> (DB v{backupPreview.version}, size: {importFileSizeMB} MB).
                 No changes have been written to IndexedDB.
               </p>
               <p className="text-[11px] text-amber-800 dark:text-amber-400">
-                Safety snapshot will be saved in separate local storage (<code className="font-mono">pocketbill_pre_restore_snapshot</code>) and auto-downloaded before any overwrite.
+                Safety snapshot will be saved in separate IndexedDB database (<code className="font-mono">PocketBill_SafetySnapshots</code>) and auto-downloaded before any overwrite.
               </p>
             </div>
+
+            {/* Live Progress Bar during active restore */}
+            {isRestoring && restoreProgress && (
+              <div className="p-3 bg-brand-50 dark:bg-brand-950/40 border border-brand-300 dark:border-brand-800 rounded-xl text-xs space-y-2">
+                <div className="flex items-center justify-between font-semibold text-brand-900 dark:text-brand-200">
+                  <span className="capitalize">
+                    {restoreProgress.phase}: Table &quot;{restoreProgress.table}&quot;
+                  </span>
+                  <span>{restoreProgress.percentage}%</span>
+                </div>
+                <div className="w-full bg-brand-200 dark:bg-brand-900 rounded-full h-2 overflow-hidden">
+                  <div
+                    className="bg-brand-600 dark:bg-brand-400 h-2 transition-all duration-150"
+                    style={{ width: `${restoreProgress.percentage}%` }}
+                  />
+                </div>
+                <div className="text-[11px] text-brand-700 dark:text-brand-300 text-right tabular-nums">
+                  {restoreProgress.processed.toLocaleString()} / {restoreProgress.total.toLocaleString()} records
+                </div>
+              </div>
+            )}
 
             {/* Per-Table Diff Comparison Table */}
             <div className="max-h-56 overflow-y-auto border border-border rounded-xl">

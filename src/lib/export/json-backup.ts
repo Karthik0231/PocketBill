@@ -15,6 +15,74 @@ export interface BackupPreview {
 }
 
 export const SAFETY_SNAPSHOT_KEY = 'pocketbill_pre_restore_snapshot';
+export const SAFETY_SNAPSHOT_DB_NAME = 'PocketBill_SafetySnapshots';
+export const SAFETY_SNAPSHOT_STORE_NAME = 'snapshots';
+
+/**
+ * Opens separate dedicated safety snapshot IndexedDB database (outside main app DB).
+ * Can store large datasets (>10MB to 500MB+) without localStorage 5MB quota exhaustion.
+ */
+function openSnapshotDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      return reject(new Error('IndexedDB not supported in current environment'));
+    }
+    const request = indexedDB.open(SAFETY_SNAPSHOT_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(SAFETY_SNAPSHOT_STORE_NAME)) {
+        db.createObjectStore(SAFETY_SNAPSHOT_STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+/**
+ * Saves safety snapshot record in separate IndexedDB database.
+ */
+export async function saveSafetySnapshotToStore(snapshotJson: string): Promise<void> {
+  const snapshotDb = await openSnapshotDb();
+  return new Promise((resolve, reject) => {
+    const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readwrite');
+    const store = tx.objectStore(SAFETY_SNAPSHOT_STORE_NAME);
+    const item = {
+      id: SAFETY_SNAPSHOT_KEY,
+      createdAt: new Date().toISOString(),
+      sizeBytes: snapshotJson.length,
+      data: snapshotJson,
+    };
+    const req = store.put(item);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => snapshotDb.close();
+  });
+}
+
+/**
+ * Retrieves the latest pre-restore safety snapshot from separate IndexedDB database.
+ */
+export async function getSafetySnapshotFromStore(): Promise<{
+  id: string;
+  createdAt: string;
+  sizeBytes: number;
+  data: string;
+} | null> {
+  try {
+    const snapshotDb = await openSnapshotDb();
+    return new Promise((resolve, reject) => {
+      const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readonly');
+      const store = tx.objectStore(SAFETY_SNAPSHOT_STORE_NAME);
+      const req = store.get(SAFETY_SNAPSHOT_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+      tx.oncomplete = () => snapshotDb.close();
+    });
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Derives export tables dynamically from db.tables so no table is ever omitted.
@@ -157,20 +225,27 @@ export async function inspectBackupPreview(jsonContent: string): Promise<{
 }
 
 /**
- * Creates and stores an emergency pre-restore snapshot in a separate local store
- * (localStorage 'pocketbill_pre_restore_snapshot') AND offers a downloaded file.
+ * Creates and stores an emergency pre-restore snapshot in a separate local IndexedDB store
+ * ('PocketBill_SafetySnapshots') AND returns the JSON string so callers can offer a downloaded file.
+ * Safely handles snapshots larger than 10 MB without localStorage 5MB quota errors.
  */
 export async function createPreRestoreSafetySnapshot(): Promise<string> {
   const snapshotJson = await exportDatabaseToJson();
-  if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      window.localStorage.setItem(SAFETY_SNAPSHOT_KEY, snapshotJson);
-    } catch (e) {
-      console.warn('localStorage quota exceeded for snapshot, relying on file download');
-    }
+  try {
+    await saveSafetySnapshotToStore(snapshotJson);
+  } catch (e) {
+    console.warn('Failed to save snapshot to separate IndexedDB store, relying on file download:', e);
   }
   return snapshotJson;
 }
+
+export type RestoreProgressCallback = (progress: {
+  phase: 'clearing' | 'restoring' | 'indexing' | 'completed';
+  table: string;
+  processed: number;
+  total: number;
+  percentage: number;
+}) => void;
 
 /**
  * Restores database from parsed and pre-validated backup data.
@@ -179,10 +254,18 @@ export async function createPreRestoreSafetySnapshot(): Promise<string> {
  */
 export async function restoreDatabaseAtomically(
   backup: BackupData,
-  chunkSize = 1000
+  chunkSize = 1000,
+  onProgress?: RestoreProgressCallback
 ): Promise<{ success: boolean; message: string }> {
   const tableNames = getRegisteredTableNames();
   const allTables = tableNames.map((name) => db.table(name));
+
+  const totalRecordsToRestore = tableNames.reduce((acc, name) => {
+    const list = backup.data[name];
+    return acc + (Array.isArray(list) ? list.length : 0);
+  }, 0);
+
+  let cumulativeRestored = 0;
 
   try {
     await db.transaction('rw', allTables, async () => {
@@ -191,6 +274,16 @@ export async function restoreDatabaseAtomically(
         const records = backup.data[tableName];
 
         if (Array.isArray(records)) {
+          if (onProgress) {
+            onProgress({
+              phase: 'clearing',
+              table: tableName,
+              processed: cumulativeRestored,
+              total: totalRecordsToRestore,
+              percentage: totalRecordsToRestore > 0 ? Math.round((cumulativeRestored / totalRecordsToRestore) * 100) : 0,
+            });
+          }
+
           await table.clear();
 
           // Write in chunks inside the transaction
@@ -201,10 +294,31 @@ export async function restoreDatabaseAtomically(
               await table.bulkAdd(chunk);
             }
             offset += chunk.length;
+            cumulativeRestored += chunk.length;
+
+            if (onProgress) {
+              onProgress({
+                phase: 'restoring',
+                table: tableName,
+                processed: cumulativeRestored,
+                total: totalRecordsToRestore,
+                percentage: totalRecordsToRestore > 0 ? Math.round((cumulativeRestored / totalRecordsToRestore) * 100) : 0,
+              });
+            }
           }
         }
       }
     });
+
+    if (onProgress) {
+      onProgress({
+        phase: 'completed',
+        table: 'all',
+        processed: totalRecordsToRestore,
+        total: totalRecordsToRestore,
+        percentage: 100,
+      });
+    }
 
     return {
       success: true,

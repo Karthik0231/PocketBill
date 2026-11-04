@@ -6,8 +6,8 @@ export interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -33,15 +33,16 @@ export const Modal: React.FC<ModalProps> = ({
 
   const maxWidthClasses = {
     sm: 'max-w-sm',
-    md: 'max-w-md',
-    lg: 'max-w-lg',
-    xl: 'max-w-xl',
-    '2xl': 'max-w-2xl',
-    '4xl': 'max-w-4xl',
+    md: 'max-w-md sm:max-w-lg',
+    lg: 'max-w-lg sm:max-w-xl md:max-w-2xl',
+    xl: 'max-w-xl sm:max-w-2xl md:max-w-3xl',
+    '2xl': 'max-w-2xl sm:max-w-3xl md:max-w-4xl',
+    '3xl': 'max-w-3xl sm:max-w-4xl md:max-w-5xl',
+    '4xl': 'max-w-4xl sm:max-w-5xl md:max-w-6xl',
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -50,23 +51,24 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-white dark:bg-neutral-900 rounded-xl shadow-2xl border border-neutral-200 dark:border-neutral-800 z-10 overflow-hidden flex flex-col max-h-[90vh]`}
+        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-surface-raised dark:bg-neutral-900 rounded-2xl shadow-2xl border border-border z-10 overflow-hidden flex flex-col max-h-[92vh]`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5] dark:bg-neutral-850">
-          <h3 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle dark:bg-neutral-850">
+          <h3 className="text-base sm:text-lg font-bold text-content">
             {title}
           </h3>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto">
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1 text-content">
           {children}
         </div>
       </div>

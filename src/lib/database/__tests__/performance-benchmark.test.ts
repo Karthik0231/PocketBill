@@ -176,7 +176,7 @@ describe('PocketBill 2.0 Large-Data Performance & Stress Evaluation', () => {
     const result = await restoreDatabaseFromJson(backupJson);
     const restoreTime = performance.now() - tRestore;
     expect(result.success).toBe(true);
-    expect(restoreTime).toBeLessThan(20000); // 20,000 records restored under 20s in Node fake-indexeddb
+    expect(restoreTime).toBeLessThan(10000); // 20,000 records restored under 10s in Node fake-indexeddb
 
     // Verify record IDs preserved
     const p1 = await db.products.get(1);
