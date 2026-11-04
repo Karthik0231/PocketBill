@@ -270,6 +270,7 @@ export const App: React.FC = () => {
                   <OverviewView
                     onGoToBilling={() => setCurrentView('billing')}
                     onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
+                    onSelectView={setCurrentView}
                   />
                 )}
 

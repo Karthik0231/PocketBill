@@ -18,15 +18,24 @@ import {
   Package,
   Users,
   CheckCircle2,
+  CalendarCheck,
+  Heart,
+  ScrollText,
 } from 'lucide-react';
+import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface OverviewViewProps {
   onGoToBilling: () => void;
   onViewInvoice: (invoice: Invoice) => void;
+  onSelectView?: (view: string) => void;
 }
 
-export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onViewInvoice }) => {
+export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onViewInvoice, onSelectView }) => {
   const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
+  const { activePack } = useDomain();
+  const { t: tLang } = useTranslation();
+  const isTemple = activePack.id === 'temple-trust';
 
   const invoices = useLiveQuery(async () => {
     const now = new Date();
@@ -50,6 +59,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   // Date filtering logic
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
+
+  const templeBookings = useLiveQuery(async () => {
+    if (!isTemple) return [];
+    return db.sevaBookings.where('date').equals(todayStr).toArray();
+  }, [isTemple, todayStr]) || [];
+
+  const templeDonations = useLiveQuery(async () => {
+    if (!isTemple) return [];
+    return db.donations.where('date').equals(todayStr).toArray();
+  }, [isTemple, todayStr]) || [];
+
+  const todayActiveBookings = templeBookings.filter((b) => b.status === 'booked');
+  const todaySevaTotalPaise = todayActiveBookings.reduce((sum, b) => sum + b.amountPaise, 0);
+  const todayDonationsTotalPaise = templeDonations.reduce((sum, d) => sum + d.amountPaise, 0);
+  const upcomingSevas = todayActiveBookings.slice(0, 5);
 
   const yest = new Date();
   yest.setDate(yest.getDate() - 1);
@@ -153,6 +177,123 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
           <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
         </Button>
       </div>
+
+      {/* Temple Pack Today Highlights */}
+      {isTemple && (
+        <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white">
+                  Temple Seva & Donation Operations (Today)
+                </h2>
+              </div>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Real-time seva bookings, daily tokens, and hundi/trust donations
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onSelectView?.('temple_booking')}
+                className="flex items-center gap-1.5"
+              >
+                <CalendarCheck className="w-3.5 h-3.5" />
+                <span>{tLang('temple.book_seva')}</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onSelectView?.('temple_donations')}
+                className="flex items-center gap-1.5"
+              >
+                <Heart className="w-3.5 h-3.5 text-rose-500" />
+                <span>{tLang('temple.record_donation')}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
+              <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
+                {tLang('temple.today_bookings')}
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-emerald-950 dark:text-emerald-100">
+                  {formatCurrency(todaySevaTotalPaise)}
+                </span>
+                <span className="text-xs text-emerald-700 dark:text-emerald-400">
+                  ({todayActiveBookings.length} {tLang('temple.sevas')})
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40">
+              <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 block">
+                Today&apos;s Donations (80G & General)
+              </span>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-amber-950 dark:text-amber-100">
+                  {formatCurrency(todayDonationsTotalPaise)}
+                </span>
+                <span className="text-xs text-amber-700 dark:text-amber-400">
+                  ({templeDonations.length} receipts)
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700">
+              <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block">
+                Combined Temple Inflow
+              </span>
+              <div className="mt-1">
+                <span className="text-xl font-bold font-mono text-neutral-900 dark:text-white">
+                  {formatCurrency(todaySevaTotalPaise + todayDonationsTotalPaise)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {upcomingSevas.length > 0 && (
+            <div className="pt-2">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wide">
+                  {tLang('temple.upcoming_sevas')}
+                </span>
+                <button
+                  onClick={() => onSelectView?.('temple_priests_list')}
+                  className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-1"
+                >
+                  <ScrollText className="w-3 h-3" />
+                  <span>{tLang('temple.daily_list')}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {upcomingSevas.map((b) => (
+                  <div
+                    key={b.id}
+                    className="p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-center justify-between text-xs"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                        #{b.tokenNo} - {b.sevaName}
+                      </div>
+                      <div className="text-[11px] text-neutral-500 truncate">
+                        {b.devoteeName} ({b.slot})
+                      </div>
+                    </div>
+                    <Badge variant="neutral" size="sm" className="shrink-0 font-mono">
+                      {formatCurrency(b.amountPaise)}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* New Business Welcome & Launchpad (if 0 bills recorded) */}
       {recentInvoices.length === 0 && (

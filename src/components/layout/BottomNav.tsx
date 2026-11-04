@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download } from 'lucide-react';
+import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download, CalendarCheck, Heart, ScrollText } from 'lucide-react';
 import { BottomSheet } from '../ui/BottomSheet';
 import { usePwa } from '@/context/PwaContext';
 import { useDomain } from '@/context/DomainContext';
@@ -21,8 +21,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   const [showMore, setShowMore] = useState(false);
   const { isInstalled, openInstallGuide } = usePwa();
-  const { t } = useDomain();
+  const { t, activePack } = useDomain();
   const { t: tLang } = useTranslation();
+  const isTemple = activePack.id === 'temple-trust';
 
   const navItems = [
     { id: 'billing', label: tLang('nav.new_bill'), icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
@@ -120,6 +121,33 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.settings')}</span>
           </button>
+
+          {/* Temple Pack items in More Drawer */}
+          {isTemple && (
+            <>
+              <button
+                onClick={() => { onSelectView('temple_booking'); setShowMore(false); }}
+                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_booking' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
+              >
+                <CalendarCheck className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+                <span className="text-xs font-semibold">{tLang('temple.seva_booking')}</span>
+              </button>
+              <button
+                onClick={() => { onSelectView('temple_donations'); setShowMore(false); }}
+                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_donations' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
+              >
+                <Heart className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+                <span className="text-xs font-semibold">{tLang('temple.donations')}</span>
+              </button>
+              <button
+                onClick={() => { onSelectView('temple_priests_list'); setShowMore(false); }}
+                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_priests_list' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
+              >
+                <ScrollText className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+                <span className="text-xs font-semibold">{tLang('temple.daily_list')}</span>
+              </button>
+            </>
+          )}
 
           {/* Mobile Last Backup Indicator in More Drawer */}
           <div className="col-span-3 flex items-center justify-between p-2.5 rounded-xl border border-border bg-surface-subtle">

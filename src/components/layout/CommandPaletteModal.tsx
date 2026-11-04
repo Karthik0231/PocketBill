@@ -17,11 +17,16 @@ import {
   Clock,
   Layers,
   ArrowRight,
+  CalendarCheck,
+  Heart,
+  ScrollText,
+  Building2,
 } from 'lucide-react';
 import { db } from '@/lib/database/db';
 import { Product } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
+import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { matchesTransliterated } from '@/lib/utils/transliteration';
 
@@ -59,7 +64,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onAddProductToBill,
 }) => {
   const { settings, updateSettings } = useSettings();
+  const { activePack } = useDomain();
   const { locale, setLocale } = useTranslation();
+  const isTemple = activePack.id === 'temple-trust';
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
@@ -83,6 +90,59 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const baseActions: PaletteAction[] = useMemo(
     () => [
       // Navigation
+      ...(isTemple
+        ? [
+            {
+              id: 'nav-temple-booking',
+              category: 'Navigation' as const,
+              title: 'Seva Booking (POS)',
+              subtitle: 'Book sevas, generate sankalpa, print slips and tokens',
+              shortcut: 'F8',
+              icon: CalendarCheck,
+              handler: () => onSelectView('temple_booking'),
+            },
+            {
+              id: 'nav-temple-seva',
+              category: 'Navigation' as const,
+              title: 'Seva Master',
+              subtitle: 'Configure sevas, poojas, schedules and capacity',
+              icon: Building2,
+              handler: () => onSelectView('temple_seva'),
+            },
+            {
+              id: 'nav-temple-donations',
+              category: 'Navigation' as const,
+              title: 'Donations & Hundi',
+              subtitle: 'Record donations, hundi count, 80G receipts',
+              icon: Heart,
+              handler: () => onSelectView('temple_donations'),
+            },
+            {
+              id: 'nav-temple-devotees',
+              category: 'Navigation' as const,
+              title: 'Devotees & Donors',
+              subtitle: 'Devotee directory, family sankalpa, WhatsApp reminders',
+              icon: Users,
+              handler: () => onSelectView('temple_devotees'),
+            },
+            {
+              id: 'nav-temple-priests-list',
+              category: 'Navigation' as const,
+              title: "Priest's Daily List",
+              subtitle: "Today's booked sevas, tokens, gothra and sankalpa",
+              icon: ScrollText,
+              handler: () => onSelectView('temple_priests_list'),
+            },
+            {
+              id: 'nav-temple-reports',
+              category: 'Navigation' as const,
+              title: 'Temple Reports',
+              subtitle: 'Seva collections, hundi reconciliation, 80G register',
+              icon: BarChart3,
+              handler: () => onSelectView('temple_reports'),
+            },
+          ]
+        : []),
       {
         id: 'nav-billing',
         category: 'Navigation',
@@ -221,7 +281,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         handler: toggleTheme,
       },
     ],
-    [locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, setLocale]
+    [locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, setLocale, isTemple]
   );
 
   // Filter actions based on query

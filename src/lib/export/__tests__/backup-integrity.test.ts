@@ -137,4 +137,109 @@ describe('PocketBill 2.0 Backup & Data Migration Integrity', () => {
     expect(resMalformed.success).toBe(false);
     expect(resMalformed.message).toContain('must be arrays');
   });
+
+  it('guarantees backup coverage for temple domain tables', async () => {
+    const registeredTables = db.tables.map((t) => t.name);
+    const requiredTempleTables = ['sevas', 'devotees', 'sevaBookings', 'donations', 'hundiCollections'];
+
+    for (const table of requiredTempleTables) {
+      expect(registeredTables).toContain(table);
+    }
+
+    const templeBackup: BackupData = {
+      version: 2,
+      pocketBillVersion: '2.0.0',
+      exportedAt: '2026-11-04T12:00:00.000Z',
+      data: {
+        products: [],
+        customers: [],
+        invoices: [],
+        stockMovements: [],
+        settings: [],
+        sevas: [
+          {
+            id: 101,
+            name: 'Panchamrutha Abhisheka',
+            nameKn: 'ಪಂಚಾಮೃತ ಅಭಿಷೇಕ',
+            category: 'Abhisheka & Homa',
+            pricePaise: 50100,
+            scheduleType: 'daily',
+            maxCapacityDaily: 25,
+            isActive: true,
+          },
+        ],
+        devotees: [
+          {
+            id: 201,
+            name: 'Ananth Sharma',
+            phone: '9845012345',
+            gothra: 'Kashyapa',
+            nakshatra: 'Rohini',
+            totalDonationsPaise: 50100,
+            createdAt: '2026-11-04T10:00:00.000Z',
+            updatedAt: '2026-11-04T10:00:00.000Z',
+          },
+        ],
+        sevaBookings: [
+          {
+            id: 301,
+            receiptNo: 'SB-2026-27/0001',
+            tokenNo: 1,
+            sevaId: 101,
+            sevaName: 'Panchamrutha Abhisheka',
+            devoteeId: 201,
+            devoteeName: 'Ananth Sharma',
+            sankalpa: 'Sri Rama Smaranartha',
+            date: '2026-11-04',
+            slot: 'Morning 08:00 AM',
+            amountPaise: 50100,
+            payments: [{ id: 'p1', method: 'cash', amountPaise: 50100, date: '2026-11-04' }],
+            status: 'booked',
+            createdAt: '2026-11-04T10:00:00.000Z',
+          },
+        ],
+        donations: [
+          {
+            id: 401,
+            receiptNumber: 'DON-2026-27/0001',
+            head: 'annadanam',
+            devoteeName: 'Ananth Sharma',
+            amountPaise: 100000,
+            paymentMethod: 'upi',
+            date: '2026-11-04',
+            is80GEligible: true,
+            createdAt: '2026-11-04T10:05:00.000Z',
+          },
+        ],
+        hundiCollections: [
+          {
+            id: 501,
+            date: '2026-11-04',
+            boxNumber: 'Main-1',
+            denominations: { n500: 10, n100: 20 },
+            totalAmountPaise: 700000,
+            verifier1Name: 'Priest K',
+            verifier2Name: 'Trustee M',
+            createdAt: '2026-11-04T11:00:00.000Z',
+          },
+        ],
+      },
+    };
+
+    const res = await restoreDatabaseFromJson(JSON.stringify(templeBackup));
+    expect(res.success).toBe(true);
+
+    const savedSeva = await db.sevas.get(101);
+    expect(savedSeva?.name).toBe('Panchamrutha Abhisheka');
+
+    const savedBooking = await db.sevaBookings.get(301);
+    expect(savedBooking?.receiptNo).toBe('SB-2026-27/0001');
+    expect(savedBooking?.amountPaise).toBe(50100);
+
+    const savedDonation = await db.donations.get(401);
+    expect(savedDonation?.head).toBe('annadanam');
+
+    const savedHundi = await db.hundiCollections.get(501);
+    expect(savedHundi?.verifier1Name).toBe('Priest K');
+  });
 });
