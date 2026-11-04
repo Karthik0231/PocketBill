@@ -27,6 +27,7 @@ import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { usePwa } from '@/context/PwaContext';
 import { Pill } from '@/components/ui/Pill';
 import { BackupBadge } from '@/components/layout/BackupBadge';
+import { LanguageSelector } from '@/components/common/LanguageSelector';
 
 interface PosTopUtilityBarProps {
   onSelectView: (view: string) => void;
@@ -122,11 +123,10 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           <div className="relative group">
             <button
               onClick={onToggleQuickBill}
-              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-all border ${
-                isQuickBill
-                  ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-xs ring-1 ring-amber-300'
-                  : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800/80'
-              }`}
+              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-all border ${isQuickBill
+                ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-xs ring-1 ring-amber-300'
+                : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800/80'
+                }`}
               title="Toggle Quick Bill mode for high-speed barcode and keyboard checkout"
             >
               <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-neutral-950 fill-neutral-950' : 'text-amber-400'}`} />
@@ -134,9 +134,8 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
               <Pill
                 variant={isQuickBill ? 'neutral' : 'brand'}
                 size="sm"
-                className={`text-[11px] font-bold px-2 py-0.5 min-h-[22px] ${
-                  isQuickBill ? 'bg-neutral-950 text-amber-300 border-neutral-950' : 'bg-emerald-800 text-emerald-200 border-emerald-700'
-                }`}
+                className={`text-[11px] font-bold px-2 py-0.5 min-h-[22px] ${isQuickBill ? 'bg-neutral-950 text-amber-300 border-neutral-950' : 'bg-emerald-800 text-emerald-200 border-emerald-700'
+                  }`}
               >
                 {isQuickBill ? 'ON' : 'OFF'}
               </Pill>
@@ -164,19 +163,17 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           {/* Printer status pill */}
           <button
             onClick={() => onSelectView('settings')}
-            className={`hidden lg:flex items-center gap-1.5 px-2 h-7 rounded-md text-[11px] font-medium transition-colors border ${
-              printerStatus === 'connected'
-                ? 'bg-emerald-800/70 text-emerald-100 border-emerald-600'
-                : 'bg-emerald-950/60 text-emerald-300/80 border-emerald-800/60 hover:bg-emerald-900/60'
-            }`}
+            className={`hidden lg:flex items-center gap-1.5 px-2 h-7 rounded-md text-[11px] font-medium transition-colors border ${printerStatus === 'connected'
+              ? 'bg-emerald-800/70 text-emerald-100 border-emerald-600'
+              : 'bg-emerald-950/60 text-emerald-300/80 border-emerald-800/60 hover:bg-emerald-900/60'
+              }`}
             title="Printer connection status. Click to open printer setup."
           >
             <Printer className="w-3.5 h-3.5 text-gold-300" />
             <span>{printerStatus === 'connected' ? activePrinterName || 'Printer Ready' : 'Printer Setup'}</span>
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                printerStatus === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'
-              }`}
+              className={`w-1.5 h-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
             />
           </button>
 
@@ -224,6 +221,9 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           >
             <HelpCircle className="w-4 h-4" />
           </button>
+
+          {/* Language Switcher */}
+          <LanguageSelector variant="dark" compact />
 
           {/* Theme toggle (Desktop) */}
           <button

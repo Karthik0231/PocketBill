@@ -127,3 +127,4 @@ export function validateAndSanitizePackJson(rawJson: string): PackValidationResu
 
   return { valid: true, pack: sanitizedPack };
 }
+

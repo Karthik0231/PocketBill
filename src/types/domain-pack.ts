@@ -76,3 +76,4 @@ export interface DomainPackState {
   customPacks: Record<string, DomainPackConfig>;
   overrides: Record<DomainPackId, Partial<UserLayoutOverrides>>;
 }
+

@@ -9,6 +9,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
 import { useToast } from '@/context/ToastContext';
 import { playSuccessChime, playBeep } from '@/lib/utils/sound';
+import { matchesTransliterated } from '@/lib/utils/transliteration';
 import { CustomerSelectModal } from './CustomerSelectModal';
 import { CustomItemModal } from './CustomItemModal';
 import { PaymentModal } from './PaymentModal';
@@ -342,7 +343,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       if (!q) return true;
 
       return (
-        p.name.toLowerCase().includes(q) ||
+        matchesTransliterated(p.name, q) ||
         (p.sku && p.sku.toLowerCase().includes(q)) ||
         (p.barcode && p.barcode.includes(q))
       );

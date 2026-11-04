@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from './Button';
 import { Input } from './Input';
+import { matchesTransliterated } from '@/lib/utils/transliteration';
 
 export type TableDensity = 'compact' | 'normal' | 'spacious';
 
@@ -130,10 +131,10 @@ export function DataTable<T extends Record<string, any>>({
         return searchableFields.some((field) => {
           if (typeof field === 'function') {
             const val = field(item);
-            return val ? String(val).toLowerCase().includes(query) : false;
+            return val ? matchesTransliterated(String(val), query) : false;
           }
           const val = item[field];
-          return val !== undefined && val !== null ? String(val).toLowerCase().includes(query) : false;
+          return val !== undefined && val !== null ? matchesTransliterated(String(val), query) : false;
         });
       }
 
@@ -142,7 +143,7 @@ export function DataTable<T extends Record<string, any>>({
         let val: any;
         if (col.accessor) val = col.accessor(item);
         else val = item[col.key];
-        return val !== undefined && val !== null ? String(val).toLowerCase().includes(query) : false;
+        return val !== undefined && val !== null ? matchesTransliterated(String(val), query) : false;
       });
     });
   }, [data, searchTerm, searchableFields, columns]);

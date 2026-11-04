@@ -36,3 +36,4 @@ export const BLANK_PACK: DomainPackConfig = {
   starterCategories: ['General'],
   sampleProducts: [],
 };
+

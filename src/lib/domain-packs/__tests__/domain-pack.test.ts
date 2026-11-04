@@ -187,3 +187,4 @@ describe('Sub-Phase D1: Domain Engine, Security, and State Preservation', () => 
     expect(await shouldWizardAutoOpen()).toBe(false);
   });
 });
+

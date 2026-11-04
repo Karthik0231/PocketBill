@@ -4,6 +4,7 @@ import { usePwa } from '@/context/PwaContext';
 import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } from 'lucide-react';
 import { Pill } from '@/components/ui/Pill';
 import { BackupBadge } from '@/components/layout/BackupBadge';
+import { LanguageSelector } from '@/components/common/LanguageSelector';
 
 interface ManagementTopNavProps {
   currentView: string;
@@ -153,6 +154,9 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
             <HelpCircle className="w-4 h-4" />
           </button>
         )}
+
+        {/* Language Switcher */}
+        <LanguageSelector variant="light" compact />
 
         {/* Theme toggle */}
         <button

@@ -61,7 +61,7 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, 'Nirmala UI', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Kannada Sangam MN', 'Kohinoor Devanagari', 'Tunga', 'Mangal', sans-serif;
     -webkit-tap-highlight-color: transparent;
     background-color: rgb(var(--surface));
     color: rgb(var(--text));

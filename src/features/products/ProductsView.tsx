@@ -165,9 +165,8 @@ export const ProductsView: React.FC = () => {
             e.stopPropagation();
             handleToggleFavorite(p);
           }}
-          className={`p-1 transition-colors ${
-            p.isFavorite ? 'text-amber-500 fill-amber-500' : 'text-neutral-300 hover:text-amber-500'
-          }`}
+          className={`p-1 transition-colors ${p.isFavorite ? 'text-amber-500 fill-amber-500' : 'text-neutral-300 hover:text-amber-500'
+            }`}
           title={p.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
         >
           <Star className={`w-4 h-4 ${p.isFavorite ? 'fill-amber-500' : ''}`} />
@@ -370,11 +369,10 @@ export const ProductsView: React.FC = () => {
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${
-                selectedCategory === cat
+              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${selectedCategory === cat
                   ? 'bg-[#162d24] text-white font-semibold shadow-xs'
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
-              }`}
+                }`}
             >
               {cat === 'all' ? 'All Categories' : cat}
             </button>
@@ -387,11 +385,10 @@ export const ProductsView: React.FC = () => {
             onClick={() =>
               setStockFilter(stockFilter === 'low_stock' ? 'all' : 'low_stock')
             }
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${
-              stockFilter === 'low_stock'
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'low_stock'
                 ? 'bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-            }`}
+              }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
             <span>Low Stock</span>
@@ -402,11 +399,10 @@ export const ProductsView: React.FC = () => {
             onClick={() =>
               setStockFilter(stockFilter === 'out_of_stock' ? 'all' : 'out_of_stock')
             }
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${
-              stockFilter === 'out_of_stock'
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'out_of_stock'
                 ? 'bg-rose-500/20 border-rose-500 text-rose-900 dark:text-rose-200 shadow-xs'
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
-            }`}
+              }`}
           >
             <XCircle className="w-3.5 h-3.5 text-rose-500" />
             <span>Out of Stock</span>
