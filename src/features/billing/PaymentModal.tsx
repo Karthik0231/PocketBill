@@ -4,6 +4,7 @@ import { formatCurrency, toPaise, toRupees, parseRupeesToPaise } from '@/lib/cal
 import { calculatePayments } from '@/lib/calculations/payments';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { buildUpiPayUri, generateQrDataUrl } from '@/lib/utils/qr';
 import { speakPaymentAnnouncement } from '@/lib/utils/voice';
 import { Modal } from '@/components/ui/Modal';
@@ -46,6 +47,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 }) => {
   const { settings } = useSettings();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [cashTenderedRupees, setCashTenderedRupees] = useState<number>(0);
   const [isFinalizing, setIsFinalizing] = useState(false);
@@ -209,20 +211,20 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   ].filter((v, i, a) => v >= grandTotalRupees && a.indexOf(v) === i);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Complete Payment & Checkout" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('pay.title')} maxWidth="lg">
       <div className="space-y-4">
         {/* Payable Header Card */}
         <div className="bg-[#162d24] text-white p-4 rounded-xl flex items-center justify-between shadow-xs">
           <div>
             <span className="text-xs uppercase tracking-wider text-brand-300 font-semibold">
-              Total Amount Payable
+              {tLang('pos.total_payable')}
             </span>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-0.5">
               {formatCurrency(grandTotalPaise)}
             </div>
           </div>
           <div className="text-right">
-            <span className="text-xs text-brand-200">Balance Due</span>
+            <span className="text-xs text-brand-200">{tLang('pos.balance_due')}</span>
             <div
               className={`text-base font-bold ${
                 paymentStats.balanceDuePaise > 0 ? 'text-amber-300' : 'text-emerald-400'
@@ -273,7 +275,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 mb-0.5" />
-                          <span className="text-[10px] truncate max-w-[50px]">{m.label}</span>
+                          <span className="text-[10px] truncate max-w-[50px]">
+                            {tLang('pay.' + (m.id === 'bank_transfer' ? 'netbanking' : m.id)) || m.label}
+                          </span>
                         </button>
                       );
                     })}
@@ -424,7 +428,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {upiPayments.length > 0 && upiId && (
               <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
-                <strong>Verification Notice:</strong> Customer scanning this QR sends money directly to your UPI ID. Please check your own UPI app or bank SMS notification to confirm receipt before finalizing.
+                <strong>Verification Notice:</strong> {tLang('pay.verified_notice')}
               </div>
             )}
           </div>
@@ -434,10 +438,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {payments.some((p) => p.method === 'cash') && (
           <div className="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-amber-900 dark:text-amber-200">
-              <span>Cash Tendered by Customer</span>
+              <span>{tLang('pay.tendered')}</span>
               {paymentStats.changeReturnedPaise > 0 && (
                 <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                  Change to Return: {formatCurrency(paymentStats.changeReturnedPaise)}
+                  {tLang('pay.change_return')}: {formatCurrency(paymentStats.changeReturnedPaise)}
                 </span>
               )}
             </div>

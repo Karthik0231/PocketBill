@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { printerService, PrinterConnectionStatus } from '@/lib/printing/printer-service';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { usePwa } from '@/context/PwaContext';
@@ -51,6 +52,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
   const { isInstalled, openInstallGuide } = usePwa();
+  const { t: tLang } = useTranslation();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [printerStatus, setPrinterStatus] = useState<PrinterConnectionStatus>(printerService.getStatus());
@@ -81,33 +83,38 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
   };
 
   const managementNavItems = [
-    { id: 'overview', label: 'Overview & Insights', icon: LayoutDashboard, desc: 'Sales metrics and daily reports' },
-    { id: 'products', label: 'Products & Stock', icon: Package, desc: 'Catalogue, inventory & pricing' },
-    { id: 'customers', label: 'Customers & Khata', icon: Users, desc: 'Directory, ledger and balances' },
-    { id: 'invoices', label: 'Invoice History', icon: FileText, desc: 'Past bills, refunds & duplicates' },
-    { id: 'reports', label: 'Reports & GST', icon: BarChart3, desc: 'GSTR-1, tax summary & exports' },
-    { id: 'settings', label: 'Settings', icon: Settings, desc: 'Store, printer, tax & backup' },
-    { id: 'help', label: 'Help & User Guide', icon: HelpCircle, desc: 'Keyboard shortcuts & tutorials' },
+    { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard, desc: 'Sales metrics and daily reports' },
+    { id: 'products', label: tLang('nav.products'), icon: Package, desc: 'Catalogue, inventory & pricing' },
+    { id: 'customers', label: tLang('nav.customers'), icon: Users, desc: 'Directory, ledger and balances' },
+    { id: 'invoices', label: tLang('nav.invoices'), icon: FileText, desc: 'Past bills, refunds & duplicates' },
+    { id: 'reports', label: tLang('nav.reports'), icon: BarChart3, desc: 'GSTR-1, tax summary & exports' },
+    { id: 'settings', label: tLang('nav.settings'), icon: Settings, desc: 'Store, printer, tax & backup' },
+    { id: 'help', label: tLang('nav.help'), icon: HelpCircle, desc: 'Keyboard shortcuts & tutorials' },
   ];
 
   return (
     <>
       <header className="h-12 bg-[#162d24] text-white px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-xs border-b border-emerald-950">
-        {/* Left: Terminal Brand & Store Info */}
+        {/* Left: Terminal Brand & Store Info (Clickable to jump directly to Settings) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-emerald-900 border border-emerald-700/60 flex items-center justify-center font-bold text-xs text-gold-300 shadow-2xs shrink-0">
-              PB
+          <button
+            type="button"
+            onClick={() => onSelectView('settings')}
+            className="flex items-center gap-2 min-w-0 text-left hover:bg-emerald-900/60 p-1 -ml-1 rounded-lg transition-colors cursor-pointer group"
+            title="Shop Details & Industry Pack. Click to edit in Settings"
+          >
+            <div className="w-7 h-7 rounded-md bg-emerald-900 border border-emerald-700/60 flex items-center justify-center font-bold text-xs text-gold-300 shadow-2xs shrink-0 group-hover:border-gold-400">
+              {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
             </div>
             <div className="leading-tight min-w-0">
-              <span className="font-bold text-xs tracking-tight text-white block truncate max-w-[110px] sm:max-w-xs">
+              <span className="font-bold text-xs tracking-tight text-white block truncate max-w-[110px] sm:max-w-xs group-hover:text-gold-200">
                 {settings.business.name || 'PocketBill POS'}
               </span>
               <span className="text-[10px] text-emerald-300/80 font-medium hidden sm:block">
-                Counter 01 • Cashier Terminal
+                Counter 01 • {settings.billing?.industry ? settings.billing.industry.toUpperCase() : 'STORE'}
               </span>
             </div>
-          </div>
+          </button>
 
           <div className="hidden xl:flex items-center gap-1.5 ml-2 pl-3 border-l border-emerald-800/60 text-xs">
             <span className="text-[11px] text-emerald-300/70">Next Invoice:</span>
@@ -130,7 +137,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
               title="Toggle Quick Bill mode for high-speed barcode and keyboard checkout"
             >
               <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-neutral-950 fill-neutral-950' : 'text-amber-400'}`} />
-              <span className="hidden sm:inline">Quick Bill</span>
+              <span className="hidden sm:inline">{tLang('pos.quick_bill_short')}</span>
               <Pill
                 variant={isQuickBill ? 'neutral' : 'brand'}
                 size="sm"
@@ -170,7 +177,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             title="Printer connection status. Click to open printer setup."
           >
             <Printer className="w-3.5 h-3.5 text-gold-300" />
-            <span>{printerStatus === 'connected' ? activePrinterName || 'Printer Ready' : 'Printer Setup'}</span>
+            <span>{printerStatus === 'connected' ? activePrinterName || 'Printer Ready' : tLang('pos.printer_setup')}</span>
             <span
               className={`w-1.5 h-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'
                 }`}
@@ -188,7 +195,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             title="Data stored safely in browser IndexedDB. Zero cloud latency."
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>100% Offline</span>
+            <span>{tLang('pos.offline_status')}</span>
           </div>
 
           {/* Persistent Install App Button on desktop */}
@@ -200,7 +207,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
               title="Install PocketBill onto this PC / tablet"
             >
               <Download className="w-3.5 h-3.5 text-gold-300" />
-              <span>Install App</span>
+              <span>{tLang('pos.install_app')}</span>
             </button>
           )}
 
@@ -241,7 +248,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
               className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-gold-400 text-neutral-950 font-bold text-xs hover:bg-gold-300 transition-all shadow-xs border border-gold-300"
               title="Access Management Workspace (Inventory, Customers, Invoices, Reports)"
             >
-              <span>Management</span>
+              <span>{tLang('pos.management_hub')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
@@ -39,17 +40,18 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
 }) => {
   const { settings } = useSettings();
   const { t, isModuleEnabled } = useDomain();
+  const { t: tLang } = useTranslation();
   const { showToast } = useToast();
   const { isInstalled, openInstallGuide } = usePwa();
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: `${t('itemPlural')} & Stock`, icon: Package },
-    { id: 'customers', label: t('customerPlural'), icon: Users },
-    { id: 'invoices', label: `${t('bill')} History`, icon: FileText },
-    { id: 'reports', label: 'Reports & GST', icon: BarChart3 },
-    { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'help', label: 'Help & User Guide', icon: HelpCircle },
+    { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
+    { id: 'products', label: tLang('nav.products'), icon: Package },
+    { id: 'customers', label: tLang('nav.customers'), icon: Users },
+    { id: 'invoices', label: tLang('nav.invoices'), icon: FileText },
+    { id: 'reports', label: tLang('nav.reports'), icon: BarChart3 },
+    { id: 'settings', label: tLang('nav.settings'), icon: Settings },
+    { id: 'help', label: tLang('nav.help'), icon: HelpCircle },
   ].filter((item) => {
     if (item.id === 'overview' || item.id === 'help' || item.id === 'settings') return true;
     return isModuleEnabled(item.id as any);
@@ -74,36 +76,44 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
     >
       <div>
         {/* Brand Header & Collapse Toggle */}
-        <div className="h-13 flex items-center justify-between px-3 border-b border-border">
+        <div className="h-14 flex items-center justify-between px-3 border-b border-border bg-surface-subtle/50">
           {!isCollapsed ? (
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-7 h-7 rounded-md bg-accent text-accent-text flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
-                PB
+            <button
+              type="button"
+              onClick={() => onSelectView('settings')}
+              className="flex items-center gap-2.5 overflow-hidden text-left hover:opacity-85 transition-opacity rounded-md -ml-1 p-1"
+              title="Shop details & industry pack. Click to edit in Settings"
+            >
+              <div className="w-8 h-8 rounded-lg bg-emerald-900 border border-emerald-700/60 text-gold-300 flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
+                {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
               </div>
-              <div className="overflow-hidden">
+              <div className="overflow-hidden min-w-0">
                 <span className="font-bold text-xs text-content tracking-tight block truncate">
-                  Management Hub
+                  {settings.business.name || tLang('pos.management_hub')}
                 </span>
-                <span className="text-[10px] text-accent font-semibold uppercase tracking-wider block">
-                  Back Office
+                <span className="text-[10px] text-content-muted font-semibold tracking-wider block truncate">
+                  {tLang('pos.back_office')} • {settings.billing?.industry ? settings.billing.industry.toUpperCase() : 'STORE'}
                 </span>
               </div>
-            </div>
+            </button>
           ) : (
-            <div className="w-8 h-8 mx-auto rounded-md bg-accent text-accent-text flex items-center justify-center font-bold text-xs shadow-2xs">
-              PB
-            </div>
+            <button
+              type="button"
+              onClick={() => onSelectView('settings')}
+              className="w-8 h-8 mx-auto rounded-lg bg-emerald-900 border border-emerald-700/60 text-gold-300 flex items-center justify-center font-bold text-xs shadow-2xs hover:opacity-85 transition-opacity"
+              title="Shop details & industry pack. Click to edit in Settings"
+            >
+              {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
+            </button>
           )}
 
           <button
             onClick={onToggleCollapse}
-            className={`p-1.5 rounded-md text-content-muted hover:text-content hover:bg-surface-subtle transition-colors ${
-              isCollapsed ? 'hidden' : 'block'
-            }`}
-            title="Collapse sidebar rail"
-            aria-label="Collapse sidebar rail"
+            className="p-1.5 rounded-lg border border-border bg-surface-subtle hover:bg-surface-raised text-content-muted hover:text-content transition-colors shrink-0 shadow-2xs"
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <ChevronLeft className="w-4 h-4" />
+            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
         </div>
 
@@ -119,7 +129,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             <ShoppingCart className="w-4 h-4 text-emerald-100 shrink-0" />
             {!isCollapsed && (
               <div className="flex items-center justify-between flex-1">
-                <span>Billing Terminal</span>
+                <span>{tLang('nav.billing')}</span>
                 {activeItemCount > 0 ? (
                   <Pill variant="warning" size="sm" tabular className="font-bold">
                     {activeItemCount}
@@ -204,7 +214,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 title="Install PocketBill onto your PC or tablet"
               >
                 <Download className="w-3.5 h-3.5 text-emerald-100" />
-                <span>Install App</span>
+                <span>{tLang('pos.install_app')}</span>
               </button>
             )}
             <div className="flex items-center justify-between mb-1.5">
@@ -222,7 +232,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               </button>
             </div>
             <p className="text-[11px] text-content-muted">
-              IndexedDB Persistent • 100% Offline
+              IndexedDB Persistent • {tLang('pos.offline_status')}
             </p>
           </div>
         )}

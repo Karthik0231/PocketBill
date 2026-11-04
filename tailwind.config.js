@@ -26,6 +26,9 @@ export default {
           DEFAULT: '#162d24',
           dark: '#0e1f18',
         },
+        neutral: {
+          850: '#1a221e',
+        },
         gold: {
           50: '#fbf9f1',
           100: '#f5f0dd',

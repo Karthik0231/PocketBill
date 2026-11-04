@@ -3,6 +3,7 @@ import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users
 import { BottomSheet } from '../ui/BottomSheet';
 import { usePwa } from '@/context/PwaContext';
 import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { BackupBadge } from '@/components/layout/BackupBadge';
 
 interface BottomNavProps {
@@ -21,12 +22,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const [showMore, setShowMore] = useState(false);
   const { isInstalled, openInstallGuide } = usePwa();
   const { t } = useDomain();
+  const { t: tLang } = useTranslation();
 
   const navItems = [
-    { id: 'billing', label: `New ${t('bill')}`, icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: t('itemPlural'), icon: Package },
-    { id: 'invoices', label: 'History', icon: FileText },
+    { id: 'billing', label: tLang('nav.new_bill'), icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
+    { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
+    { id: 'products', label: tLang('nav.products'), icon: Package },
+    { id: 'invoices', label: tLang('nav.invoices'), icon: FileText },
   ];
 
   return (
@@ -71,7 +73,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             }`}
           >
             <MoreHorizontal className="w-5 h-5" />
-            <span className="text-[10px] mt-0.5 tracking-tight">More</span>
+            <span className="text-[10px] mt-0.5 tracking-tight">{tLang('pos.more')}</span>
           </button>
         </div>
       </nav>
@@ -91,7 +93,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             }`}
           >
             <Users className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-            <span className="text-xs font-semibold">Customers</span>
+            <span className="text-xs font-semibold">{tLang('nav.customers')}</span>
           </button>
 
           <button
@@ -106,7 +108,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             }`}
           >
             <BarChart3 className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-            <span className="text-xs font-semibold">Reports</span>
+            <span className="text-xs font-semibold">{tLang('nav.reports')}</span>
           </button>
 
           <button
@@ -121,7 +123,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             }`}
           >
             <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-            <span className="text-xs font-semibold">Settings</span>
+            <span className="text-xs font-semibold">{tLang('nav.settings')}</span>
           </button>
 
           {/* Mobile Last Backup Indicator in More Drawer */}

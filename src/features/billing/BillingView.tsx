@@ -7,6 +7,7 @@ import { calculateInvoice } from '@/lib/calculations/invoice-calculator';
 import { determineIsInterState } from '@/lib/calculations/gst';
 import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useToast } from '@/context/ToastContext';
 import { playSuccessChime, playBeep } from '@/lib/utils/sound';
 import { matchesTransliterated } from '@/lib/utils/transliteration';
@@ -114,6 +115,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 }) => {
   const { settings, updateSettings } = useSettings();
   const { t } = useDomain();
+  const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
@@ -988,7 +990,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   placeholder={
                     isQuickBill
                       ? 'Type name or barcode, press Enter... [F2]'
-                      : `Search ${t('itemPlural').toLowerCase()} by name, SKU or barcode... [F2]`
+                      : tLang('pos.search_placeholder')
                   }
                   value={productSearch}
                   onChange={(e) => {
@@ -1016,7 +1018,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 title="Camera Barcode Scanner"
               >
                 <Camera className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-300" />
-                <span className="hidden sm:inline">Camera</span>
+                <span className="hidden sm:inline">{tLang('pos.camera')}</span>
               </Button>
 
               <Button
@@ -1027,7 +1029,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 title="Add custom item not in catalogue"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
-                <span className="hidden sm:inline">Custom</span>
+                <span className="hidden sm:inline">{tLang('pos.custom')}</span>
               </Button>
 
               {/* Grid / List Layout Toggle */}
@@ -1077,7 +1079,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 {categories.map((cat) => {
                   const isSelected = selectedCategory === cat;
                   const isFav = cat === 'favorites';
-                  const label = isFav ? 'Favourites' : cat === 'all' ? `All ${t('itemPlural')}` : cat;
+                  const label = isFav ? tLang('pos.favourites') : cat === 'all' ? tLang('pos.all_products') : cat;
                   return (
                     <button
                       key={cat}
@@ -1141,7 +1143,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         : 'text-neutral-500'
                     }`}
                   >
-                    All Stock
+                    {tLang('pos.all_stock')}
                   </button>
                   <button
                     type="button"
@@ -1155,7 +1157,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         : 'text-neutral-500'
                     }`}
                   >
-                    In Stock
+                    {tLang('pos.in_stock')}
                   </button>
                   <button
                     type="button"
@@ -1169,7 +1171,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         : 'text-neutral-500'
                     }`}
                   >
-                    Low Stock
+                    {tLang('pos.low_stock')}
                   </button>
                 </div>
 
@@ -1179,10 +1181,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   onChange={(e) => setSortOption(e.target.value as any)}
                   className="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-lg py-1 px-2 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 focus:ring-1 focus:ring-brand-500"
                 >
-                  <option value="popular">Popular First</option>
-                  <option value="name_asc">Name (A-Z)</option>
-                  <option value="price_asc">Price (Low-High)</option>
-                  <option value="price_desc">Price (High-Low)</option>
+                  <option value="popular">{tLang('pos.popular_first')}</option>
+                  <option value="name_asc">{tLang('pos.name_az')}</option>
+                  <option value="price_asc">{tLang('pos.price_low_high')}</option>
+                  <option value="price_desc">{tLang('pos.price_high_low')}</option>
                   <option value="stock_desc">Highest Stock</option>
                 </select>
               </div>
@@ -1220,8 +1222,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       onClick={() => handleAddProduct(p)}
                       className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group min-w-[150px] ${
                         cartItem
-                          ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/30 ring-2 ring-emerald-500 shadow-xs'
-                          : 'border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5] dark:bg-neutral-850 hover:border-emerald-400 dark:hover:border-emerald-600 hover:shadow-xs'
+                          ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-xs'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a221e] hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-xs'
                       } ${!canAdd ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       {/* Cart Quantity Badge if in cart */}
@@ -1382,7 +1384,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             >
               <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
               <span className="truncate">
-                {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
+                {selectedCustomer ? selectedCustomer.name : tLang('pos.walk_in')}
               </span>
               {selectedCustomer?.phone && (
                 <span className="text-[10px] text-neutral-400 shrink-0">
@@ -1424,7 +1426,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 title="View parked bills"
               >
                 <PlayCircle className="w-3.5 h-3.5 text-amber-600" />
-                <span>Parked</span>
+                <span>{tLang('pos.parked')}</span>
                 {heldBillsCount > 0 && (
                   <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
                     {heldBillsCount}
@@ -1434,9 +1436,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 text-neutral-500 text-[11px]">
-              <span>Items: <strong>{billItems.length}</strong></span>
+              <span>{tLang('pos.items')}: <strong>{billItems.length}</strong></span>
               <span>•</span>
-              <span>Units: <strong>{billItems.reduce((acc, it) => acc + it.quantity, 0)}</strong></span>
+              <span>{tLang('pos.units')}: <strong>{billItems.reduce((acc, it) => acc + it.quantity, 0)}</strong></span>
               {billItems.length > 0 && (
                 <button
                   onClick={handleClearBill}
@@ -1456,7 +1458,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <div className="py-12 text-center text-neutral-400">
                   <ShoppingBag className="w-9 h-9 mx-auto mb-2 opacity-40 text-neutral-400" />
                   <p className="font-semibold text-xs text-neutral-600 dark:text-neutral-300">
-                    Your cart is currently empty
+                    {tLang('pos.cart_empty')}
                   </p>
                   <p className="text-[11px] text-neutral-400 mt-1 max-w-[200px] mx-auto">
                     Tap product cards on the left or scan barcode to begin billing.
@@ -1596,7 +1598,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
                     <Percent className="w-3.5 h-3.5" />
-                    Overall Discount
+                    {tLang('pos.overall_discount')}
                   </span>
                   <div className="flex items-center gap-1 w-28">
                     <input
@@ -1624,7 +1626,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
                       <Truck className="w-3.5 h-3.5" />
-                      Delivery / Freight
+                      {tLang('pos.delivery_freight')}
                     </span>
                     <input
                       type="number"
@@ -1642,19 +1644,19 @@ export const BillingView: React.FC<BillingViewProps> = ({
             {/* TOTALS BREAKDOWN */}
             <div className="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
               <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
-                <span>Taxable Amount</span>
+                <span>{tLang('pos.taxable_amount')}</span>
                 <span className="font-semibold tabular-nums">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
               </div>
 
               {computedInvoice.taxTotalPaise > 0 && (
                 isInterState ? (
                   <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
-                    <span>IGST</span>
+                    <span>{tLang('pos.igst')}</span>
                     <span className="font-semibold tabular-nums">{formatCurrency(computedInvoice.igstTotalPaise)}</span>
                   </div>
                 ) : (
                   <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
-                    <span>CGST + SGST</span>
+                    <span>{tLang('pos.cgst_sgst')}</span>
                     <span className="font-semibold tabular-nums">
                       {formatCurrency(computedInvoice.cgstTotalPaise + computedInvoice.sgstTotalPaise)}
                     </span>
@@ -1664,7 +1666,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
               {computedInvoice.roundOffPaise !== 0 && (
                 <div className="flex justify-between text-neutral-500">
-                  <span>Round Off</span>
+                  <span>{tLang('pos.round_off')}</span>
                   <span className="font-semibold tabular-nums">
                     {computedInvoice.roundOffPaise > 0 ? '+' : ''}
                     {formatCurrency(computedInvoice.roundOffPaise)}
@@ -1677,10 +1679,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
             <div className="p-3.5 rounded-xl bg-[#162d24] text-white flex items-center justify-between shadow-xs">
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
-                  Grand Total
+                  {tLang('pos.grand_total')}
                 </span>
                 <span className="text-xs text-neutral-300 font-medium">
-                  {billItems.length} items
+                  {billItems.length} {tLang('pos.items')}
                 </span>
               </div>
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white tabular-nums">
@@ -1699,7 +1701,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     disabled={billItems.length === 0}
                     className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
                   >
-                    Exact Cash [Pay]
+                    {tLang('pos.exact_cash')}
                   </Button>
                   <Button
                     variant="outline"
@@ -1708,7 +1710,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     disabled={billItems.length === 0}
                     className="w-full text-xs sm:text-sm font-bold bg-neutral-900 hover:bg-neutral-800 text-white border-neutral-900"
                   >
-                    Split / UPI [F8]
+                    {tLang('pos.split_upi')}
                   </Button>
                 </div>
               ) : (
@@ -1719,7 +1721,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   className="w-full h-12 rounded-xl flex items-center justify-center gap-2 text-base font-bold shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   <CreditCard className="w-5 h-5 text-white" />
-                  <span>Proceed to Payment [F8]</span>
+                  <span>{tLang('pos.proceed_payment')}</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </button>
               )}
