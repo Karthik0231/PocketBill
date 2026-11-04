@@ -12,6 +12,36 @@ export function generateGarmentSku(baseCode: string, size: string, color: string
   return `${cleanBase}-${cleanSize}-${cleanColor}`;
 }
 
+export interface GarmentVariantStock {
+  size: string;
+  color: string;
+  sku: string;
+  stockQty: number;
+}
+
+/**
+ * Builds a 2D size-color variant matrix with dedicated SKUs and stock tracking.
+ */
+export function buildGarmentMatrix(
+  baseCode: string,
+  sizes: string[],
+  colors: string[],
+  initialStock: number = 0
+): GarmentVariantStock[] {
+  const variants: GarmentVariantStock[] = [];
+  for (const s of sizes) {
+    for (const c of colors) {
+      variants.push({
+        size: s,
+        color: c,
+        sku: generateGarmentSku(baseCode, s, c),
+        stockQty: initialStock,
+      });
+    }
+  }
+  return variants;
+}
+
 export const GARMENTS_PACK: DomainPackConfig = {
   id: 'garments-apparel',
   version: 1,

@@ -12,6 +12,23 @@ export function calculateFractionalPrice(unitPricePaise: number, quantity: numbe
   return Math.round(unitPricePaise * quantity);
 }
 
+/**
+ * Calculates cutting waste for wire, pipe, or rod when cutting standard stock lengths.
+ * E.g., standard pipe 6.0m, requested cuts: 4 pieces of 1.4m = 5.6m used, 0.4m scrap/offcut waste.
+ */
+export function calculateCuttingWaste(
+  stockLength: number,
+  cutPieces: { length: number; count: number }[]
+): { totalUsed: number; remainingOffcut: number; wastePercentage: number } {
+  let totalUsed = 0;
+  for (const piece of cutPieces) {
+    totalUsed += piece.length * piece.count;
+  }
+  const remainingOffcut = Math.max(0, Number((stockLength - totalUsed).toFixed(3)));
+  const wastePercentage = stockLength > 0 ? Number(((remainingOffcut / stockLength) * 100).toFixed(1)) : 0;
+  return { totalUsed, remainingOffcut, wastePercentage };
+}
+
 export const HARDWARE_PACK: DomainPackConfig = {
   id: 'hardware-electrical',
   version: 1,

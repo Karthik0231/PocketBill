@@ -23,10 +23,52 @@ export interface KotItem {
 export interface KotTicket {
   kotNumber: number;
   tableNumber: string;
+  roundNumber?: number;
   timestamp: string;
   stewardName?: string;
   orderType: 'dine-in' | 'takeaway' | 'delivery';
   items: KotItem[];
+}
+
+/**
+ * Splits a total bill amount in integer paise equally across N people.
+ * Distributes remainder 1 paise to first guests so the sum matches totalPaise exactly.
+ */
+export function splitBillPaise(totalPaise: number, numGuests: number): number[] {
+  if (numGuests <= 1 || totalPaise <= 0) return [Math.max(0, totalPaise)];
+  const baseShare = Math.floor(totalPaise / numGuests);
+  const remainder = totalPaise % numGuests;
+
+  const shares: number[] = [];
+  for (let i = 0; i < numGuests; i++) {
+    shares.push(baseShare + (i < remainder ? 1 : 0));
+  }
+  return shares;
+}
+
+export interface QsrDailyTokenCounter {
+  date: string; // YYYY-MM-DD
+  lastTokenNumber: number;
+}
+
+/**
+ * Generates next sequential token for QSR / fast food, resetting at midnight or date rollover.
+ */
+export function getNextTokenNumber(
+  current: QsrDailyTokenCounter | null | undefined,
+  today: string
+): { counter: QsrDailyTokenCounter; nextToken: number } {
+  if (!current || current.date !== today) {
+    return {
+      counter: { date: today, lastTokenNumber: 1 },
+      nextToken: 1,
+    };
+  }
+  const nextToken = current.lastTokenNumber + 1;
+  return {
+    counter: { date: today, lastTokenNumber: nextToken },
+    nextToken,
+  };
 }
 
 /**
@@ -36,7 +78,8 @@ export function formatKotTicketText(kot: KotTicket): string {
   const lines: string[] = [];
   lines.push('================================');
   lines.push(`     KITCHEN ORDER TICKET       `);
-  lines.push(`KOT #: ${kot.kotNumber}  Table: ${kot.tableNumber}`);
+  const roundInfo = kot.roundNumber ? `  (Round #${kot.roundNumber})` : '';
+  lines.push(`KOT #: ${kot.kotNumber}  Table: ${kot.tableNumber}${roundInfo}`);
   lines.push(`Type: ${kot.orderType.toUpperCase()}  Time: ${kot.timestamp.substring(11, 16)}`);
   if (kot.stewardName) {
     lines.push(`Steward: ${kot.stewardName}`);

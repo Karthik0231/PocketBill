@@ -82,10 +82,30 @@ Autonomous execution completed across all engineering blocks for PocketBill 2.0 
 - Machine fingerprint generation, seat limits, expiry enforcement, and reseller branding metadata.
 - Fully verified via unit test suite.
 
+### 13. Completion Pass - Block A: Money Integrity Hardening
+- Commit: `0c50bfb`
+- Complete audit and eradication of float calculations across forms, billing cart, payment modal, khata, CSV, QR, and reports.
+- Integer-paise single source of truth with pure integer arithmetic helpers (`formatPaiseToRupeeString`, `parseRupeesToPaise`).
+- Database v2-to-v3/v4/v5 migration verified with Rs 50 product and Rs 120.50 customer balance test suite.
+
+### 14. Completion Pass - Block B: Security Hardening & RBAC
+- Commit: `88810f7`
+- Upgraded staff PIN hashing to PBKDF2 (SHA-256, 100,000 iterations) using Web Crypto API.
+- Implemented brute-force lockout delay (5 consecutive failed attempts lock terminal for 60 seconds).
+- RBAC permissions and data sanitization preventing cashiers from inspecting cost price, profit margins, or cancelling invoices.
+- Offline licensing upgraded to Ed25519 asymmetric cryptography.
+
+### 15. Completion Pass - Block C: Deepen Three Packs, Reconcile Ten Verticals
+- Schema: Dexie version 5 with domain tables (`medicineBatches`, `scheduleHRegister`, `diningTables`, `runningOrders`, `kotTickets`, `sevas`, `devotees`, `sevaBookings`, `donations`, `hundiCollections`, `jobCards`).
+- Pharmacy: FEFO batch sorting, 30/60/90 day expiry alert levels, strip vs loose unit math without float division, Schedule H/H1 statutory register text formatting with statutory medical prescription warning.
+- Restaurant: Table seating layout, KOT ticket generator with round numbers, steward, modifiers, integer-paise bill split with remainder distribution, daily token counter with midnight rollover.
+- Temple: Devotee Sankalpa text generator with Gothra/Nakshatra/Rashi, Section 80G tax exemption donation receipt generator with Indian numbering words and auditor advisory note, Hundi denomination counter (including 2000 denomination) with Web Audio synthesized bell chime.
+- Remaining Verticals: Garments size-color SKU matrix with stock, Electronics Luhn-checked 15-digit IMEI tracking and repair job card, Hardware fractional units and cutting scrap waste calculation, Supermarket weighing scale EAN-13 (20 prefix) barcode parser and wholesale party rates, Salon stylist assignment and appointment schedule slots, Kirana loose weight pricing, General Retail fallback.
+
 ---
 
 ## Verification Metrics
-- Total Unit Tests: 115 passing across 23 test suites.
+- Total Unit Tests: 139 passing across 26 test suites.
 - TypeScript Diagnostics: 0 errors (`tsc --noEmit` clean).
-- Production Build: Vite PWA build passing (main bundle 228.11 kB / 66.89 kB gzipped).
+- Production Build: Vite PWA build passing (main bundle 233.55 kB / 68.53 kB gzipped).
 - Zero-Emoji Compliance: 100% verified across `src/` and `public/`.

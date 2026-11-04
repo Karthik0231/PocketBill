@@ -10,6 +10,17 @@ import {
   Product,
   StockMovement,
   DEFAULT_PRINTER_SETTINGS,
+  MedicineBatch,
+  ScheduleHEntry,
+  DiningTable,
+  RunningOrder,
+  KotTicket,
+  SevaItem,
+  Devotee,
+  SevaBooking,
+  TempleDonation,
+  HundiCollection,
+  ElectronicJobCard,
 } from '@/types/models';
 import { AuditLogEntry, StaffUser } from '@/types/auth';
 
@@ -44,6 +55,17 @@ export class PocketBillDatabase extends Dexie {
   cashMovements!: Table<CashMovement, number>;
   auditLogs!: Table<AuditLogEntry, number>;
   staffUsers!: Table<StaffUser, string>;
+  medicineBatches!: Table<MedicineBatch, number>;
+  scheduleHRegister!: Table<ScheduleHEntry, number>;
+  diningTables!: Table<DiningTable, number>;
+  runningOrders!: Table<RunningOrder, number>;
+  kotTickets!: Table<KotTicket, number>;
+  sevas!: Table<SevaItem, number>;
+  devotees!: Table<Devotee, number>;
+  sevaBookings!: Table<SevaBooking, number>;
+  donations!: Table<TempleDonation, number>;
+  hundiCollections!: Table<HundiCollection, number>;
+  jobCards!: Table<ElectronicJobCard, number>;
 
   constructor() {
     super('PocketBillDB');
@@ -216,6 +238,59 @@ export class PocketBillDatabase extends Dexie {
             timestamp: new Date().toISOString(),
           };
           throw new Error(`Database migration to version 4 failed: ${e?.message || e}`);
+        }
+      });
+
+    this.version(5)
+      .stores({
+        products:
+          '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt, sellingPricePaise, [category+name], [isActive+category]',
+        customers:
+          '++id, name, phone, gstin, updatedAt, outstandingBalancePaise, [name+phone]',
+        invoices:
+          '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise, [customerId+date], [status+date]',
+        stockMovements: '++id, productId, type, date, [productId+date]',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt, [customerId+date]',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date, [shiftId+date]',
+        auditLogs: '++id, timestamp, actorRole, action, severity, [actorRole+timestamp]',
+        staffUsers: '&id, role, isActive',
+        medicineBatches: '++id, productId, batchNumber, expiryDate, stockQuantity, [productId+expiryDate]',
+        scheduleHRegister: '++id, date, patientName, doctorName, medicineName, invoiceNumber',
+        diningTables: '++id, tableNumber, capacity, status',
+        runningOrders: '++id, tableNumber, status, createdAt',
+        kotTickets: '++id, orderId, tableNumber, printedAt',
+        sevas: '++id, name, category, pricePaise, isActive',
+        devotees: '++id, name, phone, gothra, nakshatra',
+        sevaBookings: '++id, sevaId, devoteeId, date, slipNumber',
+        donations: '++id, devoteeId, receiptNumber, date, is80GEligible',
+        hundiCollections: '++id, date, boxNumber',
+        jobCards: '++id, jobNumber, customerPhone, status, createdAt',
+      })
+      .upgrade(async (tx) => {
+        try {
+          const tablesTable = tx.table('diningTables');
+          const tCount = await tablesTable.count();
+          if (tCount === 0) {
+            await tablesTable.bulkAdd([
+              { tableNumber: 'T1', capacity: 4, status: 'available' },
+              { tableNumber: 'T2', capacity: 4, status: 'available' },
+              { tableNumber: 'T3', capacity: 2, status: 'available' },
+              { tableNumber: 'T4', capacity: 6, status: 'available' },
+              { tableNumber: 'Parcel', capacity: 1, status: 'available' },
+            ]);
+          }
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 5,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          throw new Error(`Database migration to version 5 failed: ${e?.message || e}`);
         }
       });
   }

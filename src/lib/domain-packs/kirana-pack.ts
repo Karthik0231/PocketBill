@@ -3,6 +3,15 @@ import { INDUSTRY_PRESETS } from '@/lib/data/industry-presets';
 
 const kiranaPreset = INDUSTRY_PRESETS.kirana;
 
+/**
+ * Calculates loose weight price in integer paise for grams sold at per-kg price.
+ * Example: 250 grams at Rs 140/kg (14000 paise/kg) -> (14000 * 250) / 1000 = 3500 paise.
+ */
+export function calculateLooseWeightPaise(pricePerKgPaise: number, grams: number): number {
+  if (pricePerKgPaise <= 0 || grams <= 0) return 0;
+  return Math.round((pricePerKgPaise * grams) / 1000);
+}
+
 export const KIRANA_PACK: DomainPackConfig = {
   id: 'kirana-general',
   version: 1,

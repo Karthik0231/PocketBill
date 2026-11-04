@@ -1,4 +1,6 @@
 import { DomainPackConfig } from '@/types/domain-pack';
+import { paiseToWords } from '@/lib/utils/number-to-words';
+import { formatPaiseToRupeeString } from '@/lib/calculations/money';
 
 export const GOTHRA_LIST = [
   'Kashyapa',
@@ -89,13 +91,14 @@ export function generateSankalpaText(s: SankalpaDetails): string {
 }
 
 export interface HundiDenominations {
-  n500: number;
-  n200: number;
-  n100: number;
-  n50: number;
-  n20: number;
-  n10: number;
-  coins: number; // in whole Rupees
+  n2000?: number;
+  n500?: number;
+  n200?: number;
+  n100?: number;
+  n50?: number;
+  n20?: number;
+  n10?: number;
+  coins?: number; // in whole Rupees
 }
 
 /**
@@ -103,6 +106,7 @@ export interface HundiDenominations {
  */
 export function calculateHundiTotalPaise(d: HundiDenominations): number {
   const rupees =
+    (d.n2000 || 0) * 2000 +
     (d.n500 || 0) * 500 +
     (d.n200 || 0) * 200 +
     (d.n100 || 0) * 100 +
@@ -112,6 +116,57 @@ export function calculateHundiTotalPaise(d: HundiDenominations): number {
     (d.coins || 0);
 
   return Math.round(rupees * 100);
+}
+
+export const TEMPLE_80G_STATUTORY_NOTE =
+  'Confirm 80G tax exemption details with your auditor or tax advisor';
+
+export interface DonationReceipt80GData {
+  institutionName: string;
+  registrationNumber80G: string;
+  circularRef: string;
+  receiptNumber: string;
+  date: string;
+  donorName: string;
+  donorPan?: string;
+  donorAddress?: string;
+  amountPaise: number;
+  purpose: string;
+  authorizedSignatory?: string;
+}
+
+/**
+ * Formats a valid Indian Section 80G Charitable Donation Tax Exemption Receipt.
+ */
+export function format80GReceiptText(d: DonationReceipt80GData): string {
+  const lines: string[] = [];
+  lines.push('================================================================');
+  lines.push(`       ${d.institutionName.toUpperCase()}        `);
+  lines.push('           DONATION RECEIPT UNDER SECTION 80G           ');
+  lines.push(`80G Registration No: ${d.registrationNumber80G}`);
+  lines.push(`Statutory Authority Ref: ${d.circularRef}`);
+  lines.push('================================================================');
+  lines.push(`Receipt No: ${d.receiptNumber.padEnd(20, ' ')} Date: ${d.date}`);
+  lines.push(`Received with thanks from: ${d.donorName}`);
+  if (d.donorPan) {
+    lines.push(`Donor PAN: ${d.donorPan}`);
+  }
+  if (d.donorAddress) {
+    lines.push(`Donor Address: ${d.donorAddress}`);
+  }
+  lines.push(`Purpose / Seva: ${d.purpose}`);
+  lines.push('----------------------------------------------------------------');
+  const rupeeStr = formatPaiseToRupeeString(d.amountPaise);
+  lines.push(`Amount (in figures): Rs. ${rupeeStr}`);
+  lines.push(`Amount (in words): ${paiseToWords(d.amountPaise)}`);
+  lines.push('----------------------------------------------------------------');
+  lines.push(`Note: ${TEMPLE_80G_STATUTORY_NOTE}.`);
+  lines.push('Eligible for 50% deduction under Section 80G of Income Tax Act, 1961.');
+  if (d.authorizedSignatory) {
+    lines.push(`Authorized Signatory: ${d.authorizedSignatory}`);
+  }
+  lines.push('================================================================');
+  return lines.join('\n');
 }
 
 /**

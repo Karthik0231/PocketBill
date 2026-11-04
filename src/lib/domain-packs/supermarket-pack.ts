@@ -3,6 +3,52 @@ import { INDUSTRY_PRESETS } from '@/lib/data/industry-presets';
 
 const preset = INDUSTRY_PRESETS.supermarket;
 
+/**
+ * Decodes electronic weighing scale EAN-13 barcodes.
+ * Standard format: 20 + 5-digit item code + 5-digit weight (grams) + 1 check digit.
+ * Example: "2012345015009" -> itemCode: "12345", weight: 1.500 kg (1500 grams).
+ */
+export function parseScaleBarcode(barcode: string): {
+  isScaleBarcode: boolean;
+  itemCode?: string;
+  weightGrams?: number;
+  weightKg?: number;
+} {
+  const clean = barcode.trim();
+  if (clean.length !== 13 || !clean.startsWith('20')) {
+    return { isScaleBarcode: false };
+  }
+
+  const itemCode = clean.substring(2, 7);
+  const gramsStr = clean.substring(7, 12);
+  const weightGrams = parseInt(gramsStr, 10);
+
+  if (isNaN(weightGrams)) {
+    return { isScaleBarcode: false };
+  }
+
+  return {
+    isScaleBarcode: true,
+    itemCode,
+    weightGrams,
+    weightKg: Number((weightGrams / 1000).toFixed(3)),
+  };
+}
+
+/**
+ * Determines pricing tier based on party type (retail vs wholesale/party rate).
+ */
+export function getEffectivePricePaise(
+  retailPricePaise: number,
+  wholesalePricePaise?: number,
+  isWholesaleParty: boolean = false
+): number {
+  if (isWholesaleParty && wholesalePricePaise && wholesalePricePaise > 0) {
+    return wholesalePricePaise;
+  }
+  return retailPricePaise;
+}
+
 export const SUPERMARKET_PACK: DomainPackConfig = {
   id: 'supermarket-mart',
   version: 1,

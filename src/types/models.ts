@@ -408,3 +408,175 @@ export interface AppSettings {
   onboardingCompleted?: boolean;
 }
 
+// ----------------------------------------------------
+// Pharmacy Domain Models
+// ----------------------------------------------------
+export interface MedicineBatch {
+  id?: number;
+  productId: number;
+  productName?: string;
+  batchNumber: string;
+  expiryDate: string; // YYYY-MM
+  purchaseDate?: string;
+  mrpPaise: number;
+  purchaseRatePaise?: number;
+  costPricePaise?: number;
+  stockQuantity?: number;
+  qtyAvailable?: number;
+  stripPackSize?: number;
+  isScheduleH?: boolean;
+  createdAt?: string;
+}
+
+export interface ScheduleHEntry {
+  id?: number;
+  date: string;
+  patientName: string;
+  patientPhone?: string;
+  patientAddress?: string;
+  doctorName: string;
+  doctorRegNo?: string;
+  medicineName: string;
+  batchNumber: string;
+  quantity: number;
+  unit: string;
+  invoiceNumber?: string;
+  createdAt?: string;
+}
+
+// ----------------------------------------------------
+// Restaurant Domain Models
+// ----------------------------------------------------
+export type TableStatus = 'available' | 'occupied' | 'billed';
+
+export interface DiningTable {
+  id?: number;
+  tableNumber: string; // e.g. "T1", "T2", "Parcel-01"
+  capacity: number;
+  status: TableStatus;
+  activeOrderId?: number;
+  openedAt?: string;
+}
+
+export interface RunningOrderItem {
+  id: string;
+  productId: number;
+  name: string;
+  quantity: number;
+  unitPricePaise: number;
+  modifiers?: string[]; // e.g. ["Less spicy", "No onion"]
+  kotPrinted?: boolean;
+}
+
+export interface RunningOrder {
+  id?: number;
+  tableNumber: string;
+  status: 'open' | 'billed' | 'settled';
+  items: RunningOrderItem[];
+  tokenNumber?: number;
+  isParcel?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KotTicket {
+  id?: number;
+  orderId: number;
+  tableNumber: string;
+  ticketNumber: number;
+  itemsJson: string; // Array<{ name: string; quantity: number; modifiers?: string[] }>
+  printedAt: string;
+  isReprint: boolean;
+}
+
+// ----------------------------------------------------
+// Temple & Trust Domain Models
+// ----------------------------------------------------
+export interface SevaItem {
+  id?: number;
+  name: string;
+  category: string; // e.g. "Daily Pooja", "Abhisheka & Homa", "Special Seva", "Anna Daana"
+  pricePaise: number;
+  maxCapacityDaily: number;
+  isActive: boolean;
+  description?: string;
+}
+
+export interface Devotee {
+  id?: number;
+  name: string;
+  phone?: string;
+  gothra?: string;
+  nakshatra?: string;
+  rashi?: string;
+  address?: string;
+  panNumber?: string;
+  totalDonationsPaise: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SevaBooking {
+  id?: number;
+  sevaId: number;
+  sevaName: string;
+  devoteeId?: number;
+  devoteeName: string;
+  devoteePhone?: string;
+  gothra?: string;
+  nakshatra?: string;
+  rashi?: string;
+  sankalpaNotes?: string;
+  date: string; // YYYY-MM-DD
+  pricePaise: number;
+  paymentStatus: 'paid' | 'unpaid';
+  slipNumber: string; // e.g. "SLIP-2026-001"
+  createdAt: string;
+}
+
+export interface TempleDonation {
+  id?: number;
+  devoteeId?: number;
+  devoteeName: string;
+  devoteePhone?: string;
+  devoteeAddress?: string;
+  panNumber?: string;
+  amountPaise: number;
+  purpose: string; // e.g. "Anna Daana (Free Meal Fund)", "Temple Renovation"
+  receiptNumber: string; // e.g. "DON-80G-2026-001"
+  date: string;
+  is80GEligible: boolean;
+  caNoteVerified: boolean;
+  createdAt: string;
+}
+
+export interface HundiCollection {
+  id?: number;
+  date: string;
+  boxNumber: string;
+  denominationsJson: string; // Record<string, number>
+  totalAmountPaise: number;
+  countedBy: string;
+  verifiedBy: string;
+  notes?: string;
+  createdAt: string;
+}
+
+// ----------------------------------------------------
+// Electronics Domain Models
+// ----------------------------------------------------
+export interface ElectronicJobCard {
+  id?: number;
+  jobNumber: string;
+  customerName: string;
+  customerPhone: string;
+  deviceModel: string;
+  imeiOrSerial: string;
+  reportedIssue: string;
+  status: 'received' | 'in-progress' | 'ready' | 'delivered';
+  estimatedCostPaise: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+

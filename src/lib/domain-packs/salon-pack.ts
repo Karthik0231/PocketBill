@@ -12,6 +12,37 @@ export interface StylistCommission {
   commissionPaise: number;
 }
 
+export interface AppointmentSlot {
+  slotTime: string; // e.g. "10:00 AM"
+  stylistName: string;
+  clientName?: string;
+  clientPhone?: string;
+  serviceName?: string;
+  status: 'available' | 'booked' | 'in-service' | 'completed';
+}
+
+/**
+ * Generates initial daily appointment slots for assigned salon stylists.
+ */
+export function generateDailyAppointmentSlots(
+  stylists: string[],
+  startHour: number = 9,
+  endHour: number = 20
+): AppointmentSlot[] {
+  const slots: AppointmentSlot[] = [];
+  for (let hour = startHour; hour < endHour; hour++) {
+    const formattedHour = hour > 12 ? `${hour - 12}:00 PM` : hour === 12 ? '12:00 PM' : `${hour}:00 AM`;
+    for (const stylist of stylists) {
+      slots.push({
+        slotTime: formattedHour,
+        stylistName: stylist,
+        status: 'available',
+      });
+    }
+  }
+  return slots;
+}
+
 /**
  * Calculates stylist commission in integer paise.
  * Example: Rs 650 facial (65000 paise) at 20% commission -> 13000 paise (Rs 130).

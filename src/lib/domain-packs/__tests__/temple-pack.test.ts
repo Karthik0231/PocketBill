@@ -4,6 +4,8 @@ import {
   generateSankalpaText,
   calculateHundiTotalPaise,
   playTempleBellChime,
+  format80GReceiptText,
+  TEMPLE_80G_STATUTORY_NOTE,
   GOTHRA_LIST,
   NAKSHATRA_LIST,
   RASHI_LIST,
@@ -65,6 +67,43 @@ describe('Block 7 (D5): Temple & Trust Domain Pack Verification', () => {
     });
 
     expect(totalPaise).toBe(893500);
+
+    // With 2 x Rs 2000 notes (+ Rs 4000 = + 400000 paise) -> 1293500 paise
+    const with2000 = calculateHundiTotalPaise({
+      n2000: 2,
+      n500: 10,
+      n200: 5,
+      n100: 20,
+      n50: 10,
+      n20: 10,
+      n10: 15,
+      coins: 85,
+    });
+    expect(with2000).toBe(1293500);
+  });
+
+  it('formats statutory Section 80G donation tax receipt with words and advisory note', () => {
+    const receipt = format80GReceiptText({
+      institutionName: 'Sri Raghavendra Swamy Charitable Trust',
+      registrationNumber80G: 'AAATR1234F210492',
+      circularRef: 'Order under Rule 11AA / Section 80G(5)(vi)',
+      receiptNumber: 'DON-2026-089',
+      date: '2026-11-04',
+      donorName: 'Dr. Madhavan Rao',
+      donorPan: 'ABCDE1234F',
+      donorAddress: 'Malleshwaram, Bengaluru 560003',
+      amountPaise: 500000, // Rs 5,000.00
+      purpose: 'Anna Daana (Free Noon Meal Program)',
+      authorizedSignatory: 'K. S. Sharma (Managing Trustee)',
+    });
+
+    expect(receipt).toContain('SRI RAGHAVENDRA SWAMY CHARITABLE TRUST');
+    expect(receipt).toContain('DONATION RECEIPT UNDER SECTION 80G');
+    expect(receipt).toContain('80G Registration No: AAATR1234F210492');
+    expect(receipt).toContain('Donor PAN: ABCDE1234F');
+    expect(receipt).toContain('Rs. 5000.00');
+    expect(receipt).toContain('Five Thousand Rupees Only');
+    expect(receipt).toContain(TEMPLE_80G_STATUTORY_NOTE);
   });
 
   it('plays temple bell chime synthesizer gracefully', () => {

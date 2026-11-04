@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { BUILTIN_PACKS } from '../registry';
-import { formatKotTicketText, KotTicket, RestaurantTable } from '../restaurant-pack';
-import { calculateStylistCommission } from '../salon-pack';
+import {
+  formatKotTicketText,
+  KotTicket,
+  RestaurantTable,
+  splitBillPaise,
+  getNextTokenNumber,
+} from '../restaurant-pack';
+import { calculateStylistCommission, generateDailyAppointmentSlots } from '../salon-pack';
 
 describe('Block 6 (D4): Food & Service Packs Verification', () => {
   it('registers restaurant and salon packs in the pack registry', () => {
@@ -65,6 +71,50 @@ describe('Block 6 (D4): Food & Service Packs Verification', () => {
     expect(table.status).toBe('billed');
     table.status = 'vacant';
     expect(table.status).toBe('vacant');
+  });
+
+  it('splits bills equally across N people in integer paise with exact total preservation', () => {
+    // Rs 100.00 (10000 paise) split 3 ways -> 3334, 3333, 3333 = 10000
+    const shares3 = splitBillPaise(10000, 3);
+    expect(shares3).toEqual([3334, 3333, 3333]);
+    expect(shares3.reduce((a, b) => a + b, 0)).toBe(10000);
+
+    // Rs 500.50 (50050 paise) split 4 ways -> 12513, 12513, 12512, 12512 = 50050
+    const shares4 = splitBillPaise(50050, 4);
+    expect(shares4).toEqual([12513, 12513, 12512, 12512]);
+    expect(shares4.reduce((a, b) => a + b, 0)).toBe(50050);
+
+    // Single guest or zero
+    expect(splitBillPaise(10000, 1)).toEqual([10000]);
+    expect(splitBillPaise(0, 3)).toEqual([0]);
+  });
+
+  it('increments QSR tokens sequentially and rolls over on date change', () => {
+    const day1 = '2026-11-04';
+    const day2 = '2026-11-05';
+
+    // First token of day 1
+    const t1 = getNextTokenNumber(null, day1);
+    expect(t1.nextToken).toBe(1);
+    expect(t1.counter.lastTokenNumber).toBe(1);
+
+    // Second token of day 1
+    const t2 = getNextTokenNumber(t1.counter, day1);
+    expect(t2.nextToken).toBe(2);
+
+    // Rollover on new day
+    const t3 = getNextTokenNumber(t2.counter, day2);
+    expect(t3.nextToken).toBe(1);
+    expect(t3.counter.date).toBe(day2);
+  });
+
+  it('generates daily appointment slots for salon stylists', () => {
+    const slots = generateDailyAppointmentSlots(['Priya', 'Anand'], 10, 12);
+    // 2 hours (10:00 AM, 11:00 AM) x 2 stylists = 4 slots
+    expect(slots.length).toBe(4);
+    expect(slots[0].stylistName).toBe('Priya');
+    expect(slots[0].slotTime).toBe('10:00 AM');
+    expect(slots[0].status).toBe('available');
   });
 });
 
