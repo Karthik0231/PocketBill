@@ -44,11 +44,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectView(item.id)}
-                className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
-                  isActive
+                className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${isActive
                     ? 'text-[#162d24] dark:text-brand-300 font-semibold'
                     : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800'
-                }`}
+                  }`}
               >
                 <div className={`relative p-1 rounded-lg ${isBill && isActive ? 'bg-brand-50 dark:bg-brand-950/60' : ''}`}>
                   <Icon className={`w-5 h-5 ${isBill ? 'stroke-[2.2]' : ''}`} />
@@ -66,11 +65,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {/* More menu button */}
           <button
             onClick={() => setShowMore(true)}
-            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${
-              ['customers', 'reports', 'settings'].includes(currentView)
+            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${['customers', 'reports', 'settings'].includes(currentView)
                 ? 'text-[#162d24] dark:text-brand-300 font-semibold'
                 : 'text-neutral-500 dark:text-neutral-400'
-            }`}
+              }`}
           >
             <MoreHorizontal className="w-5 h-5" />
             <span className="text-[10px] mt-0.5 tracking-tight">{tLang('pos.more')}</span>
@@ -86,11 +84,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onSelectView('customers');
               setShowMore(false);
             }}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
-              currentView === 'customers'
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'customers'
                 ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
                 : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
-            }`}
+              }`}
           >
             <Users className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.customers')}</span>
@@ -101,11 +98,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onSelectView('reports');
               setShowMore(false);
             }}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
-              currentView === 'reports'
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'reports'
                 ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
                 : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
-            }`}
+              }`}
           >
             <BarChart3 className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.reports')}</span>
@@ -116,11 +112,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               onSelectView('settings');
               setShowMore(false);
             }}
-            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${
-              currentView === 'settings'
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'settings'
                 ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
                 : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
-            }`}
+              }`}
           >
             <Settings className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.settings')}</span>
