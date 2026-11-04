@@ -20,8 +20,11 @@ export interface Product {
   category: string;
   unit: UnitType;
   sellingPrice: number; // in Rupees
+  sellingPricePaise?: number; // Integer paise
   costPrice?: number;   // in Rupees
+  costPricePaise?: number; // Integer paise
   mrp?: number;         // Maximum Retail Price in Rupees
+  mrpPaise?: number;    // Integer paise
   gstRate: TaxRate;
   pricingType: PricingType; // default pricing mode for product
   hsnSac?: string;
@@ -46,7 +49,9 @@ export interface Customer {
   gstin?: string;
   notes?: string;
   totalPurchases?: number; // In Rupees
+  totalPurchasesPaise?: number; // In integer paise
   outstandingBalance?: number; // In Rupees
+  outstandingBalancePaise?: number; // In integer paise
   createdAt: string;
   updatedAt: string;
 }

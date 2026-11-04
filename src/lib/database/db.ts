@@ -118,6 +118,59 @@ export class PocketBillDatabase extends Dexie {
           throw new Error(`Database migration to version 2 failed: ${e?.message || e}`);
         }
       });
+
+    this.version(3)
+      .stores({
+        products:
+          '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt, sellingPricePaise, [category+name], [isActive+category]',
+        customers:
+          '++id, name, phone, gstin, updatedAt, outstandingBalancePaise, [name+phone]',
+        invoices:
+          '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise, [customerId+date], [status+date]',
+        stockMovements: '++id, productId, type, date, [productId+date]',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt, [customerId+date]',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date, [shiftId+date]',
+      })
+      .upgrade(async (tx) => {
+        try {
+          // 1. Migrate Products: populate integer paise fields
+          const productsTable = tx.table('products');
+          await productsTable.toCollection().modify((product: any) => {
+            if (product.sellingPrice !== undefined && product.sellingPricePaise === undefined) {
+              product.sellingPricePaise = Math.round(Number(product.sellingPrice) * 100);
+            }
+            if (product.costPrice !== undefined && product.costPricePaise === undefined) {
+              product.costPricePaise = Math.round(Number(product.costPrice) * 100);
+            }
+            if (product.mrp !== undefined && product.mrpPaise === undefined) {
+              product.mrpPaise = Math.round(Number(product.mrp) * 100);
+            }
+          });
+
+          // 2. Migrate Customers: populate integer paise fields
+          const customersTable = tx.table('customers');
+          await customersTable.toCollection().modify((customer: any) => {
+            if (customer.outstandingBalance !== undefined && customer.outstandingBalancePaise === undefined) {
+              customer.outstandingBalancePaise = Math.round(Number(customer.outstandingBalance) * 100);
+            }
+            if (customer.totalPurchases !== undefined && customer.totalPurchasesPaise === undefined) {
+              customer.totalPurchasesPaise = Math.round(Number(customer.totalPurchases) * 100);
+            }
+          });
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 3,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          throw new Error(`Database migration to version 3 failed: ${e?.message || e}`);
+        }
+      });
   }
 }
 

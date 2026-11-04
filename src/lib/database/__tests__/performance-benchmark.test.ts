@@ -166,7 +166,7 @@ describe('PocketBill 2.0 Large-Data Performance & Stress Evaluation', () => {
     expect(backupJson).toBeDefined();
 
     const parsed = JSON.parse(backupJson);
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(db.verno);
     expect(parsed.data.products.length).toBe(5000);
     expect(parsed.data.invoices.length).toBe(10000);
     expect(parsed.data.customers.length).toBe(5000);
