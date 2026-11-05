@@ -1,4 +1,4 @@
-import{v as l}from"./index-P4ljWRNu.js";import{p as n}from"./temple-service-D2qWE7iT.js";function c(e,t,i="80mm"){const s=i==="a4",a=i==="58mm",p=l(e.amountPaise),d=n(e.amountPaise,"en"),r=n(e.amountPaise,"kn"),o=e.names&&e.names.length>0?e.names.join(", "):e.devoteeName;return`
+import{v as l}from"./index-D-vDbmc_.js";import{p as n}from"./temple-service-p_EZTuPr.js";function c(e,t,i="80mm"){const s=i==="a4",a=i==="58mm",p=l(e.amountPaise),d=n(e.amountPaise,"en"),r=n(e.amountPaise,"kn"),o=e.names&&e.names.length>0?e.names.join(", "):e.devoteeName;return`
     <div class="print-container ${i}">
       <style>
         @page {

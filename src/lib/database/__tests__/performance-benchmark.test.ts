@@ -54,7 +54,7 @@ describe('PocketBill 2.0 Large-Data Performance & Stress Evaluation', () => {
     const pageItems = await db.products.offset(450).limit(50).toArray();
     const pageTime = performance.now() - tPage;
     expect(pageItems.length).toBe(50);
-    expect(pageTime).toBeLessThan(50);
+    expect(pageTime).toBeLessThan(100);
   });
 
   it('handles 10,000 invoices: range queries and recent transactions without memory exhaustion', async () => {

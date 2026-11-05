@@ -519,7 +519,8 @@ Carry this message or your receipt slip.
 May the divine blessings be with you and your family!
 ${templeName}`;
 
-  const cleanPhone = phone.replace(/[^0-9]/g, '');
+  const rawDigits = phone.replace(/[^0-9]/g, '');
+  const cleanPhone = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
 
   return { text, waUrl };
