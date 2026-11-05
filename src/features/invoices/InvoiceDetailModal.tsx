@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import {
   Printer,
   FileDown,
@@ -42,6 +43,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   onCancelInvoice,
 }) => {
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const [cancelReason, setCancelReason] = useState('');
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
@@ -265,7 +267,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </Button>
             <Button variant="outline" size="xs" onClick={handleShare}>
               <Share2 className="w-3.5 h-3.5 mr-1" />
-              <span>Share</span>
+              <span>{tLang('common.share')}</span>
             </Button>
             <Button
               variant="outline"
@@ -277,7 +279,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               title="Copy items into new bill"
             >
               <Copy className="w-3.5 h-3.5 mr-1" />
-              <span>Duplicate</span>
+              <span>{tLang('invoices.duplicate')}</span>
             </Button>
           </div>
         </div>
@@ -292,19 +294,19 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
               >
                 <XCircle className="w-3.5 h-3.5" />
-                <span>Cancel Invoice & Restore Inventory</span>
+                <span>{tLang('invoices.cancel_invoice')}</span>
               </button>
             ) : (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg space-y-2">
                 <span className="text-xs font-semibold text-rose-800 dark:text-rose-300 block">
-                  Confirm Cancellation
+                  {tLang('common.confirm')} {tLang('invoices.cancel_invoice')}
                 </span>
                 <p className="text-[11px] text-rose-600 dark:text-rose-400">
                   This will mark the invoice as cancelled and automatically return all billed quantities back to stock.
                 </p>
                 <input
                   type="text"
-                  placeholder="Reason for cancellation (e.g. customer return, billing error)"
+                  placeholder={tLang('common.reason')}
                   className="w-full text-xs h-8 px-2 rounded border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-900"
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
@@ -316,7 +318,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     size="xs"
                     onClick={() => setShowCancelPrompt(false)}
                   >
-                    Back
+                    {tLang('btn.back')}
                   </Button>
                   <Button
                     type="button"
@@ -325,7 +327,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     disabled={isCancelling || !cancelReason.trim()}
                     onClick={handleConfirmCancel}
                   >
-                    {isCancelling ? 'Processing...' : 'Confirm & Restore Stock'}
+                    {isCancelling ? tLang('common.loading') : tLang('btn.confirm')}
                   </Button>
                 </div>
               </div>

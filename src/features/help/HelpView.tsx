@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface HelpTopic {
   id: string;
@@ -461,11 +462,21 @@ const FAQS = [
 ];
 
 export const HelpView: React.FC = () => {
+  const { t: tLang } = useTranslation();
   const [selectedTopicId, setSelectedTopicId] = useState<string>('setup');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const categories = ['all', 'Billing', 'Store Setup', 'Hardware & Data', 'Accounting'];
+
+  const getCategoryLabel = (cat: string) => {
+    if (cat === 'all') return tLang('help.all_topics');
+    if (cat === 'Billing') return tLang('help.billing_cat');
+    if (cat === 'Store Setup') return tLang('help.store_cat');
+    if (cat === 'Hardware & Data') return tLang('help.hardware_cat');
+    if (cat === 'Accounting') return tLang('help.accounting_cat');
+    return cat;
+  };
 
   const filteredTopics = HELP_TOPICS.filter((topic) => {
     const matchesCat = selectedCategory === 'all' || topic.category === selectedCategory;
@@ -490,17 +501,17 @@ export const HelpView: React.FC = () => {
               <span>PocketBill Knowledge Base & Manual</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              Shopkeeper User Guide & Assistance
+              {tLang('help.title')}
             </h1>
             <p className="text-xs sm:text-sm text-neutral-300 max-w-xl">
-              Complete step-by-step documentation for daily counter retail, GST billing, Khata management, and hardware printing.
+              {tLang('help.subtitle')}
             </p>
           </div>
 
           <div className="w-full sm:w-72">
             <Input
               prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
-              placeholder="Search user guide topics..."
+              placeholder={tLang('help.search_placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-white/10 border-white/20 text-white placeholder:text-neutral-400"
@@ -526,7 +537,7 @@ export const HelpView: React.FC = () => {
                     : 'bg-white dark:bg-neutral-850 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100'
                 }`}
               >
-                {cat === 'all' ? 'All Guides' : cat}
+                {getCategoryLabel(cat)}
               </button>
             ))}
           </div>

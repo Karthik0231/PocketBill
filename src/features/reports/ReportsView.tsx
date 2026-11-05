@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Download, Calendar, Layers, Banknote } from 'lucide-react';
 import { DayCloseModal } from './DayCloseModal';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 
 export const ReportsView: React.FC = () => {
+  const { t: tLang } = useTranslation();
   const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
   const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
   const [startDate, setStartDate] = useState(() => {
@@ -139,16 +141,16 @@ export const ReportsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-8">
+    <div className="space-y-4 max-w-7xl mx-auto pb-20 sm:pb-8">
       {/* Date Filter Bar */}
       <div className="bg-white dark:bg-neutral-900 p-2.5 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5 no-scrollbar">
           <Calendar className="w-4 h-4 text-neutral-400 mr-1 shrink-0" />
           {[
-            { id: 'today', label: 'Today' },
-            { id: '7days', label: 'Last 7 Days' },
-            { id: 'this_month', label: 'This Month' },
-            { id: 'custom', label: 'Custom Range' },
+            { id: 'today', label: tLang('invoices.today') },
+            { id: '7days', label: tLang('invoices.last_7_days') },
+            { id: 'this_month', label: tLang('reports.this_month') },
+            { id: 'custom', label: tLang('reports.custom_range') },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -190,7 +192,7 @@ export const ReportsView: React.FC = () => {
             title="Daily Cash Drawer Reconciliation & Galla Report"
           >
             <Banknote className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Galla / Day Close</span>
+            <span>{tLang('reports.day_close')}</span>
           </Button>
 
           <Button
@@ -206,29 +208,29 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Revenue & Tax Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <span className="text-xs text-neutral-500 font-medium">Net Invoiced Revenue</span>
+          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.net_revenue')}</span>
           <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 mt-1">
             {formatCurrency(grandTotalPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
-            {activeInvoices.length} finalized {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} cancelled)` : ''}
+            {activeInvoices.length} {tLang('common.details').toLowerCase()} {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
           </span>
         </div>
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <span className="text-xs text-neutral-500 font-medium">Taxable Sales</span>
+          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.taxable_sales')}</span>
           <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 mt-1">
             {formatCurrency(taxableSalesPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
-            Base value before GST
+            {tLang('pos.taxable_amount')}
           </span>
         </div>
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <span className="text-xs text-neutral-500 font-medium">Total GST Collected</span>
+          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.total_gst')}</span>
           <div className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {formatCurrency(totalTaxPaise)}
           </div>
@@ -238,23 +240,23 @@ export const ReportsView: React.FC = () => {
         </div>
 
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <span className="text-xs text-neutral-500 font-medium">Actual Payments Collected</span>
+          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.cash_collected')}</span>
           <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {formatCurrency(totalCollectedPaise)}
           </div>
           <span className="text-[11px] text-rose-500 block mt-0.5">
-            Pending Credit: {formatCurrency(outstandingPaise)}
+            {tLang('reports.credit_issued')}: {formatCurrency(outstandingPaise)}
           </span>
         </div>
       </div>
 
-      {/* GST Collection Breakdown by Rate (Crucial for Indian GST Compliance) */}
+      {/* GST Collection Breakdown by Rate */}
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
             <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
-              GST Collection by Tax Rate
+              {tLang('reports.rate_breakdown')}
             </h3>
           </div>
           <span className="text-xs text-neutral-400">GSTR Summary</span>
@@ -262,19 +264,19 @@ export const ReportsView: React.FC = () => {
 
         {rateWiseList.length === 0 ? (
           <div className="p-8 text-center text-xs text-neutral-400">
-            No GST transactions in this period
+            {tLang('common.no_records')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#FAF8F5] dark:bg-neutral-850 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold">
-                  <th className="p-2.5">GST Rate</th>
-                  <th className="p-2.5 text-right">Taxable Value</th>
+                  <th className="p-2.5">{tLang('product.gst_rate')}</th>
+                  <th className="p-2.5 text-right">{tLang('reports.taxable_sales')}</th>
                   <th className="p-2.5 text-right">CGST</th>
                   <th className="p-2.5 text-right">SGST</th>
                   <th className="p-2.5 text-right">IGST</th>
-                  <th className="p-2.5 text-right">Total GST</th>
+                  <th className="p-2.5 text-right">{tLang('reports.total_gst')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -293,7 +295,7 @@ export const ReportsView: React.FC = () => {
               </tbody>
               <tfoot>
                 <tr className="bg-neutral-50 dark:bg-neutral-850 font-bold border-t border-neutral-300 dark:border-neutral-700">
-                  <td className="p-2.5">Total</td>
+                  <td className="p-2.5">{tLang('common.total')}</td>
                   <td className="p-2.5 text-right">{formatCurrency(taxableSalesPaise)}</td>
                   <td className="p-2.5 text-right">{formatCurrency(cgstPaise)}</td>
                   <td className="p-2.5 text-right">{formatCurrency(sgstPaise)}</td>
@@ -311,40 +313,40 @@ export const ReportsView: React.FC = () => {
       {/* Payment Modes Collected */}
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3">
         <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
-          Collections by Payment Channel
+          {tLang('reports.payment_breakdown')}
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
-            <span className="text-[11px] text-neutral-500 block">Cash</span>
+            <span className="text-[11px] text-neutral-500 block">{tLang('pay.cash')}</span>
             <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.cash)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
-            <span className="text-[11px] text-neutral-500 block">UPI / QR</span>
+            <span className="text-[11px] text-neutral-500 block">{tLang('pay.upi')}</span>
             <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.upi)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
-            <span className="text-[11px] text-neutral-500 block">Card</span>
+            <span className="text-[11px] text-neutral-500 block">{tLang('pay.card')}</span>
             <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.card)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
-            <span className="text-[11px] text-neutral-500 block">NetBanking</span>
+            <span className="text-[11px] text-neutral-500 block">{tLang('pay.netbanking')}</span>
             <div className="font-bold text-sm text-neutral-900 dark:text-neutral-100 mt-0.5">
               {formatCurrency(paymentMethodMap.bank_transfer)}
             </div>
           </div>
 
           <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850">
-            <span className="text-[11px] text-neutral-500 block">Credit / Pay Later</span>
+            <span className="text-[11px] text-neutral-500 block">{tLang('pay.credit')}</span>
             <div className="font-bold text-sm text-rose-600 dark:text-rose-400 mt-0.5">
               {formatCurrency(paymentMethodMap.credit)}
             </div>

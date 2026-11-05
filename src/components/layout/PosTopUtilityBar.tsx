@@ -101,17 +101,23 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             type="button"
             onClick={() => onSelectView('settings')}
             className="flex items-center gap-2 min-w-0 text-left hover:bg-emerald-900/60 p-1 -ml-1 rounded-lg transition-colors cursor-pointer group"
-            title="Shop Details & Industry Pack. Click to edit in Settings"
+            title="Click to change store name, logo, or domain pack in Settings"
           >
-            <div className="w-7 h-7 rounded-md bg-emerald-900 border border-emerald-700/60 flex items-center justify-center font-bold text-xs text-gold-300 shadow-2xs shrink-0 group-hover:border-gold-400">
+            <div className="w-7 h-7 rounded-md bg-emerald-800 border border-emerald-600/60 flex items-center justify-center font-bold text-xs text-white shadow-2xs shrink-0 group-hover:border-emerald-400">
               {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
             </div>
             <div className="leading-tight min-w-0">
-              <span className="font-bold text-xs tracking-tight text-white block truncate max-w-[110px] sm:max-w-xs group-hover:text-gold-200">
+              <span className="font-bold text-xs tracking-tight text-white block truncate max-w-[110px] sm:max-w-xs group-hover:text-emerald-200">
                 {settings.business.name || 'PocketBill POS'}
               </span>
-              <span className="text-[10px] text-emerald-300/80 font-medium hidden sm:block">
-                Counter 01 • {settings.billing?.industry ? settings.billing.industry.toUpperCase() : 'STORE'}
+              <span className="text-[10px] text-emerald-300/90 font-medium flex items-center gap-1">
+                <span className="uppercase tracking-wider font-semibold">
+                  {settings.billing?.industry ? settings.billing.industry : 'Store'}
+                </span>
+                <span className="text-emerald-400/40 hidden sm:inline">•</span>
+                <span className="hidden sm:inline text-emerald-300/70 group-hover:text-white group-hover:underline">
+                  Change
+                </span>
               </span>
             </div>
           </button>

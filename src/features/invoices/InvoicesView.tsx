@@ -12,6 +12,8 @@ import { InvoiceDetailModal } from './InvoiceDetailModal';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
 import { Badge, Pill } from '@/components/ui/Badge';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 import {
   FileText,
   Eye,
@@ -32,6 +34,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const { settings } = useSettings();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
+  const { t } = useDomain();
 
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -197,7 +201,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const columns: ColumnDef<Invoice>[] = [
     {
       key: 'invoiceNumber',
-      header: 'Invoice #',
+      header: tLang('invoices.inv_number'),
       sortable: true,
       accessor: (inv) => inv.invoiceNumber,
       render: (inv) => (
@@ -211,14 +215,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             #{inv.invoiceNumber}
           </span>
           {inv.status === 'cancelled' && (
-            <span className="text-[10px] font-bold text-rose-600 uppercase">Cancelled</span>
+            <span className="text-[10px] font-bold text-rose-600 uppercase">{tLang('invoices.cancelled')}</span>
           )}
         </div>
       ),
     },
     {
       key: 'date',
-      header: 'Date & Time',
+      header: tLang('common.date'),
       sortable: true,
       accessor: (inv) => `${inv.date} ${inv.time || ''}`,
       render: (inv) => (
@@ -232,13 +236,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: `${t('customer', tLang('invoices.customer'))}`,
       sortable: true,
-      accessor: (inv) => inv.customerName || 'Walk-in Customer',
+      accessor: (inv) => inv.customerName || tLang('pos.walk_in'),
       render: (inv) => (
         <div className="text-xs space-y-0.5">
           <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
-            {inv.customerName || 'Walk-in Customer'}
+            {inv.customerName || tLang('pos.walk_in')}
           </span>
           {inv.customerPhone && (
             <span className="text-[11px] text-neutral-400 block">{inv.customerPhone}</span>
@@ -248,7 +252,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     },
     {
       key: 'paymentStatus',
-      header: 'Payment Status',
+      header: tLang('invoices.payment_status'),
       sortable: true,
       accessor: (inv) => inv.paymentStatus,
       render: (inv) => {
@@ -260,7 +264,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           return (
             <Pill variant="danger" size="sm" className="gap-1 font-semibold">
               <XCircle className="w-3 h-3" />
-              <span>Refunded</span>
+              <span>{tLang('invoices.cancelled')}</span>
             </Pill>
           );
         }
@@ -273,7 +277,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
               className="gap-1 font-semibold"
             >
               {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-              <span>{isPaid ? 'Paid' : 'Unpaid'}</span>
+              <span>{isPaid ? tLang('invoices.paid') : tLang('invoices.unpaid')}</span>
             </Pill>
             <span className="text-[11px] text-content-muted uppercase font-semibold block">
               {method}
@@ -284,7 +288,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     },
     {
       key: 'taxableTotalPaise',
-      header: 'Taxable (₹)',
+      header: `${tLang('pos.taxable_amount')} (₹)`,
       sortable: true,
       align: 'right',
       defaultVisible: false,
@@ -297,7 +301,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     },
     {
       key: 'taxTotalPaise',
-      header: 'GST (₹)',
+      header: `${tLang('invoices.tax')} (₹)`,
       sortable: true,
       align: 'right',
       accessor: (inv) => inv.taxTotalPaise,
@@ -309,7 +313,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     },
     {
       key: 'grandTotalPaise',
-      header: 'Grand Total',
+      header: tLang('invoices.amount'),
       sortable: true,
       align: 'right',
       accessor: (inv) => inv.grandTotalPaise,
@@ -324,14 +328,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             {formatCurrency(inv.grandTotalPaise)}
           </span>
           <span className="text-[10px] text-neutral-400">
-            {inv.items.length} {inv.items.length === 1 ? 'item' : 'items'}
+            {inv.items.length} {tLang('pos.items')}
           </span>
         </div>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: tLang('common.actions'),
       align: 'right',
       width: '100px',
       render: (inv) => (
@@ -341,10 +345,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             variant="outline"
             onClick={() => setViewingInvoice(inv)}
             className="h-7 px-2 text-xs gap-1 font-semibold"
-            title="View invoice details, reprint or share"
+            title={tLang('invoices.view_details')}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>View</span>
+            <span>{tLang('common.view')}</span>
           </Button>
         </div>
       ),
@@ -365,7 +369,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
           >
-            All Dates ({invoices.length})
+            {tLang('invoices.all_dates')} ({invoices.length})
           </button>
           <button
             type="button"
@@ -375,7 +379,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
           >
-            Today
+            {tLang('invoices.today')}
           </button>
           <button
             type="button"
@@ -385,7 +389,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
           >
-            Last 7 Days
+            {tLang('invoices.last_7_days')}
           </button>
           <button
             type="button"
@@ -395,7 +399,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
               }`}
           >
-            Last 30 Days
+            {tLang('invoices.last_30_days')}
           </button>
         </div>
 
@@ -409,7 +413,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
           >
-            Paid Only
+            {tLang('invoices.paid')}
           </button>
           <button
             type="button"
@@ -419,7 +423,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
           >
-            Unpaid (Khata)
+            {tLang('invoices.unpaid')}
           </button>
           <button
             type="button"
@@ -429,7 +433,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
                 : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
               }`}
           >
-            Cancelled
+            {tLang('invoices.cancelled')}
           </button>
         </div>
       </div>
@@ -439,7 +443,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         data={filteredInvoices}
         columns={columns}
         keyExtractor={(inv) => inv.id!}
-        searchPlaceholder="Search by invoice #, customer name, or mobile..."
+        searchPlaceholder={tLang('invoices.search_placeholder')}
         searchableFields={['invoiceNumber', 'customerName', 'customerPhone', 'status']}
         initialSortKey="date"
         initialSortDirection="desc"
@@ -449,15 +453,14 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         exportFileName="invoices_history"
         bulkActions={[
           {
-            label: 'Export CSV',
+            label: tLang('products.export_csv'),
             onClick: (items) => exportInvoicesToCsv(items),
           },
         ]}
         emptyState={{
           icon: FileText,
-          title: 'No invoices recorded',
-          description:
-            'Bills finalized in New Bill (POS) will appear here with full reprint, sharing and tax audit capabilities.',
+          title: tLang('invoices.empty_title'),
+          description: tLang('invoices.empty_desc'),
         }}
       />
 

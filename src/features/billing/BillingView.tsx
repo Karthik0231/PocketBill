@@ -1223,7 +1223,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group min-w-[150px] ${
                         cartItem
                           ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-xs'
-                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a221e] hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-xs'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-xs'
                       } ${!canAdd ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       {/* Cart Quantity Badge if in cart */}

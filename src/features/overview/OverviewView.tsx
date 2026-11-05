@@ -142,21 +142,21 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
     .slice(0, 5);
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto pb-8">
+    <div className="space-y-5 max-w-7xl mx-auto pb-20 sm:pb-8">
       {/* Date Filter & CTA Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto text-xs no-scrollbar">
           <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
           {[
-            { id: 'today', label: 'Today' },
-            { id: 'yesterday', label: 'Yesterday' },
-            { id: '7days', label: 'Last 7 Days' },
-            { id: '30days', label: 'Last 30 Days' },
+            { id: 'today', label: tLang('common.today') },
+            { id: 'yesterday', label: tLang('common.yesterday') },
+            { id: '7days', label: tLang('invoices.last_7_days') },
+            { id: '30days', label: tLang('invoices.last_30_days') },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all ${filter === tab.id
+              className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 ${filter === tab.id
                 ? 'bg-[#162d24] text-white shadow-xs font-semibold'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
                 }`}
@@ -173,7 +173,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
           className="flex items-center gap-1.5 shadow-sm"
         >
           <ShoppingBag className="w-4 h-4" />
-          <span>New Bill (POS)</span>
+          <span>{tLang('nav.new_bill')}</span>
           <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
         </Button>
       </div>

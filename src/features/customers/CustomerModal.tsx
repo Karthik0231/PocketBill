@@ -5,6 +5,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 
 interface CustomerModalProps {
   isOpen: boolean;
@@ -19,6 +21,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   onSave,
   customerToEdit,
 }) => {
+  const { t: tLang } = useTranslation();
+  const { t: tDomain } = useDomain();
   const [formData, setFormData] = useState<Partial<Customer>>({
     name: '',
     phone: '',
@@ -82,14 +86,14 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={customerToEdit ? 'Edit Customer' : 'Add Customer'}
+      title={customerToEdit ? `${tLang('btn.edit')} ${tDomain('customer')}` : `${tLang('btn.add')} ${tDomain('customer')}`}
       maxWidth="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Essential Primary Fields */}
         <div className="space-y-3.5">
           <Input
-            label="Customer Name *"
+            label={`${tLang('customer.name')} *`}
             placeholder="e.g. Rajesh Sharma"
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -98,7 +102,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           />
 
           <Input
-            label="Mobile Number (for WhatsApp bills & Khata updates)"
+            label={tLang('customer.phone')}
             type="tel"
             placeholder="e.g. 9822001122"
             value={formData.phone || ''}
@@ -116,7 +120,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand-700 dark:text-brand-400" />
               <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">
-                GSTIN, Address & Email (Optional)
+                {tLang('customer.gstin')}, {tLang('customer.address')} & {tLang('settings.email')} ({tLang('common.optional')})
               </span>
             </div>
             {showBillingDetails ? (
@@ -130,7 +134,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             <div className="p-4 space-y-3.5 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
-                  label="GSTIN (15 Digits)"
+                  label={tLang('customer.gstin')}
                   placeholder="e.g. 27AABCU9603R1ZM"
                   value={formData.gstin || ''}
                   onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
@@ -139,7 +143,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    State (Place of Supply)
+                    {tLang('settings.state')}
                   </label>
                   <select
                     className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
@@ -156,7 +160,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               </div>
 
               <Input
-                label="Email Address"
+                label={tLang('settings.email')}
                 type="email"
                 placeholder="e.g. rajesh@example.com"
                 value={formData.email || ''}
@@ -164,14 +168,14 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               />
 
               <Input
-                label="Street Address / Shop Location"
+                label={tLang('customer.address')}
                 placeholder="e.g. Shop 5, Market Yard"
                 value={formData.address || ''}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
 
               <Input
-                label="Notes"
+                label={tLang('common.notes')}
                 placeholder="e.g. Regular wholesale customer / weekly settlement"
                 value={formData.notes || ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -182,10 +186,10 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {tLang('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSaving}>
-            {isSaving ? 'Saving...' : customerToEdit ? 'Save Changes' : 'Add Customer'}
+            {isSaving ? tLang('common.loading') : customerToEdit ? tLang('btn.save') : `${tLang('btn.add')} ${tDomain('customer')}`}
           </Button>
         </div>
       </form>

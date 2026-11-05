@@ -7,6 +7,8 @@ import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ChevronDown, ChevronUp, Sliders, Star, Package } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -33,6 +35,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onSave,
   productToEdit,
 }) => {
+  const { t: tLang } = useTranslation();
+  const { t: tDomain } = useDomain();
   const [formData, setFormData] = useState<Partial<Product>>({
     name: '',
     sku: '',
@@ -159,14 +163,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={productToEdit ? 'Edit Product' : 'Add Product'}
+      title={productToEdit ? `${tLang('btn.edit')} ${tDomain('item')}` : `${tLang('btn.add')} ${tDomain('item')}`}
       maxWidth="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* 1. Essential Information */}
         <div className="space-y-3.5">
           <Input
-            label="Product Name *"
+            label={`${tLang('product.name')} *`}
             placeholder="e.g. Tata Salt 1kg, Basmati Rice, etc."
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -176,7 +180,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label="Selling Price (₹) *"
+              label={`${tLang('product.price')} (₹) *`}
               type="number"
               step="0.01"
               min="0"
@@ -189,7 +193,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Unit of Measure
+                {tLang('product.unit')}
               </label>
               <select
                 className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
@@ -208,7 +212,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Category
+                {tLang('product.category')}
               </label>
               <input
                 type="text"
@@ -229,7 +233,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
 
             <Input
-              label="Initial Stock Quantity"
+              label={tLang('product.stock')}
               type="number"
               min="0"
               placeholder="10"
@@ -403,10 +407,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {tLang('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSaving}>
-            {isSaving ? 'Saving...' : productToEdit ? 'Save Changes' : 'Add Product'}
+            {isSaving ? tLang('common.loading') : productToEdit ? tLang('btn.save') : `${tLang('btn.add')} ${tDomain('item')}`}
           </Button>
         </div>
       </form>

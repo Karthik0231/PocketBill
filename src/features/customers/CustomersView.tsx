@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
 import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import {
   Plus,
   Users,
@@ -33,6 +34,7 @@ interface CustomersViewProps {
 export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling }) => {
   const { showToast } = useToast();
   const { t } = useDomain();
+  const { t: tLang } = useTranslation();
   const [balanceFilter, setBalanceFilter] = useState<'all' | 'has_balance' | 'zero_balance'>('all');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
   const [selectedCustomerIds, setSelectedCustomerIds] = useState<Set<string | number>>(new Set());
@@ -103,7 +105,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   const columns: ColumnDef<Customer>[] = [
     {
       key: 'name',
-      header: 'Customer Details',
+      header: `${t('customer', tLang('customer.name'))}`,
       sortable: true,
       accessor: (c) => c.name,
       render: (c) => (
@@ -137,7 +139,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     },
     {
       key: 'gstin',
-      header: 'GSTIN',
+      header: tLang('customer.gstin'),
       sortable: true,
       accessor: (c) => c.gstin || '',
       render: (c) => (
@@ -148,7 +150,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     },
     {
       key: 'city',
-      header: 'Location',
+      header: tLang('customer.address'),
       sortable: true,
       accessor: (c) => `${c.city || ''} ${c.state || ''}`,
       render: (c) => (
@@ -168,7 +170,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     },
     {
       key: 'outstandingBalance',
-      header: 'Khata Udhar',
+      header: tLang('customers.due_balance'),
       sortable: true,
       align: 'right',
       accessor: (c) => (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)),
@@ -181,7 +183,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             <div className="text-right">
               <Pill variant="danger" size="sm" tabular className="gap-1 font-bold">
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>₹{formatPaiseToRupeeString(balPaise)} Due</span>
+                <span>₹{formatPaiseToRupeeString(balPaise)}</span>
               </Pill>
             </div>
           );
@@ -190,7 +192,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           <div className="text-right">
             <Pill variant="success" size="sm" className="gap-1 font-semibold">
               <CheckCircle className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <span>{tLang('customers.cleared')}</span>
             </Pill>
           </div>
         );
@@ -198,7 +200,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     },
     {
       key: 'totalPurchases',
-      header: 'Total Purchases',
+      header: tLang('customers.total_purchases'),
       sortable: true,
       align: 'right',
       accessor: (c) => (c.totalPurchasesPaise !== undefined ? c.totalPurchasesPaise : toPaise(c.totalPurchases || 0)),
@@ -215,7 +217,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: tLang('common.actions'),
       align: 'right',
       width: '180px',
       render: (c) => (
@@ -229,7 +231,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               title="Start new bill for this customer"
             >
               <ShoppingCart className="w-3 h-3" />
-              <span>Bill</span>
+              <span>{t('bill', 'Bill')}</span>
             </Button>
           )}
 
@@ -241,7 +243,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             title="Open Khata Ledger and record repayments"
           >
             <BookOpen className="w-3 h-3 text-amber-600" />
-            <span>Khata</span>
+            <span>{tLang('customers.khata_ledger')}</span>
           </Button>
 
           <button
@@ -251,7 +253,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               setIsModalOpen(true);
             }}
             className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Edit customer details"
+            title={tLang('btn.edit')}
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
@@ -260,7 +262,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             type="button"
             onClick={() => handleDeleteCustomer(c)}
             className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Delete customer"
+            title={tLang('btn.delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -284,7 +286,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
             }`}
           >
-            All Customers ({customers.length})
+            {tLang('customers.all_balances')} ({customers.length})
           </button>
 
           <button
@@ -298,7 +300,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           >
             <AlertCircle className="w-3.5 h-3.5" />
             <span>
-              Has Udhar Due ({customers.filter((c) => (c.outstandingBalance || 0) > 0).length})
+              {tLang('customers.in_credit')} ({customers.filter((c) => (c.outstandingBalance || 0) > 0).length})
             </span>
           </button>
 
@@ -311,7 +313,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
             }`}
           >
-            Settled / Zero Due
+            {tLang('customers.cleared')}
           </button>
         </div>
 
@@ -326,7 +328,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                   ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
-              title="Table view"
+              title={tLang('customers.table_view')}
             >
               <List className="w-4 h-4" />
             </button>
@@ -338,7 +340,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                   ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
-              title="Card grid view"
+              title={tLang('customers.card_view')}
             >
               <LayoutGrid className="w-4 h-4" />
             </button>
@@ -352,7 +354,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           data={filteredCustomers}
           columns={columns}
           keyExtractor={(c) => c.id!}
-          searchPlaceholder="Search customer by name, mobile, GSTIN..."
+          searchPlaceholder={tLang('customers.search_placeholder')}
           searchableFields={['name', 'phone', 'gstin', 'city', 'email']}
           initialSortKey="name"
           initialSortDirection="asc"
@@ -362,7 +364,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           exportFileName="customers_directory"
           bulkActions={[
             {
-              label: 'Delete Selected',
+              label: tLang('products.delete_selected'),
               variant: 'danger',
               onClick: handleBulkDelete,
             },
@@ -378,13 +380,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               className="h-9 gap-1.5 text-xs font-semibold"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Customer</span>
+              <span>{tLang('customers.add_customer')}</span>
             </Button>
           }
           emptyState={{
             icon: Users,
-            title: 'No customers found',
-            description: 'Add your customer records to track credit sales (Khata) and issue GST invoices.',
+            title: tLang('customers.empty_title'),
+            description: tLang('customers.empty_desc'),
             action: (
               <Button
                 size="sm"
@@ -395,7 +397,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                 }}
               >
                 <Plus className="w-4 h-4 mr-1.5" />
-                <span>Add First Customer</span>
+                <span>{tLang('customers.add_first')}</span>
               </Button>
             ),
           }}

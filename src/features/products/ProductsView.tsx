@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
 import { useDomain } from '@/context/DomainContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import {
   Plus,
   Upload,
@@ -30,6 +31,7 @@ import {
 export const ProductsView: React.FC = () => {
   const { showToast } = useToast();
   const { t } = useDomain();
+  const { t: tLang } = useTranslation();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string | number>>(new Set());
@@ -158,7 +160,7 @@ export const ProductsView: React.FC = () => {
   const columns: ColumnDef<Product>[] = [
     {
       key: 'favorite',
-      header: 'Fav',
+      header: tLang('products.fav'),
       width: '48px',
       align: 'center',
       render: (p) => (
@@ -178,7 +180,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'name',
-      header: 'Product Details',
+      header: `${t('item', tLang('products.details'))}`,
       sortable: true,
       accessor: (p) => p.name,
       render: (p) => (
@@ -196,7 +198,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'category',
-      header: 'Category',
+      header: tLang('product.category'),
       sortable: true,
       accessor: (p) => p.category,
       render: (p) => (
@@ -207,7 +209,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'sellingPrice',
-      header: 'Selling Price',
+      header: tLang('products.price'),
       sortable: true,
       align: 'right',
       accessor: (p) => p.sellingPricePaise ?? Math.round(p.sellingPrice * 100),
@@ -227,7 +229,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'mrp',
-      header: 'MRP',
+      header: tLang('product.mrp'),
       sortable: true,
       align: 'right',
       accessor: (p) => p.mrpPaise ?? (p.mrp ? Math.round(p.mrp * 100) : 0),
@@ -249,7 +251,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'costPrice',
-      header: 'Cost Price',
+      header: tLang('products.cost'),
       sortable: true,
       align: 'right',
       defaultVisible: false,
@@ -265,7 +267,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'gstRate',
-      header: 'GST Rate',
+      header: tLang('products.tax_slab'),
       sortable: true,
       align: 'center',
       accessor: (p) => p.gstRate,
@@ -277,7 +279,7 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'stockQuantity',
-      header: 'Stock Status',
+      header: `${t('stock', tLang('products.stock_level'))}`,
       sortable: true,
       align: 'center',
       accessor: (p) => p.stockQuantity,
@@ -292,7 +294,7 @@ export const ProductsView: React.FC = () => {
         if (isOut) {
           return (
             <Pill variant="danger" size="sm" tabular>
-              Out of Stock
+              {tLang('products.out_of_stock')}
             </Pill>
           );
         }
@@ -300,7 +302,7 @@ export const ProductsView: React.FC = () => {
         if (isLow) {
           return (
             <Pill variant="warning" size="sm" tabular>
-              Low: {p.stockQuantity} {p.unit}
+              {tLang('products.low_stock')}: {p.stockQuantity} {p.unit}
             </Pill>
           );
         }
@@ -314,24 +316,24 @@ export const ProductsView: React.FC = () => {
     },
     {
       key: 'isActive',
-      header: 'Billing Status',
+      header: tLang('products.billing_status'),
       sortable: true,
       align: 'center',
       defaultVisible: false,
-      accessor: (p) => (p.isActive ? 'Active' : 'Inactive'),
+      accessor: (p) => (p.isActive ? tLang('common.active') : tLang('common.inactive')),
       render: (p) => (
         <Pill
           variant={p.isActive ? 'success' : 'neutral'}
           size="sm"
           className="text-xs font-semibold"
         >
-          {p.isActive ? 'Active' : 'Inactive'}
+          {p.isActive ? tLang('common.active') : tLang('common.inactive')}
         </Pill>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: tLang('common.actions'),
       align: 'right',
       width: '120px',
       render: (p) => (
@@ -341,7 +343,7 @@ export const ProductsView: React.FC = () => {
               type="button"
               onClick={() => setAdjustingProduct(p)}
               className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-              title="Adjust stock"
+              title={tLang('products.adjust_stock')}
             >
               <Sliders className="w-3.5 h-3.5" />
             </button>
@@ -354,7 +356,7 @@ export const ProductsView: React.FC = () => {
               setIsModalOpen(true);
             }}
             className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Edit product"
+            title={tLang('btn.edit')}
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
@@ -363,7 +365,7 @@ export const ProductsView: React.FC = () => {
             type="button"
             onClick={() => handleDeleteProduct(p)}
             className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-            title="Delete product"
+            title={tLang('btn.delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -387,7 +389,7 @@ export const ProductsView: React.FC = () => {
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
             >
-              {cat === 'all' ? 'All Categories' : cat}
+              {cat === 'all' ? tLang('products.all_categories') : cat}
             </button>
           ))}
         </div>
@@ -404,7 +406,7 @@ export const ProductsView: React.FC = () => {
               }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-            <span>Low Stock</span>
+            <span>{tLang('products.low_stock')}</span>
           </button>
 
           <button
@@ -418,7 +420,7 @@ export const ProductsView: React.FC = () => {
               }`}
           >
             <XCircle className="w-3.5 h-3.5 text-rose-500" />
-            <span>Out of Stock</span>
+            <span>{tLang('products.out_of_stock')}</span>
           </button>
         </div>
       </div>
@@ -428,7 +430,7 @@ export const ProductsView: React.FC = () => {
         data={filteredProducts}
         columns={columns}
         keyExtractor={(p) => p.id!}
-        searchPlaceholder={`Search ${t('itemPlural').toLowerCase()} by name, SKU, or barcode...`}
+        searchPlaceholder={tLang('products.search_placeholder')}
         searchableFields={['name', 'sku', 'barcode', 'category']}
         initialSortKey="name"
         initialSortDirection="asc"
@@ -438,22 +440,22 @@ export const ProductsView: React.FC = () => {
         exportFileName="products_inventory"
         bulkActions={[
           {
-            label: 'Export CSV',
+            label: tLang('products.export_csv'),
             onClick: (items) => exportProductsToCsv(items),
           },
           {
-            label: 'Update Prices',
+            label: tLang('products.update_prices'),
             onClick: (items) => {
               setBulkPriceItems(items);
               setIsBulkPriceModalOpen(true);
             },
           },
           {
-            label: 'Toggle Active',
+            label: tLang('products.toggle_active'),
             onClick: handleBulkToggleActive,
           },
           {
-            label: 'Delete Selected',
+            label: tLang('products.delete_selected'),
             variant: 'danger',
             onClick: handleBulkDelete,
           },
@@ -465,10 +467,10 @@ export const ProductsView: React.FC = () => {
               size="sm"
               onClick={() => setIsImportModalOpen(true)}
               className="h-9 gap-1.5 text-xs"
-              title="Bulk import products from CSV"
+              title={tLang('products.import_csv')}
             >
               <Upload className="w-3.5 h-3.5 text-neutral-500" />
-              <span className="hidden sm:inline">Import CSV</span>
+              <span className="hidden sm:inline">{tLang('products.import_csv')}</span>
             </Button>
 
             <Button
@@ -481,15 +483,14 @@ export const ProductsView: React.FC = () => {
               className="h-9 gap-1.5 text-xs font-semibold"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Product</span>
+              <span>{tLang('products.add_product')}</span>
             </Button>
           </div>
         }
         emptyState={{
           icon: Package,
-          title: 'No products in inventory',
-          description:
-            'Start by adding individual products or importing an existing catalogue spreadsheet.',
+          title: tLang('products.empty_title'),
+          description: tLang('products.empty_desc'),
           action: (
             <Button
               size="sm"
@@ -500,7 +501,7 @@ export const ProductsView: React.FC = () => {
               }}
             >
               <Plus className="w-4 h-4 mr-1.5" />
-              <span>Add First Product</span>
+              <span>{tLang('products.add_first')}</span>
             </Button>
           ),
         }}

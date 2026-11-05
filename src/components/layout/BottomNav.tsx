@@ -78,7 +78,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       </nav>
 
       {/* More menu drawer */}
-      <BottomSheet isOpen={showMore} onClose={() => setShowMore(false)} title="Menu & Management">
+      <BottomSheet isOpen={showMore} onClose={() => setShowMore(false)} title={tLang('pos.management_hub')}>
         <div className="grid grid-cols-3 gap-3 py-2">
           <button
             onClick={() => {

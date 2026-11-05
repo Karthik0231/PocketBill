@@ -96,23 +96,26 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
     >
       <div>
         {/* Brand Header & Collapse Toggle */}
-        <div className="h-14 flex items-center justify-between px-3 border-b border-border bg-surface-subtle/50">
+        <div className="h-14 flex items-center justify-between px-3 border-b border-border bg-surface-subtle/40">
           {!isCollapsed ? (
             <button
               type="button"
               onClick={() => onSelectView('settings')}
-              className="flex items-center gap-2.5 overflow-hidden text-left hover:opacity-85 transition-opacity rounded-md -ml-1 p-1"
-              title="Shop details & industry pack. Click to edit in Settings"
+              className="flex items-center gap-2.5 overflow-hidden text-left hover:bg-surface-raised p-1.5 -ml-1 rounded-lg transition-all border border-transparent hover:border-border group"
+              title="Click to change business name, logo, or industry pack in Settings"
             >
-              <div className="w-8 h-8 rounded-lg bg-emerald-900 border border-emerald-700/60 text-gold-300 flex items-center justify-center font-bold text-xs shadow-2xs shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-emerald-800 dark:bg-emerald-900 border border-emerald-600/40 text-emerald-100 flex items-center justify-center font-black text-xs shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
                 {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
               </div>
               <div className="overflow-hidden min-w-0">
-                <span className="font-bold text-xs text-content tracking-tight block truncate">
+                <span className="font-bold text-xs text-content tracking-tight block truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
                   {settings.business.name || tLang('pos.management_hub')}
                 </span>
-                <span className="text-[10px] text-content-muted font-semibold tracking-wider block truncate">
-                  {tLang('pos.back_office')} • {settings.billing?.industry ? settings.billing.industry.toUpperCase() : 'STORE'}
+                <span className="text-[10px] text-content-muted font-medium flex items-center gap-1 block truncate">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span className="uppercase tracking-wider font-semibold">
+                    {settings.billing?.industry ? settings.billing.industry : 'Store'}
+                  </span>
                 </span>
               </div>
             </button>
@@ -120,8 +123,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectView('settings')}
-              className="w-8 h-8 mx-auto rounded-lg bg-emerald-900 border border-emerald-700/60 text-gold-300 flex items-center justify-center font-bold text-xs shadow-2xs hover:opacity-85 transition-opacity"
-              title="Shop details & industry pack. Click to edit in Settings"
+              className="w-8 h-8 mx-auto rounded-lg bg-emerald-800 dark:bg-emerald-900 border border-emerald-600/40 text-emerald-100 flex items-center justify-center font-black text-xs shadow-2xs hover:scale-105 transition-transform"
+              title="Click to change business in Settings"
             >
               {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
             </button>
@@ -129,7 +132,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
 
           <button
             onClick={onToggleCollapse}
-            className="p-1.5 rounded-lg border border-border bg-surface-subtle hover:bg-surface-raised text-content-muted hover:text-content transition-colors shrink-0 shadow-2xs"
+            className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-subtle text-content-muted hover:text-content transition-colors shrink-0 shadow-2xs"
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >

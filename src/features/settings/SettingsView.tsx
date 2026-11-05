@@ -21,6 +21,8 @@ import { Pill } from '@/components/ui/Pill';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
 import { EncryptedBackupModal } from './EncryptedBackupModal';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 
 const FirstRunWizardModal = React.lazy(() =>
   import('../onboarding/FirstRunWizardModal').then((m) => ({ default: m.FirstRunWizardModal }))
@@ -47,6 +49,7 @@ import {
   Layers,
   Printer,
   Lock,
+  Building2,
 } from 'lucide-react';
 
 interface StorageMetrics {
@@ -65,6 +68,8 @@ interface StorageMetrics {
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
+  const { activePack, allPacks, setActivePackId } = useDomain();
   const { isInstalled, openInstallGuide, promptInstall, canDirectInstall } = usePwa();
 
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
@@ -359,14 +364,14 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs -mx-1 px-1">
         {[
-          { id: 'business', label: 'Business Profile', icon: Store },
-          { id: 'printer', label: 'Printer Setup', icon: Printer },
-          { id: 'invoice', label: 'Invoice Layout', icon: FileText },
-          { id: 'tax', label: 'GST & Taxes', icon: Percent },
-          { id: 'billing', label: 'POS Preferences', icon: Sliders },
-          { id: 'data', label: 'Backup & Storage', icon: HardDrive },
+          { id: 'business', label: tLang('settings.tab_business'), icon: Store },
+          { id: 'printer', label: tLang('settings.tab_printer'), icon: Printer },
+          { id: 'invoice', label: tLang('settings.tab_invoice'), icon: FileText },
+          { id: 'tax', label: tLang('settings.tab_tax'), icon: Percent },
+          { id: 'billing', label: tLang('settings.tab_billing'), icon: Sliders },
+          { id: 'data', label: tLang('settings.tab_data'), icon: HardDrive },
         ].map((tab) => {
           const Icon = tab.icon;
           return (
@@ -400,13 +405,74 @@ export const SettingsView: React.FC = () => {
           {/* Tab 1: Business Profile */}
         {activeTab === 'business' && (
           <div className="space-y-4">
+            {/* Domain & Industry Pack Selector */}
+            <div className="p-4 rounded-xl border border-brand-200 dark:border-brand-900/60 bg-brand-50/40 dark:bg-brand-950/20 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+                    <span>Business Domain & Industry Pack</span>
+                  </h4>
+                  <p className="text-xs text-neutral-500 mt-0.5">
+                    Click to switch your business pack. This adapts product terminology, invoices, and specialized counters.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsFirstRunWizardOpen(true)}
+                  className="shrink-0 text-xs gap-1 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-white dark:bg-neutral-900"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                  <span>Setup Wizard</span>
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1">
+                {allPacks.map((pack) => {
+                  const isCurrent = activePack.id === pack.id;
+                  return (
+                    <button
+                      key={pack.id}
+                      type="button"
+                      onClick={async () => {
+                        await setActivePackId(pack.id);
+                        setFormData((prev) => ({
+                          ...prev,
+                          billing: { ...prev.billing, industry: pack.id as import('@/types/models').IndustryType },
+                        }));
+                        showToast(`Switched business pack to ${pack.name}`, 'success');
+                      }}
+                      className={`p-2.5 rounded-lg border text-left flex flex-col justify-between transition-all ${
+                        isCurrent
+                          ? 'border-brand-600 dark:border-brand-500 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500 shadow-xs'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-brand-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 line-clamp-1">
+                          {pack.name}
+                        </span>
+                        {isCurrent && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0 ml-1" />
+                        )}
+                      </div>
+                      <span className="text-[10px] text-neutral-500 line-clamp-1 mt-1">
+                        {pack.description || pack.id}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
-              Business Information
+              {tLang('settings.tab_business')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Business Name *"
+                label={tLang('settings.business_name')}
                 value={formData.business.name}
                 onChange={(e) =>
                   setFormData({
@@ -417,7 +483,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="Tagline / Subtitle"
+                label={tLang('settings.tagline')}
                 value={formData.business.tagline || ''}
                 onChange={(e) =>
                   setFormData({
@@ -429,7 +495,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <Input
-              label="Store Address"
+              label={tLang('settings.address')}
               value={formData.business.address}
               onChange={(e) =>
                 setFormData({
@@ -441,7 +507,7 @@ export const SettingsView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Phone Number"
+                label={tLang('settings.phone')}
                 value={formData.business.phone}
                 onChange={(e) =>
                   setFormData({
@@ -452,7 +518,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="Email Address"
+                label={tLang('settings.email')}
                 value={formData.business.email || ''}
                 onChange={(e) =>
                   setFormData({
@@ -465,7 +531,7 @@ export const SettingsView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Seller GSTIN (15 Digits)"
+                label={tLang('settings.gstin')}
                 value={formData.business.gstin || ''}
                 onChange={(e) =>
                   setFormData({
@@ -477,7 +543,7 @@ export const SettingsView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Registered State (Seller State)
+                  {tLang('settings.state')}
                 </label>
                 <select
                   className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
@@ -500,7 +566,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-              Bank & UPI Details (For A4 Invoices)
+              {tLang('settings.bank_details')}
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
