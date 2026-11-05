@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Search, UserPlus, UserCheck } from 'lucide-react';
 import { CustomerModal } from '../customers/CustomerModal';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 
 interface CustomerSelectModalProps {
   isOpen: boolean;
@@ -23,6 +25,8 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
   onSelectCustomer,
   onSaveNewCustomer,
 }) => {
+  const { t: tLang } = useTranslation();
+  const { t: tDomain } = useDomain();
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
 
@@ -51,13 +55,13 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={onClose} title="Select Customer" maxWidth="md">
+      <Modal isOpen={isOpen} onClose={onClose} title={tLang('pos.customer_select') || `Select ${tDomain('customer')}`} maxWidth="md">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Input
                 prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
-                placeholder="Search name, phone, or GSTIN..."
+                placeholder={tLang('customers.search_placeholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 autoFocus
@@ -70,7 +74,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
               className="shrink-0"
             >
               <UserPlus className="w-4 h-4 mr-1.5" />
-              <span>New</span>
+              <span>{tLang('common.add')}</span>
             </Button>
           </div>
 
@@ -84,8 +88,8 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
             }`}
           >
             <div>
-              <span className="font-semibold text-sm">Walk-in Customer (Default)</span>
-              <p className="text-xs text-neutral-500">No profile or contact info stored</p>
+              <span className="font-semibold text-sm">{tLang('pos.walk_in')}</span>
+              <p className="text-xs text-neutral-500">Walk-in {tDomain('customer')}</p>
             </div>
             {!selectedCustomer && <UserCheck className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
           </button>
@@ -94,7 +98,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           <div className="max-h-64 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg">
             {filtered.length === 0 ? (
               <div className="p-4 text-center text-xs text-neutral-500">
-                No matching customer found
+                {tLang('common.no_results')}
               </div>
             ) : (
               filtered.map((c) => {

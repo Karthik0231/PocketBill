@@ -4,6 +4,8 @@ import { Customer, KhataTransaction, PaymentMethod } from '@/types/models';
 import { formatCurrency, toPaise, toRupees, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useDomain } from '@/context/DomainContext';
 import { buildUpiPayUri } from '@/lib/utils/qr';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -32,6 +34,8 @@ export const KhataModal: React.FC<KhataModalProps> = ({
   customer,
   onCustomerUpdated,
 }) => {
+  const { t: tLang } = useTranslation();
+  const { t: tDomain } = useDomain();
   const { settings } = useSettings();
   const { showToast } = useToast();
 
@@ -183,13 +187,13 @@ Phone: ${settings.business.phone}`;
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Customer Khata: ${customer.name}`} size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={`${tDomain('customer')} ${tLang('customers.khata_ledger')}: ${customer.name}`} size="lg">
       <div className="space-y-4">
         {/* Outstanding Balance Banner */}
         <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-400">
-              Outstanding Udhar / Balance Due
+              {tLang('customers.due_balance')}
             </p>
             <p className="text-2xl font-extrabold text-amber-950 dark:text-amber-100">
               {formatCurrency(outstandingPaise)}
@@ -211,7 +215,7 @@ Phone: ${settings.business.phone}`;
               className="gap-1.5 border-emerald-300 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>WhatsApp Reminder</span>
+              <span>WhatsApp</span>
             </Button>
 
             <Button
@@ -220,7 +224,7 @@ Phone: ${settings.business.phone}`;
               className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Receive Payment</span>
+              <span>{tLang('customers.collect_payment')}</span>
             </Button>
           </div>
         </div>
@@ -233,13 +237,13 @@ Phone: ${settings.business.phone}`;
           >
             <p className="text-xs font-bold text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-              <span>Record Payment Received from Customer</span>
+              <span>{tLang('customers.collect_payment')}</span>
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Amount Received (₹)
+                  {tLang('common.amount')} (₹)
                 </label>
                 <Input
                   type="number"
@@ -255,7 +259,7 @@ Phone: ${settings.business.phone}`;
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Payment Mode
+                  {tLang('pay.title')}
                 </label>
                 <div className="flex gap-2">
                   {(['cash', 'upi', 'card', 'bank_transfer'] as PaymentMethod[]).map((mode) => (
@@ -278,7 +282,7 @@ Phone: ${settings.business.phone}`;
 
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Note / Reference (optional)
+                {tLang('common.notes')}
               </label>
               <Input
                 type="text"
@@ -295,7 +299,7 @@ Phone: ${settings.business.phone}`;
                 size="sm"
                 onClick={() => setShowCollectForm(false)}
               >
-                Cancel
+                {tLang('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -303,7 +307,7 @@ Phone: ${settings.business.phone}`;
                 disabled={isSubmitting || collectAmountRupees <= 0}
                 className="bg-brand-700 hover:bg-brand-800 text-white"
               >
-                Save Payment
+                {tLang('common.save')}
               </Button>
             </div>
           </form>
@@ -312,7 +316,7 @@ Phone: ${settings.business.phone}`;
         {/* Ledger Transaction History */}
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-            Khata Passbook / Transaction Log
+            {tLang('customers.khata_ledger')}
           </p>
 
           {loading ? (
