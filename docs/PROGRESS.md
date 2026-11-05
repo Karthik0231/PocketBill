@@ -118,3 +118,14 @@ Autonomous execution completed across all engineering blocks for PocketBill 2.0 
 - TypeScript Diagnostics: 0 errors (`tsc --noEmit` clean).
 - Production Build: Vite PWA build passing (main bundle 234.16 kB / 68.73 kB gzipped).
 - Zero-Emoji Compliance: 100% verified across `src/` and `public/`.
+
+### 17. Translation Wiring + UI Fixes (session 2026-11-05)
+- Commit: `0f994ed`
+- Fixed stale trailing JSX fragment in `ReportsView.tsx` (lines 356-360) that caused 6 TS parse errors.
+- Fixed `SettingsView.tsx` industry pack selector: cast `pack.id` to `IndustryType` to resolve TS2345.
+- Translations wired: BottomNav, CustomerModal, HelpView, InvoiceDetailModal, OverviewView, ProductModal, SettingsView (tabs + business fields), all three locales (en/hi/kn) extended with `common.today`, `common.yesterday`, `common.confirm`.
+- Dark mode fix: POS product grid cards `dark:bg-[#1a221e]` replaced with `dark:bg-neutral-900`.
+- Sidebar top header redesigned: interactive card-style hover, green status dot, avatar scale on hover.
+- POS topbar: store info shows industry name with "Change" hint.
+- Mobile padding: `pb-8` to `pb-20 sm:pb-8` on Overview and Reports; KPI grid responsive breakpoints fixed.
+- TypeScript: 0 errors. Tests: 151 passing (27 suites). Build: green (main bundle 286.93 kB / 80.33 kB gzip). Pushed to GitHub main.
