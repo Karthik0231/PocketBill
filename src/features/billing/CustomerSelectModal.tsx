@@ -81,11 +81,10 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           {/* Walk-in option */}
           <button
             onClick={handleSelectWalkIn}
-            className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors ${
-              !selectedCustomer
+            className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors ${!selectedCustomer
                 ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 text-neutral-900 dark:text-neutral-100'
                 : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-850'
-            }`}
+              }`}
           >
             <div>
               <span className="font-semibold text-sm">{tLang('pos.walk_in')}</span>
@@ -107,11 +106,10 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                   <button
                     key={c.id}
                     onClick={() => handleSelect(c)}
-                    className={`w-full flex items-center justify-between p-3 text-left transition-colors ${
-                      isSelected
+                    className={`w-full flex items-center justify-between p-3 text-left transition-colors ${isSelected
                         ? 'bg-brand-50/80 dark:bg-brand-950/50'
                         : 'hover:bg-neutral-50 dark:hover:bg-neutral-850'
-                    }`}
+                      }`}
                   >
                     <div>
                       <div className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
