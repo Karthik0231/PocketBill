@@ -71,6 +71,72 @@ import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
 import { useToast } from './context/ToastContext';
 
+const VIEW_TO_PATH: Record<string, string> = {
+  billing: '/pos',
+  overview: '/overview',
+  products: '/products',
+  customers: '/customers',
+  invoices: '/invoices',
+  reports: '/reports',
+  settings: '/settings',
+  help: '/help',
+  temple_booking: '/temple/booking',
+  temple_seva: '/temple/seva',
+  temple_donations: '/temple/donations',
+  temple_devotees: '/temple/devotees',
+  temple_priest_list: '/temple/priest-list',
+  temple_reports: '/temple/reports',
+};
+
+const PATH_TO_VIEW: Record<string, string> = Object.fromEntries(
+  Object.entries(VIEW_TO_PATH).map(([view, path]) => [path, view])
+);
+
+function resolveViewFromPath(pathname: string): string {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/') return 'billing';
+  return PATH_TO_VIEW[clean] || 'billing';
+}
+
+class ViewErrorBoundary extends React.Component<
+  { viewKey: string; children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { viewKey: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Unexpected view error' };
+  }
+
+  componentDidUpdate(prevProps: { viewKey: string }) {
+    if (prevProps.viewKey !== this.props.viewKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="max-w-md mx-auto mt-12 p-6 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30 text-center space-y-3">
+          <h3 className="font-bold text-sm text-rose-900 dark:text-rose-200">Unable to load this screen</h3>
+          <p className="text-xs text-rose-700 dark:text-rose-300">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold"
+          >
+            Reload App
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
@@ -78,7 +144,25 @@ export const App: React.FC = () => {
   const { activePack } = useDomain();
   const isTemple = activePack.id === 'temple-trust';
 
-  const [currentView, setCurrentView] = useState<string>('billing');
+  const [currentView, setCurrentView] = useState<string>(() =>
+    resolveViewFromPath(typeof window !== 'undefined' ? window.location.pathname : '/')
+  );
+
+  const navigateTo = React.useCallback((view: string) => {
+    setCurrentView(view);
+    const targetPath = VIEW_TO_PATH[view] || '/pos';
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({ view }, '', targetPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentView(resolveViewFromPath(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [isQuickBill, setIsQuickBill] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -96,7 +180,7 @@ export const App: React.FC = () => {
       // F1: Jump to POS Billing Terminal
       if (e.key === 'F1') {
         e.preventDefault();
-        setCurrentView('billing');
+        navigateTo('billing');
         return;
       }
 
@@ -106,7 +190,7 @@ export const App: React.FC = () => {
         db.drafts.delete('current_draft').then(() => {
           window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
         }).catch((err) => console.error('Failed to clear draft:', err));
-        setCurrentView('billing');
+        navigateTo('billing');
         showToast('New bill started', 'info');
         return;
       }
@@ -221,7 +305,7 @@ export const App: React.FC = () => {
           : null,
       },
     });
-    setCurrentView('billing');
+    navigateTo('billing');
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
     showToast(`Duplicated Invoice #${invoice.invoiceNumber} to active bill`, 'success');
   };
@@ -241,7 +325,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('Failed to attach customer to draft:', err);
     }
-    setCurrentView('billing');
+    navigateTo('billing');
     showToast(`Billing customer: ${customer.name}`, 'info');
   };
 
@@ -287,7 +371,7 @@ export const App: React.FC = () => {
           {/* Mobile Bottom Navigation for phone screens */}
           <BottomNav
             currentView={currentView}
-            onSelectView={setCurrentView}
+            onSelectView={navigateTo}
             activeItemCount={activeItemCount}
             onOpenHelp={() => setIsHelpOpen(true)}
           />
@@ -298,7 +382,7 @@ export const App: React.FC = () => {
           {/* Collapsible Management Sidebar Rail */}
           <ManagementSidebar
             currentView={currentView}
-            onSelectView={setCurrentView}
+            onSelectView={navigateTo}
             activeItemCount={activeItemCount}
             isCollapsed={isSidebarCollapsed}
             onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
@@ -309,13 +393,14 @@ export const App: React.FC = () => {
           <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
             <ManagementTopNav
               currentView={currentView}
-              onGoToBilling={() => setCurrentView('billing')}
+              onGoToBilling={() => navigateTo('billing')}
               activeItemCount={activeItemCount}
               onOpenShortcuts={() => setIsShortcutsOpen(true)}
               onOpenHelp={() => setIsHelpOpen(true)}
             />
 
             <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
+              <ViewErrorBoundary viewKey={currentView}>
               <Suspense
                 fallback={
                   <div className="h-64 w-full flex items-center justify-center text-content-muted">
@@ -325,9 +410,9 @@ export const App: React.FC = () => {
               >
                 {currentView === 'overview' && (
                   <OverviewView
-                    onGoToBilling={() => setCurrentView('billing')}
+                    onGoToBilling={() => navigateTo('billing')}
                     onViewInvoice={(inv) => setSelectedInvoiceForModal(inv)}
-                    onSelectView={setCurrentView}
+                    onSelectView={navigateTo}
                   />
                 )}
 
@@ -352,15 +437,16 @@ export const App: React.FC = () => {
                 {isTemple && currentView === 'temple_booking' && <SevaBookingView />}
                 {isTemple && currentView === 'temple_donations' && <DonationView />}
                 {isTemple && currentView === 'temple_devotees' && <DevoteeView />}
-                {isTemple && currentView === 'temple_priests_list' && <PriestsDailyListView />}
+                {isTemple && (currentView === 'temple_priests_list' || currentView === 'temple_priest_list') && <PriestsDailyListView />}
                 {isTemple && currentView === 'temple_reports' && <TempleReportsView />}
               </Suspense>
+              </ViewErrorBoundary>
             </main>
 
             {/* Mobile Bottom Navigation */}
             <BottomNav
               currentView={currentView}
-              onSelectView={setCurrentView}
+              onSelectView={navigateTo}
               activeItemCount={activeItemCount}
               onOpenHelp={() => setIsHelpOpen(true)}
             />
@@ -440,12 +526,12 @@ export const App: React.FC = () => {
       <CommandPaletteModal
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
-        onSelectView={(v) => setCurrentView(v)}
+        onSelectView={(v) => navigateTo(v)}
         onToggleQuickBill={() => setIsQuickBill((prev) => !prev)}
         onNewBill={async () => {
           await db.drafts.delete('current_draft');
           window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-          setCurrentView('billing');
+          navigateTo('billing');
           showToast('New bill started (draft cleared)', 'info');
         }}
         onAddProductToBill={(product) => {
@@ -453,7 +539,7 @@ export const App: React.FC = () => {
             sessionStorage.setItem('pb_pending_product', JSON.stringify(product));
           } catch {}
           window.dispatchEvent(new CustomEvent('pocketbill:add-product', { detail: product }));
-          setCurrentView('billing');
+          navigateTo('billing');
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
@@ -466,7 +552,7 @@ export const App: React.FC = () => {
           <GuidedTourModal
             isOpen={isTourOpen}
             onClose={() => setIsTourOpen(false)}
-            onNavigate={(v) => setCurrentView(v)}
+            onNavigate={(v) => navigateTo(v)}
           />
         </Suspense>
       )}
