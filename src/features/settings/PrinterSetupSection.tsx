@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
 import {
   Printer,
   Bluetooth,
@@ -61,6 +63,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
   const [isTestPrinting, setIsTestPrinting] = useState(false);
   const [showLivePreview, setShowLivePreview] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
+  const failedPrintJobs = useLiveQuery(() => db.printQueue.where('status').equals('failed').toArray(), []) || [];
 
   useEffect(() => {
     setFormData(printer);
@@ -440,6 +443,32 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       )}
 
       {/* 4. Practical Shopkeeper Troubleshooting Guide */}
+      {failedPrintJobs.length > 0 && (
+        <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4 flex items-center justify-between gap-3 text-xs">
+          <div>
+            <p className="font-bold text-amber-900 dark:text-amber-200">
+              {failedPrintJobs.length} Failed Thermal Print Job(s) in Queue
+            </p>
+            <p className="text-amber-700 dark:text-amber-300">
+              Reconnect your Bluetooth/USB printer and tap Retry to print pending receipts.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={async () => {
+              const res = await printerService.retryFailedPrintJobs(
+                settings.business,
+                settings.invoice,
+                formData
+              );
+              showToast(`Retried ${res.retried} print(s): ${res.succeeded} succeeded`, res.succeeded > 0 ? 'success' : 'warning');
+            }}
+          >
+            Retry Failed Prints
+          </Button>
+        </div>
+      )}
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
         <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
           <HelpCircle className="w-4 h-4 text-brand-600" />

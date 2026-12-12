@@ -45,6 +45,16 @@ export const ReportsView: React.FC = () => {
     return db.invoices.where('date').between(start, end, true, true).toArray();
   }, [period, startDate, endDate]) || [];
 
+  const purchases = useLiveQuery(async () => {
+    const today = new Date().toISOString().split('T')[0];
+    if (period === 'today') {
+      return db.purchaseEntries.where('date').equals(today).toArray();
+    }
+    return db.purchaseEntries.toArray();
+  }, [period]) || [];
+
+  const inputGstPaise = purchases.reduce((acc, p) => acc + (p.taxTotalPaise || 0), 0);
+
   // Filter invoices for report period (guards against boundary checks)
   const reportInvoices = invoices.filter((inv) => {
     if (period === 'today') {
@@ -349,6 +359,7 @@ export const ReportsView: React.FC = () => {
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
             CGST+SGST: {formatCurrency(cgstPaise + sgstPaise)} • IGST: {formatCurrency(igstPaise)}
+            {inputGstPaise > 0 ? ` • Input ITC: ${formatCurrency(inputGstPaise)} (Net: ${formatCurrency(Math.max(0, totalTaxPaise - inputGstPaise))})` : ''}
           </span>
         </div>
 

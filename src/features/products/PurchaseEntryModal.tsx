@@ -248,6 +248,41 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
           </div>
         </form>
 
+        {/* Suppliers with Pending Payable */}
+        {suppliers.some((s) => (s.outstandingPayablePaise || 0) > 0) && (
+          <div className="space-y-1.5">
+            <h4 className="font-bold text-rose-700 dark:text-rose-400">Supplier Payables Due</h4>
+            <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border border-rose-200 dark:border-rose-900/50 rounded-lg">
+              {suppliers
+                .filter((s) => (s.outstandingPayablePaise || 0) > 0)
+                .map((sup) => (
+                  <div key={sup.id} className="p-2 flex items-center justify-between bg-rose-50/40 dark:bg-rose-950/20">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{sup.name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-rose-700 dark:text-rose-300">
+                        {formatCurrency(sup.outstandingPayablePaise)}
+                      </span>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={async () => {
+                          if (!sup.id) return;
+                          await db.suppliers.update(sup.id, {
+                            outstandingPayablePaise: 0,
+                            updatedAt: new Date().toISOString(),
+                          });
+                          showToast(`Marked ${sup.name} payable settled`, 'success');
+                        }}
+                      >
+                        Mark Paid
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
         {/* Recent Purchases */}
         <div className="space-y-1.5">
           <h4 className="font-bold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">

@@ -58,6 +58,7 @@ import {
   ArrowUpDown,
   CheckCircle2,
   XCircle,
+  Mic,
 } from 'lucide-react';
 
 interface BillingViewProps {
@@ -167,6 +168,39 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
   const [priceToQtyItem, setPriceToQtyItem] = useState<any | null>(null);
   const [isDomainToolsOpen, setIsDomainToolsOpen] = useState(false);
+  const [isListeningVoice, setIsListeningVoice] = useState(false);
+
+  const handleVoiceSearch = () => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      showToast('Voice search is not supported in this browser. Type or scan barcode instead.', 'info');
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = settings.billing.voiceLanguage || 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setIsListeningVoice(true);
+      rec.onresult = (evt: any) => {
+        const transcript = evt.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          setProductSearch(transcript.trim());
+          setCurrentPage(1);
+        }
+        setIsListeningVoice(false);
+      };
+      rec.onerror = () => {
+        setIsListeningVoice(false);
+        showToast('Could not capture voice input. Try again or type.', 'warning');
+      };
+      rec.onend = () => setIsListeningVoice(false);
+      rec.start();
+    } catch {
+      setIsListeningVoice(false);
+      showToast('Voice search unavailable on this device.', 'info');
+    }
+  };
 
   const [isFinalizingInvoice, setIsFinalizingInvoice] = useState(false);
   const [finalizedInvoice, setFinalizedInvoice] = useState<Invoice | null>(null);
@@ -1112,11 +1146,23 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setProductSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+                    className="absolute right-8 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleVoiceSearch}
+                  title="Voice search"
+                  className={`absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded ${
+                    isListeningVoice
+                      ? 'text-rose-600 animate-pulse'
+                      : 'text-neutral-400 hover:text-brand-700 dark:hover:text-brand-300'
+                  }`}
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               <Button
@@ -1622,7 +1668,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   const mrp = item.mrp || product?.mrp;
 
                   return (
-                    <div key={item.id} className="py-2.5 first:pt-1 last:pb-1 space-y-1.5">
+                    <div
+                      key={item.id}
+                      onClick={() => setSelectedCartItemId(item.id)}
+                      className={`py-2.5 first:pt-1 last:pb-1 space-y-1.5 cursor-pointer transition-colors ${
+                        selectedCartItemId === item.id
+                          ? 'bg-brand-50/70 dark:bg-brand-950/40 ring-1 ring-brand-500/50 rounded-lg px-2 -mx-1'
+                          : ''
+                      }`}
+                    >
                       <div className="flex items-start justify-between gap-2">
                         {/* Name & price */}
                         <div className="flex-1 min-w-0">
