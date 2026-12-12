@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
+import { BusinessProfile, CreditNote, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
+import { issueCreditNote } from '@/lib/calculations/credit-note';
 import { printReceipt } from '@/lib/printing/receipt-templates';
 import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
@@ -19,6 +22,7 @@ import {
   Calendar,
   User,
   Loader2,
+  RotateCcw,
 } from 'lucide-react';
 
 interface InvoiceDetailModalProps {
@@ -47,6 +51,16 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [cancelReason, setCancelReason] = useState('');
   const [showCancelPrompt, setShowCancelPrompt] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [showReturnPanel, setShowReturnPanel] = useState(false);
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
+  const [returnMethod, setReturnMethod] = useState<CreditNote['refundMethod']>('cash');
+  const [returnReason, setReturnReason] = useState('');
+  const [isIssuingCn, setIsIssuingCn] = useState(false);
+
+  const existingCreditNotes = useLiveQuery<CreditNote[]>(
+    () => (invoice?.id ? db.creditNotes.where('originalInvoiceId').equals(invoice.id).toArray() : Promise.resolve([])),
+    [invoice?.id]
+  ) || [];
   const [isPrinting, setIsPrinting] = useState(false);
 
   if (!invoice) return null;
@@ -284,19 +298,132 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
         </div>
 
-        {/* Cancellation Section */}
+        {/* Existing Credit Notes for this Invoice */}
+        {existingCreditNotes.length > 0 && (
+          <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 space-y-1.5 text-xs">
+            <span className="font-bold text-amber-800 dark:text-amber-300 block">
+              Credit Notes Issued ({existingCreditNotes.length})
+            </span>
+            {existingCreditNotes.map((cn) => (
+              <div key={cn.id} className="flex items-center justify-between text-neutral-700 dark:text-neutral-300">
+                <span>{cn.creditNoteNumber} • {cn.date} ({cn.reason})</span>
+                <span className="font-bold">-{formatCurrency(cn.totalRefundPaise)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Cancellation & Partial Return Section */}
         {invoice.status !== 'cancelled' && (
-          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800">
-            {!showCancelPrompt ? (
-              <button
-                type="button"
-                onClick={() => setShowCancelPrompt(true)}
-                className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                <span>{tLang('invoices.cancel_invoice')}</span>
-              </button>
-            ) : (
+          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
+            {!showCancelPrompt && !showReturnPanel && (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReturnPanel(true)}
+                  className="text-xs text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 font-medium"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Partial Return / Credit Note</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCancelPrompt(true)}
+                  className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>{tLang('invoices.cancel_invoice')}</span>
+                </button>
+              </div>
+            )}
+
+            {showReturnPanel && (
+              <div className="p-3 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg space-y-2.5 text-xs">
+                <span className="font-semibold text-amber-900 dark:text-amber-200 block">
+                  Select Quantities to Return (Credit Note)
+                </span>
+                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                  {invoice.items.map((it) => (
+                    <div key={it.id} className="flex items-center justify-between gap-2">
+                      <span className="truncate flex-1 text-neutral-800 dark:text-neutral-200">
+                        {it.name} (billed: {it.quantity} {it.unit})
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={it.quantity}
+                        step="any"
+                        placeholder="0"
+                        value={returnQuantities[it.id] || ''}
+                        onChange={(e) =>
+                          setReturnQuantities((prev) => ({
+                            ...prev,
+                            [it.id]: Math.min(it.quantity, Math.max(0, parseFloat(e.target.value) || 0)),
+                          }))
+                        }
+                        className="w-20 h-7 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-right"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <select
+                    value={returnMethod}
+                    onChange={(e) => setReturnMethod(e.target.value as any)}
+                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                  >
+                    <option value="cash">Cash Refund</option>
+                    <option value="upi">UPI Refund</option>
+                    {invoice.customerId && <option value="khata_credit">Adjust in Customer Khata</option>}
+                    <option value="other">Other</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Return reason (e.g. Damaged)"
+                    value={returnReason}
+                    onChange={(e) => setReturnReason(e.target.value)}
+                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="ghost" size="xs" onClick={() => setShowReturnPanel(false)}>
+                    {tLang('btn.back')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="xs"
+                    disabled={isIssuingCn}
+                    onClick={async () => {
+                      setIsIssuingCn(true);
+                      try {
+                        const returnLines = Object.entries(returnQuantities)
+                          .filter(([, q]) => q > 0)
+                          .map(([itemId, quantity]) => ({ itemId, quantity }));
+                        const cn = await issueCreditNote({
+                          invoice,
+                          returnLines,
+                          refundMethod: returnMethod,
+                          reason: returnReason,
+                        });
+                        showToast(`Credit Note ${cn.creditNoteNumber} issued (${formatCurrency(cn.totalRefundPaise)})`, 'success');
+                        setShowReturnPanel(false);
+                        setReturnQuantities({});
+                        setReturnReason('');
+                      } catch (err: any) {
+                        showToast(err?.message || 'Could not issue credit note', 'error');
+                      } finally {
+                        setIsIssuingCn(false);
+                      }
+                    }}
+                  >
+                    {isIssuingCn ? 'Issuing...' : 'Issue Credit Note'}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {showCancelPrompt && (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg space-y-2">
                 <span className="text-xs font-semibold text-rose-800 dark:text-rose-300 block">
                   {tLang('btn.confirm')} {tLang('invoices.cancel_invoice')}

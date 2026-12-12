@@ -7,6 +7,9 @@ import { ProductModal } from './ProductModal';
 import { StockAdjustModal } from './StockAdjustModal';
 import { ProductImportModal } from './ProductImportModal';
 import { BulkPriceUpdateModal } from './BulkPriceUpdateModal';
+const PurchaseEntryModal = React.lazy(() =>
+  import('./PurchaseEntryModal').then((m) => ({ default: m.PurchaseEntryModal }))
+);
 import { exportProductsToCsv } from '@/lib/export/csv-export';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
@@ -48,6 +51,7 @@ export const ProductsView: React.FC = () => {
   const [adjustingProduct, setAdjustingProduct] = useState<Product | null>(null);
   const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
   const [bulkPriceItems, setBulkPriceItems] = useState<Product[]>([]);
+  const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
 
@@ -471,6 +475,18 @@ export const ProductsView: React.FC = () => {
         ]}
         primaryAction={
           <div className="flex items-center gap-2">
+            {allowStockAdjust && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPurchaseModalOpen(true)}
+                className="h-9 gap-1.5 text-xs"
+                title="Record Purchase Bill & Add Stock"
+              >
+                <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="hidden sm:inline">Purchase</span>
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -554,6 +570,16 @@ export const ProductsView: React.FC = () => {
           showToast(`Updated selling prices for ${count} items`, 'success');
         }}
       />
+
+      {isPurchaseModalOpen && (
+        <React.Suspense fallback={null}>
+          <PurchaseEntryModal
+            isOpen={isPurchaseModalOpen}
+            onClose={() => setIsPurchaseModalOpen(false)}
+            products={products}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

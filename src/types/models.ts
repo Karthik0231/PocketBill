@@ -621,4 +621,96 @@ export interface ElectronicJobCard {
   updatedAt: string;
 }
 
+// ----------------------------------------------------
+// Returns / Credit Notes, Suppliers & Purchase Ledger
+// ----------------------------------------------------
+export interface CreditNoteItem {
+  productId?: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  unitPricePaise: number;
+  gstRate: TaxRate;
+  taxablePaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  totalTaxPaise: number;
+  lineTotalPaise: number;
+}
+
+export interface CreditNote {
+  id?: number;
+  creditNoteNumber: string;
+  originalInvoiceId: number;
+  originalInvoiceNumber: string;
+  date: string;
+  customerId?: number;
+  customerName?: string;
+  items: CreditNoteItem[];
+  taxableTotalPaise: number;
+  cgstTotalPaise: number;
+  sgstTotalPaise: number;
+  igstTotalPaise: number;
+  taxTotalPaise: number;
+  totalRefundPaise: number;
+  refundMethod: 'cash' | 'upi' | 'khata_credit' | 'other';
+  reason: string;
+  createdAt: string;
+}
+
+export interface Supplier {
+  id?: number;
+  name: string;
+  phone?: string;
+  gstin?: string;
+  address?: string;
+  state?: string;
+  outstandingPayablePaise: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PurchaseItem {
+  productId?: number;
+  name: string;
+  hsnSac?: string;
+  quantity: number;
+  unit: string;
+  purchaseRatePaise: number;
+  gstRate: TaxRate;
+  taxablePaise: number;
+  taxTotalPaise: number;
+  lineTotalPaise: number;
+}
+
+export interface PurchaseEntry {
+  id?: number;
+  billNumber: string;
+  supplierId?: number;
+  supplierName: string;
+  supplierGstin?: string;
+  date: string;
+  items: PurchaseItem[];
+  taxableTotalPaise: number;
+  taxTotalPaise: number;
+  grandTotalPaise: number;
+  paidPaise: number;
+  paymentStatus: 'paid' | 'partial' | 'unpaid';
+  createdAt: string;
+}
+
+export interface PrintQueueJob {
+  id?: number;
+  invoiceId?: number;
+  invoiceNumber: string;
+  format: '58mm' | '80mm' | 'a4';
+  status: 'pending' | 'failed' | 'completed';
+  attempts: number;
+  lastError?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
 

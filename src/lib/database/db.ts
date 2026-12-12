@@ -21,6 +21,10 @@ import {
   TempleDonation,
   HundiCollection,
   ElectronicJobCard,
+  CreditNote,
+  Supplier,
+  PurchaseEntry,
+  PrintQueueJob,
 } from '@/types/models';
 import { AuditLogEntry, StaffUser } from '@/types/auth';
 
@@ -66,6 +70,10 @@ export class PocketBillDatabase extends Dexie {
   donations!: Table<TempleDonation, number>;
   hundiCollections!: Table<HundiCollection, number>;
   jobCards!: Table<ElectronicJobCard, number>;
+  creditNotes!: Table<CreditNote, number>;
+  suppliers!: Table<Supplier, number>;
+  purchaseEntries!: Table<PurchaseEntry, number>;
+  printQueue!: Table<PrintQueueJob, number>;
 
   constructor() {
     super('PocketBillDB');
@@ -392,6 +400,63 @@ export class PocketBillDatabase extends Dexie {
             timestamp: new Date().toISOString(),
           };
           throw new Error(`Database migration to version 6 failed: ${e?.message || e}`);
+        }
+      });
+
+    this.version(7)
+      .stores({
+        products:
+          '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt, sellingPricePaise, [category+name], [isActive+category]',
+        customers:
+          '++id, name, phone, gstin, updatedAt, outstandingBalancePaise, [name+phone]',
+        invoices:
+          '++id, &invoiceNumber, date, status, paymentStatus, customerId, createdAt, grandTotalPaise, [customerId+date], [status+date]',
+        stockMovements: '++id, productId, type, date, [productId+date]',
+        settings: '&id',
+        drafts: '&id',
+        heldBills: '++id, heldAt, customerName',
+        khataTransactions: '++id, customerId, date, type, createdAt, [customerId+date]',
+        cashShifts: '++id, date, status, openedAt',
+        cashMovements: '++id, shiftId, type, date, [shiftId+date]',
+        auditLogs: '++id, timestamp, actorRole, action, severity, [actorRole+timestamp]',
+        staffUsers: '&id, role, isActive',
+        medicineBatches: '++id, productId, batchNumber, expiryDate, stockQuantity, [productId+expiryDate]',
+        scheduleHRegister: '++id, date, patientName, doctorName, medicineName, invoiceNumber',
+        diningTables: '++id, tableNumber, capacity, status',
+        runningOrders: '++id, tableNumber, status, createdAt',
+        kotTickets: '++id, orderId, tableNumber, printedAt',
+        sevas: '++id, name, category, pricePaise, isActive, scheduleType',
+        devotees: '++id, name, phone, gothra, nakshatra, panNumber',
+        sevaBookings: '++id, &receiptNo, sevaId, date, slot, status, createdAt, [date+slot], [sevaId+date]',
+        donations: '++id, &receiptNumber, head, date, is80GEligible, devoteeId',
+        hundiCollections: '++id, date, boxNumber',
+        jobCards: '++id, jobNumber, customerPhone, status, createdAt',
+        creditNotes: '++id, &creditNoteNumber, originalInvoiceId, date, customerId, createdAt',
+        suppliers: '++id, name, phone, gstin, updatedAt',
+        purchaseEntries: '++id, billNumber, supplierId, date, paymentStatus, createdAt',
+        printQueue: '++id, invoiceNumber, status, createdAt',
+      })
+      .upgrade(async (tx) => {
+        try {
+          // Automatic pre-migration safety snapshot in localStorage/meta before v7 schema extension
+          const [invCount, prodCount] = await Promise.all([
+            tx.table('invoices').count(),
+            tx.table('products').count(),
+          ]);
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(
+              'pocketbill_pre_v7_snapshot_meta',
+              JSON.stringify({ timestamp: new Date().toISOString(), invoices: invCount, products: prodCount })
+            );
+          }
+        } catch (e: any) {
+          lastMigrationDiagnostic = {
+            hasError: true,
+            version: 7,
+            error: e?.message || String(e),
+            timestamp: new Date().toISOString(),
+          };
+          throw new Error(`Database migration to version 7 failed: ${e?.message || e}`);
         }
       });
   }

@@ -1,6 +1,9 @@
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings } from '@/types/models';
 import { encodeEscPosReceipt, encodeEscPosTestReceipt } from './escpos';
+import { renderTextLinesToEscPosRaster } from './indic-rasterizer';
 import { printReceipt } from './receipt-templates';
+import { formatCurrency } from '../calculations/money';
+import { db } from '@/lib/database/db';
 
 export type PrinterConnectionStatus = 'disconnected' | 'searching' | 'connecting' | 'connected' | 'error';
 
@@ -479,13 +482,32 @@ export class PrinterService {
   ): Promise<{ success: boolean; method: string; message?: string }> {
     const targetWidth = overrideFormat || printerSettings.paperWidth;
 
-    // 1. If direct Bluetooth/USB is connected and format is thermal, print raw ESC/POS
+    // 1. If direct Bluetooth/USB is connected and format is thermal, print raw ESC/POS (or Indic raster bitmap)
     if (this.status === 'connected' && targetWidth !== 'a4') {
       try {
-        const rawBytes = encodeEscPosReceipt(invoice, business, invoiceSettings, {
-          ...printerSettings,
-          paperWidth: targetWidth,
-        });
+        const hasIndic = /[\u0900-\u0D7F]/.test(
+          `${business.name} ${invoice.customerName || ''} ${invoice.items.map((i) => i.name).join(' ')}`
+        );
+        let rawBytes: Uint8Array | null = null;
+        if (hasIndic) {
+          const lines = [
+            business.name,
+            `Bill #${invoice.invoiceNumber}  ${invoice.date}`,
+            ...(invoice.customerName ? [`Customer: ${invoice.customerName}`] : []),
+            '--------------------------------',
+            ...invoice.items.map((it) => `${it.name} x${it.quantity}  ${formatCurrency(it.lineTotalPaise)}`),
+            '--------------------------------',
+            `GRAND TOTAL: ${formatCurrency(invoice.grandTotalPaise)}`,
+            invoiceSettings.invoiceFooterText || 'Thank you!',
+          ];
+          rawBytes = renderTextLinesToEscPosRaster(lines, targetWidth);
+        }
+        if (!rawBytes) {
+          rawBytes = encodeEscPosReceipt(invoice, business, invoiceSettings, {
+            ...printerSettings,
+            paperWidth: targetWidth,
+          });
+        }
         const sent = await this.sendRawBytes(rawBytes);
         if (sent) {
           return {
@@ -494,29 +516,83 @@ export class PrinterService {
             message: `Sent to ${this.activeDeviceName || printerSettings.printerName}`,
           };
         } else {
+          await this.enqueueFailedPrint(invoice, targetWidth, 'Transmission failed');
           return {
             success: false,
             method: 'direct',
-            message: 'Direct transmission failed. Please reconnect printer or choose System Print.',
+            message: 'Direct transmission failed (saved to retry queue). Reconnect printer or use System Print.',
           };
         }
       } catch (err: any) {
         console.warn('Direct hardware print failed:', err);
+        await this.enqueueFailedPrint(invoice, targetWidth, err?.message || 'Hardware error');
         return {
           success: false,
           method: 'direct',
-          message: `Hardware print error: ${err.message || 'Transmission failed'}. Try System Print.`,
+          message: `Hardware print error: ${err.message || 'Transmission failed'}. Saved to print queue.`,
         };
       }
     }
 
     // 2. Standard system browser print dialog (for system printer mode or A4 format)
-    printReceipt(invoice, business, invoiceSettings, targetWidth);
+    await printReceipt(invoice, business, invoiceSettings, targetWidth);
     return {
       success: true,
       method: 'system',
       message: 'Opened browser print dialog',
     };
+  }
+
+  private async enqueueFailedPrint(
+    invoice: Invoice,
+    format: '58mm' | '80mm' | 'a4',
+    lastError: string
+  ): Promise<void> {
+    try {
+      const now = new Date().toISOString();
+      await db.printQueue.add({
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        format,
+        status: 'failed',
+        attempts: 1,
+        lastError,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch (err) {
+      console.warn('Could not write to printQueue:', err);
+    }
+  }
+
+  async retryFailedPrintJobs(
+    business: BusinessProfile,
+    invoiceSettings: InvoiceSettings,
+    printerSettings: PrinterSettings
+  ): Promise<{ retried: number; succeeded: number }> {
+    const failed = await db.printQueue.where('status').equals('failed').toArray();
+    let succeeded = 0;
+    for (const job of failed) {
+      if (!job.invoiceId) continue;
+      const inv = await db.invoices.get(job.invoiceId);
+      if (!inv) continue;
+      const res = await this.printInvoice(inv, business, invoiceSettings, printerSettings, job.format);
+      if (res.success && job.id) {
+        succeeded++;
+        await db.printQueue.update(job.id, {
+          status: 'completed',
+          attempts: job.attempts + 1,
+          updatedAt: new Date().toISOString(),
+        });
+      } else if (job.id) {
+        await db.printQueue.update(job.id, {
+          attempts: job.attempts + 1,
+          lastError: res.message,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
+    return { retried: failed.length, succeeded };
   }
 }
 

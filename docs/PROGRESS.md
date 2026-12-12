@@ -146,3 +146,11 @@ Autonomous execution completed across all engineering blocks for PocketBill 2.0 
   - Embedded dynamic UPI QR codes on HTML/A4 receipts (`receipt-templates.ts`) and A4 PDF (`pdf-generator.ts`).
   - Added dynamic `activePack.productFields` / `customerFields` in Product & Customer modals and lazy-loaded `DomainToolsModal` for Pharmacy (FEFO/Schedule H), Restaurant (Tables/KOT/Split), Electronics (IMEI/Job Cards), Garments (Size-Color Matrix), Hardware (Cutting Waste), Supermarket (Scale Barcode), Salon (Slots/Commission), and Kirana (Loose Weight).
 - Verification: `tsc --noEmit` 0 errors; 28 test files / 153 tests passing; `npm run build` green.
+
+### 19. Dexie v7, Partial Returns/Credit Notes, Purchase Entry, Indic Thermal Rasterizer & Print Queue (session 2026-12-12)
+- Fixed `OnboardingWizardModal.tsx` crash when switching to non-Kirana domain packs (`pharmacy-retail`, `restaurant-qsr`, etc.).
+- Dexie v7 (`src/lib/database/db.ts`): added `creditNotes`, `suppliers`, `purchaseEntries`, and `printQueue` tables while preserving all v3/v6 compound indexes, with pre-migration snapshot metadata and full `json-backup.ts` coverage.
+- Partial Returns & Credit Notes (`src/lib/calculations/credit-note.ts`, `InvoiceDetailModal.tsx`): atomic item-level return quantities, proportional CGST/SGST/IGST reversal, stock restoration, Khata/cash refund logging, and audit logging.
+- Purchase Entry & Supplier Ledger (`src/features/products/PurchaseEntryModal.tsx`, `ProductsView.tsx`): supplier GSTIN tracking, purchase bill entry, atomic stock + cost price update, and supplier payable tracking.
+- Indic Thermal Rasterizer & Print Retry Queue (`src/lib/printing/indic-rasterizer.ts`, `printer-service.ts`): `renderTextLinesToEscPosRaster` wired for non-ASCII/Indic thermal prints, plus `db.printQueue` automatic failure queuing and `retryFailedPrintJobs()`.
+- Verification: `tsc --noEmit` 0 errors; 29 test files / 154 tests passing; `npm run build` green; 10-domain Chromium QA verified.

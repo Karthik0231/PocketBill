@@ -106,3 +106,45 @@ export function generatePrinterDoctorTestBytes(paperWidth: '58mm' | '80mm' = '58
   return full;
 }
 
+/**
+ * Renders multi-line Unicode / Indic text (Kannada, Hindi, etc.) onto a monochrome canvas
+ * and encodes it as ESC/POS GS v 0 raster bytes for 58mm/80mm thermal printers.
+ */
+export function renderTextLinesToEscPosRaster(
+  lines: string[],
+  paperWidth: '58mm' | '80mm' = '80mm'
+): Uint8Array | null {
+  if (typeof document === 'undefined') return null;
+  const width = paperWidth === '58mm' ? 384 : 576;
+  const lineHeight = paperWidth === '58mm' ? 24 : 28;
+  const paddingY = 16;
+  const height = Math.max(48, lines.length * lineHeight + paddingY * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#000000';
+  ctx.font = `${paperWidth === '58mm' ? 18 : 21}px "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif`;
+  ctx.textBaseline = 'top';
+
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, 4, paddingY + idx * lineHeight, width - 8);
+  });
+
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const raster = imageDataToEscPosRaster(imgData, { paperWidth });
+
+  // ESC @ (init) + raster + feed + GS V 66 0 (cut)
+  const full = new Uint8Array(2 + raster.length + 6);
+  full.set([0x1b, 0x40], 0);
+  full.set(raster, 2);
+  full.set([0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00], 2 + raster.length);
+  return full;
+}
+
+

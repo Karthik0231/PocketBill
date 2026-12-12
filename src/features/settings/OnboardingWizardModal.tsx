@@ -35,7 +35,12 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
   const [isApplying, setIsApplying] = useState(false);
 
   const presetList = Object.values(INDUSTRY_PRESETS);
-  const activePreset: IndustryPresetDefinition = INDUSTRY_PRESETS[selectedIndustry];
+  const activePreset: IndustryPresetDefinition =
+    INDUSTRY_PRESETS[selectedIndustry] ||
+    INDUSTRY_PRESETS[String(selectedIndustry).split('-')[0] as IndustryType] ||
+    INDUSTRY_PRESETS.kirana;
+
+  if (!isOpen) return null;
 
   const handleApplyPreset = async () => {
     try {
