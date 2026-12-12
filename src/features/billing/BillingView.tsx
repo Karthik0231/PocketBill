@@ -125,8 +125,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
-  const products = useLiveQuery(() => db.products.toArray(), []) || [];
-  const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
+  const products = useLiveQuery(() => db.products.limit(2000).toArray(), []) || [];
+  const customers = useLiveQuery(() => db.customers.limit(2000).toArray(), []) || [];
   const heldBillsCount = useLiveQuery(() => db.heldBills.count(), []) || 0;
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -985,11 +985,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 : toPaise(cust.totalPurchases || 0);
               const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
 
+              const earnedPts = Math.floor(grandTotalPaise / 10000);
               await db.customers.update(cust.id!, {
                 outstandingBalancePaise: newBalancePaise,
                 outstandingBalance: toRupees(newBalancePaise),
                 totalPurchasesPaise: newPurchasesPaise,
                 totalPurchases: toRupees(newPurchasesPaise),
+                loyaltyPoints: (cust.loyaltyPoints || 0) + earnedPts,
                 updatedAt: now.toISOString(),
               });
 
@@ -1014,9 +1016,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 ? cust.totalPurchasesPaise
                 : toPaise(cust.totalPurchases || 0);
               const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
+              const earnedPts = Math.floor(grandTotalPaise / 10000);
               await db.customers.update(cust.id!, {
                 totalPurchasesPaise: newPurchasesPaise,
                 totalPurchases: toRupees(newPurchasesPaise),
+                loyaltyPoints: (cust.loyaltyPoints || 0) + earnedPts,
                 updatedAt: now.toISOString(),
               });
             }
@@ -1780,10 +1784,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
                               </span>
                             )}
                           </div>
-                          {activePack.id === 'electronics-mobile' && (
+                          {(activePack.id === 'electronics-mobile' || activePack.id === 'garments-apparel' || activePack.id === 'salon-spa') && (
                             <input
                               type="text"
-                              placeholder="IMEI / Serial No (optional)"
+                              placeholder={
+                                activePack.id === 'electronics-mobile'
+                                  ? 'IMEI / Serial No (optional)'
+                                  : activePack.id === 'garments-apparel'
+                                  ? 'Size / Color (optional)'
+                                  : 'Stylist Name (optional)'
+                              }
                               value={item.description || ''}
                               onClick={(e) => e.stopPropagation()}
                               onChange={(e) => handleUpdateItem(item.id, { description: e.target.value })}

@@ -54,6 +54,7 @@ export interface Customer {
   outstandingBalance?: number; // In Rupees
   outstandingBalancePaise?: number; // In integer paise
   creditLimitPaise?: number; // Optional max udhar cap in integer paise
+  loyaltyPoints?: number; // Earned points (1 pt per ₹100 billed)
   domainFields?: Record<string, string | number | boolean>;
   createdAt: string;
   updatedAt: string;

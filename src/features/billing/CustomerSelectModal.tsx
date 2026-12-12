@@ -121,6 +121,11 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                       <div className="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
                         {c.phone && <span>Ph: {c.phone}</span>}
                         {c.gstin && <span>• GST: {c.gstin}</span>}
+                        {(c.loyaltyPoints || 0) > 0 && (
+                          <span className="px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold">
+                            {c.loyaltyPoints} pts
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

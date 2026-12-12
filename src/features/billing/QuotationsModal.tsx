@@ -4,6 +4,7 @@ import { db } from '@/lib/database/db';
 import { Quotation } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { FileText, ArrowRight, Share2, Trash2 } from 'lucide-react';
@@ -20,6 +21,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
   onConvertToBill,
 }) => {
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const quotations = useLiveQuery(() => db.quotations.reverse().limit(50).toArray(), []) || [];
 
   if (!isOpen) return null;
@@ -109,7 +111,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
         )}
 
         <div className="flex justify-end pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
         </div>
       </div>
     </Modal>

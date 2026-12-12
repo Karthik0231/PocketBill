@@ -1,6 +1,7 @@
 import React from 'react';
 import { Product } from '@/types/models';
 import { formatPaiseToRupeeString, toPaise } from '@/lib/calculations/money';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Printer, Tag } from 'lucide-react';
@@ -16,6 +17,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
   onClose,
   products,
 }) => {
+  const { t: tLang } = useTranslation();
   if (!isOpen) return null;
 
   const handlePrintLabels = () => {
@@ -98,10 +100,10 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
           <Button variant="primary" size="sm" onClick={handlePrintLabels} className="gap-1.5">
             <Printer className="w-3.5 h-3.5" />
-            <span>Print Label Sheet</span>
+            <span>{tLang('common.print')}</span>
           </Button>
         </div>
       </div>
