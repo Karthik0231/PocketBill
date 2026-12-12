@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { hashPin, generateSalt } from '@/lib/security/pin-auth';
 import { logAuditEvent } from '@/lib/security/audit-logger';
 import { StaffUser, UserRole } from '@/types/auth';
@@ -14,6 +15,7 @@ import { Lock, ShieldCheck, UserPlus, Users, FileText, KeyRound, CheckCircle2 } 
 export const SecuritySettingsTab: React.FC = () => {
   const { currentUser, securitySettings, updateSecuritySettings, lockScreen, switchUser, hasRole } = useAuth();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const staffUsers = useLiveQuery(() => db.staffUsers.toArray(), []) || [];
 
   const [isAuditLogOpen, setIsAuditLogOpen] = useState(false);
@@ -119,7 +121,7 @@ export const SecuritySettingsTab: React.FC = () => {
             className="gap-1.5 text-xs"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>Lock Now</span>
+            <span>{tLang('nav.lock') || 'Lock Now'}</span>
           </Button>
         </div>
       </div>

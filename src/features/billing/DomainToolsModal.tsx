@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { useDomain } from '@/context/DomainContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { formatCurrency, parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { sortBatchesFefo, getExpiryAlertLevel, formatScheduleHPrintText } from '@/lib/domain-packs/pharmacy-pack';
 import { MedicineBatch, ScheduleHEntry, DiningTable, ElectronicJobCard, RunningOrder } from '@/types/models';
@@ -39,6 +40,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
 }) => {
   const { activePack } = useDomain();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
 
   // Pharmacy states
   const batches = useLiveQuery<MedicineBatch[]>(() => (activePack.id === 'pharmacy-retail' ? db.medicineBatches.toArray() : Promise.resolve([])), [activePack.id]) || [];
@@ -513,7 +515,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
         )}
 
         <div className="flex justify-end pt-2 border-t border-neutral-200 dark:border-neutral-800">
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
         </div>
       </div>
     </Modal>

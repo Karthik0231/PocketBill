@@ -537,7 +537,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           >
             <CheckCircle2 className="w-5 h-5 text-gold-300" />
             <span>
-              {isFinalizing ? 'Finalizing Invoice...' : `Finalize & Record ${formatCurrency(grandTotalPaise)}`}
+              {isFinalizing ? tLang('common.loading') : `${tLang('pay.complete_payment')} • ${formatCurrency(grandTotalPaise)}`}
             </span>
           </Button>
           <p className="text-[11px] text-center text-neutral-500 mt-2">

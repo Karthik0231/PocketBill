@@ -1,4 +1,4 @@
-import{c as v,j as a,M as j,t as n,v as o,b as h}from"./index-BzuszLaD.js";import{b1 as P,k as y}from"./vendor-DPefqlIM.js";const $=({isOpen:l,onClose:c,products:d})=>{const{t:m}=v();if(!l)return null;const u=()=>{const s=`
+import{c as v,j as a,M as j,t as n,v as o,b as h}from"./index-BFdC2hNt.js";import{b1 as P,k as y}from"./vendor-DPefqlIM.js";const $=({isOpen:l,onClose:c,products:d})=>{const{t:m}=v();if(!l)return null;const u=()=>{const s=`
       <!doctype html>
       <html>
         <head>
