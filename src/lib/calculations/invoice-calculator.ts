@@ -157,6 +157,74 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
     grossPaise: linesSumPaise,
   });
 
+  // Proportionally reduce line taxable value and GST when a bill-level discount is applied
+  if (billDiscountPaise > 0 && linesSumPaise > 0 && processedItems.length > 0) {
+    let remainingDiscount = Math.min(billDiscountPaise, linesSumPaise);
+    const allocations = processedItems.map((item) => {
+      if (item.lineTotalPaise <= 0) return 0;
+      const share = Math.floor((item.lineTotalPaise * billDiscountPaise) / linesSumPaise);
+      remainingDiscount -= share;
+      return share;
+    });
+
+    // Distribute rounding remainder to the last item with remaining capacity
+    for (let i = processedItems.length - 1; i >= 0 && remainingDiscount > 0; i--) {
+      const cap = processedItems[i].lineTotalPaise - allocations[i];
+      if (cap > 0) {
+        const add = Math.min(cap, remainingDiscount);
+        allocations[i] += add;
+        remainingDiscount -= add;
+      }
+    }
+
+    taxableTotalPaise = 0;
+    cgstTotalPaise = 0;
+    sgstTotalPaise = 0;
+    igstTotalPaise = 0;
+    taxTotalPaise = 0;
+    taxSummaryMap.clear();
+
+    for (let i = 0; i < processedItems.length; i++) {
+      const item = processedItems[i];
+      const postBillLineTotalPaise = Math.max(0, item.lineTotalPaise - allocations[i]);
+      const adjGst = calculateGst({
+        netAmountPaise: postBillLineTotalPaise,
+        gstRate: item.gstRate,
+        pricingType: 'inclusive',
+        isInterState,
+        gstEnabled,
+      });
+
+      item.taxablePaise = adjGst.taxablePaise;
+      item.cgstPaise = adjGst.cgstPaise;
+      item.sgstPaise = adjGst.sgstPaise;
+      item.igstPaise = adjGst.igstPaise;
+      item.totalTaxPaise = adjGst.totalTaxPaise;
+      item.lineTotalPaise = adjGst.finalLineTotalPaise;
+
+      taxableTotalPaise += adjGst.taxablePaise;
+      cgstTotalPaise += adjGst.cgstPaise;
+      sgstTotalPaise += adjGst.sgstPaise;
+      igstTotalPaise += adjGst.igstPaise;
+      taxTotalPaise += adjGst.totalTaxPaise;
+
+      const existing = taxSummaryMap.get(item.gstRate) || {
+        gstRate: item.gstRate,
+        taxablePaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 0,
+        totalTaxPaise: 0,
+      };
+      existing.taxablePaise += adjGst.taxablePaise;
+      existing.cgstPaise += adjGst.cgstPaise;
+      existing.sgstPaise += adjGst.sgstPaise;
+      existing.igstPaise += adjGst.igstPaise;
+      existing.totalTaxPaise += adjGst.totalTaxPaise;
+      taxSummaryMap.set(item.gstRate, existing);
+    }
+  }
+
   const totalDiscountPaise = totalLineDiscountsPaise + billDiscountPaise;
 
   // Additional charges

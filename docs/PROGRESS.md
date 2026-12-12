@@ -129,3 +129,20 @@ Autonomous execution completed across all engineering blocks for PocketBill 2.0 
 - POS topbar: store info shows industry name with "Change" hint.
 - Mobile padding: `pb-8` to `pb-20 sm:pb-8` on Overview and Reports; KPI grid responsive breakpoints fixed.
 - TypeScript: 0 errors. Tests: 151 passing (27 suites). Build: green (main bundle 286.93 kB / 80.33 kB gzip). Pushed to GitHub main.
+
+### 18. Full Market Audit, Critical Fixes & Next-Level POS Upgrade (session 2026-12-12)
+- Created `docs/IMPLEMENTATION_AND_AUDIT.md` with complete inventory and audit findings.
+- Money & GST Integrity:
+  - Fixed `invoice-calculator.ts`: proportional reduction of `taxableTotalPaise`, `cgstTotalPaise`, `sgstTotalPaise`, `igstTotalPaise`, `taxTotalPaise`, and `taxSummary` when bill-level discount is applied (verified by `bill-discount-gst.test.ts`).
+  - Fixed `BillingView.tsx`: credit (`method === 'credit'`) payments no longer count as paid (`paymentStatus` accurately `unpaid`/`partially_paid`), sums all split credit entries, updates `totalPurchasesPaise` on non-credit sales, uses integer paise for `totalSavingsPaise`, respects `defaultPricingType` on custom items, and cleanly resets held bill fields.
+  - Fixed `CustomersView.tsx` to filter on `outstandingBalancePaise`; added `creditLimitPaise` in `CustomerModal` and enforced credit limit + blocked Walk-in credit in `PaymentModal`.
+- Shortcuts, UX & Mobile POS:
+  - Fixed `Ctrl+Enter` finalize in `PaymentModal`, added `F1` (POS), `Ctrl+N` (New Bill), global `Escape`, `+`/`-`/`Delete` cart keys, and 10-step cart `undoStack` with Undo toast on Clear Bill and item removal.
+  - Wired `onAddProductToBill` in `CommandPaletteModal`, `handleBillCustomer` draft attachment, removed `window.location.reload()` on duplicate invoice, fixed `FirstRunWizardModal` settings overwrite & exposed all 10 packs, fixed `lastBackupAt` 24h warning in `SettingsView`, and fixed settings state clobbering.
+  - Wired `ExperienceModeModal` trigger (`simple` mode 44px+ targets, `advanced` mode packing/service/notes), quick multiplier pills (`1x/2x/5x/10x`), loose-unit `PriceToQtyModal` (`kg/gm/ltr/ml/mtr`, mobile + desktop), swipe-left-to-delete in mobile cart, and dark mode contrast fixes across POS, Products, Invoices, and DataTable.
+- Indian Market, Security, Printing & Domain Packs:
+  - Added `SecuritySettingsTab` in `SettingsView` (PIN lock, auto-lock timer, staff management, Lock Now, `AuditLogModal`) and enforced RBAC (`canViewCostPrice`, `canEditProductPrices`, `canAdjustStock`, `canViewReports`).
+  - Added HSN/SAC Table 12 summary & `Export GSTR-1 CSV` in `ReportsView` with CA confirmation advisory.
+  - Embedded dynamic UPI QR codes on HTML/A4 receipts (`receipt-templates.ts`) and A4 PDF (`pdf-generator.ts`).
+  - Added dynamic `activePack.productFields` / `customerFields` in Product & Customer modals and lazy-loaded `DomainToolsModal` for Pharmacy (FEFO/Schedule H), Restaurant (Tables/KOT/Split), Electronics (IMEI/Job Cards), Garments (Size-Color Matrix), Hardware (Cutting Waste), Supermarket (Scale Barcode), Salon (Slots/Commission), and Kirana (Loose Weight).
+- Verification: `tsc --noEmit` 0 errors; 28 test files / 153 tests passing; `npm run build` green.

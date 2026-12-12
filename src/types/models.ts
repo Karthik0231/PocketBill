@@ -34,6 +34,7 @@ export interface Product {
   isActive: boolean;
   isFavorite?: boolean;
   trackInventory: boolean;
+  domainFields?: Record<string, string | number | boolean>;
   createdAt: string;
   updatedAt: string;
 }
@@ -52,6 +53,8 @@ export interface Customer {
   totalPurchasesPaise?: number; // In integer paise
   outstandingBalance?: number; // In Rupees
   outstandingBalancePaise?: number; // In integer paise
+  creditLimitPaise?: number; // Optional max udhar cap in integer paise
+  domainFields?: Record<string, string | number | boolean>;
   createdAt: string;
   updatedAt: string;
 }

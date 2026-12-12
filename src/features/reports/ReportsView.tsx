@@ -5,12 +5,15 @@ import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/mon
 import { downloadFile } from '@/lib/export/json-backup';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Download, Calendar, Layers, Banknote } from 'lucide-react';
+import { Download, Calendar, Layers, Banknote, ShieldAlert } from 'lucide-react';
 import { DayCloseModal } from './DayCloseModal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useAuth } from '@/context/AuthContext';
+import { canViewReports } from '@/lib/security/permissions';
 
 export const ReportsView: React.FC = () => {
   const { t: tLang } = useTranslation();
+  const { currentUser } = useAuth();
   const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
   const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
   const [startDate, setStartDate] = useState(() => {
@@ -124,6 +127,50 @@ export const ReportsView: React.FC = () => {
     .map(([rate, vals]) => ({ rate, ...vals }))
     .sort((a, b) => a.rate - b.rate);
 
+  // HSN/SAC summary aggregation for Indian GSTR-1 filing
+  const hsnMap = new Map<
+    string,
+    {
+      hsn: string;
+      gstRate: number;
+      qty: number;
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalValuePaise: number;
+    }
+  >();
+
+  activeInvoices.forEach((inv) => {
+    (inv.items || []).forEach((it) => {
+      const hsn = (it.hsnSac || 'UNSPECIFIED').trim() || 'UNSPECIFIED';
+      const key = `${hsn}__${it.gstRate}`;
+      const existing = hsnMap.get(key) || {
+        hsn,
+        gstRate: it.gstRate,
+        qty: 0,
+        taxablePaise: 0,
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: 0,
+        totalTaxPaise: 0,
+        totalValuePaise: 0,
+      };
+      existing.qty += it.quantity;
+      existing.taxablePaise += it.taxablePaise;
+      existing.cgstPaise += it.cgstPaise;
+      existing.sgstPaise += it.sgstPaise;
+      existing.igstPaise += it.igstPaise;
+      existing.totalTaxPaise += it.totalTaxPaise;
+      existing.totalValuePaise += it.lineTotalPaise;
+      hsnMap.set(key, existing);
+    });
+  });
+
+  const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
+
   // Export report to CSV
   const handleExportGstCsv = () => {
     const headers = ['GST Rate (%)', 'Taxable Amount (₹)', 'CGST (₹)', 'SGST (₹)', 'IGST (₹)', 'Total Tax (₹)'];
@@ -139,6 +186,62 @@ export const ReportsView: React.FC = () => {
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
     downloadFile(csv, `GST_Summary_Report_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
   };
+
+  // Export GSTR-1 B2B / B2CS / HSN CSV
+  const handleExportGstr1Csv = () => {
+    const headers = [
+      'Section',
+      'Invoice Number',
+      'Date',
+      'Customer Name',
+      'Customer GSTIN',
+      'Place of Supply',
+      'HSN/SAC',
+      'GST Rate (%)',
+      'Qty',
+      'Taxable (₹)',
+      'CGST (₹)',
+      'SGST (₹)',
+      'IGST (₹)',
+      'Invoice Total (₹)',
+    ];
+    const rows: string[][] = [];
+    activeInvoices.forEach((inv) => {
+      const section = inv.customerGstin && inv.customerGstin.trim().length === 15 ? 'B2B' : 'B2CS';
+      (inv.items || []).forEach((it) => {
+        rows.push([
+          section,
+          inv.invoiceNumber,
+          inv.date,
+          `"${(inv.customerName || 'Walk-in').replace(/"/g, '""')}"`,
+          inv.customerGstin || '',
+          `"${(inv.placeOfSupply || '').replace(/"/g, '""')}"`,
+          it.hsnSac || '',
+          String(it.gstRate),
+          String(it.quantity),
+          formatPaiseToRupeeString(it.taxablePaise),
+          formatPaiseToRupeeString(it.cgstPaise),
+          formatPaiseToRupeeString(it.sgstPaise),
+          formatPaiseToRupeeString(it.igstPaise),
+          formatPaiseToRupeeString(it.lineTotalPaise),
+        ]);
+      });
+    });
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadFile(csv, `GSTR1_Data_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+  };
+
+  if (!canViewReports(currentUser?.role)) {
+    return (
+      <div className="max-w-lg mx-auto mt-12 p-6 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 text-center space-y-2">
+        <ShieldAlert className="w-8 h-8 mx-auto text-amber-600 dark:text-amber-400" />
+        <h3 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">Access Restricted</h3>
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
+          Only Manager or Owner roles can view financial and GST reports. Switch user in Settings &gt; Security &amp; PIN.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-20 sm:pb-8">
@@ -166,7 +269,7 @@ export const ReportsView: React.FC = () => {
         </div>
 
         {period === 'custom' && (
-          <div className="flex items-center gap-2 text-xs overflow-x-auto pb-0.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs pb-0.5">
             <Input
               type="date"
               value={startDate}
@@ -204,6 +307,16 @@ export const ReportsView: React.FC = () => {
             <Download className="w-3.5 h-3.5" />
             <span>Export GST CSV</span>
           </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportGstr1Csv}
+            className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export GSTR-1 CSV</span>
+          </Button>
         </div>
       </div>
 
@@ -215,7 +328,7 @@ export const ReportsView: React.FC = () => {
             {formatCurrency(grandTotalPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
-            {activeInvoices.length} {tLang('common.details').toLowerCase()} {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
+            {activeInvoices.length} {tLang('nav.invoices').toLowerCase()} {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
           </span>
         </div>
 
@@ -305,6 +418,60 @@ export const ReportsView: React.FC = () => {
                   </td>
                 </tr>
               </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* HSN / SAC Wise GST Summary */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+              HSN / SAC Wise Summary (GSTR-1 Table 12)
+            </h3>
+          </div>
+          <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
+            Confirm with your CA or tax authority before filing
+          </span>
+        </div>
+
+        {hsnList.length === 0 ? (
+          <div className="p-6 text-center text-xs text-neutral-400">
+            {tLang('common.no_records')}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[#FAF8F5] dark:bg-neutral-850 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold">
+                  <th className="p-2.5">HSN/SAC</th>
+                  <th className="p-2.5 text-center">GST %</th>
+                  <th className="p-2.5 text-right">Qty</th>
+                  <th className="p-2.5 text-right">Taxable</th>
+                  <th className="p-2.5 text-right">CGST</th>
+                  <th className="p-2.5 text-right">SGST</th>
+                  <th className="p-2.5 text-right">IGST</th>
+                  <th className="p-2.5 text-right">Total Value</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                {hsnList.map((row) => (
+                  <tr key={`${row.hsn}-${row.gstRate}`}>
+                    <td className="p-2.5 font-mono font-semibold text-neutral-900 dark:text-neutral-100">{row.hsn}</td>
+                    <td className="p-2.5 text-center">{row.gstRate}%</td>
+                    <td className="p-2.5 text-right tabular-nums">{row.qty}</td>
+                    <td className="p-2.5 text-right tabular-nums">{formatCurrency(row.taxablePaise)}</td>
+                    <td className="p-2.5 text-right tabular-nums">{formatCurrency(row.cgstPaise)}</td>
+                    <td className="p-2.5 text-right tabular-nums">{formatCurrency(row.sgstPaise)}</td>
+                    <td className="p-2.5 text-right tabular-nums">{formatCurrency(row.igstPaise)}</td>
+                    <td className="p-2.5 text-right font-bold tabular-nums text-neutral-900 dark:text-neutral-100">
+                      {formatCurrency(row.totalValuePaise)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
         )}

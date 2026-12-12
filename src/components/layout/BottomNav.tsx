@@ -66,7 +66,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {/* More menu button */}
           <button
             onClick={() => setShowMore(true)}
-            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${['customers', 'reports', 'settings'].includes(currentView)
+            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${['customers', 'reports', 'settings', 'help', 'temple_booking', 'temple_donations', 'temple_priest_list', 'temple_seva', 'temple_devotees', 'temple_reports'].includes(currentView)
                 ? 'text-[#162d24] dark:text-brand-300 font-semibold'
                 : 'text-neutral-500 dark:text-neutral-400'
               }`}
@@ -125,27 +125,26 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {/* Temple Pack items in More Drawer */}
           {isTemple && (
             <>
-              <button
-                onClick={() => { onSelectView('temple_booking'); setShowMore(false); }}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_booking' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
-              >
-                <CalendarCheck className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-                <span className="text-xs font-semibold">{tLang('temple.seva_booking')}</span>
-              </button>
-              <button
-                onClick={() => { onSelectView('temple_donations'); setShowMore(false); }}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_donations' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
-              >
-                <Heart className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-                <span className="text-xs font-semibold">{tLang('temple.donations')}</span>
-              </button>
-              <button
-                onClick={() => { onSelectView('temple_priests_list'); setShowMore(false); }}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'temple_priests_list' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
-              >
-                <ScrollText className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-                <span className="text-xs font-semibold">{tLang('temple.daily_list')}</span>
-              </button>
+              {[
+                { id: 'temple_booking', label: tLang('temple.seva_booking'), icon: CalendarCheck },
+                { id: 'temple_seva', label: tLang('temple.sevas'), icon: ScrollText },
+                { id: 'temple_donations', label: tLang('temple.donations'), icon: Heart },
+                { id: 'temple_devotees', label: tLang('temple.devotees'), icon: Users },
+                { id: 'temple_priest_list', label: tLang('temple.daily_list'), icon: ScrollText },
+                { id: 'temple_reports', label: tLang('temple.reports'), icon: BarChart3 },
+              ].map((tItem) => {
+                const TIcon = tItem.icon;
+                return (
+                  <button
+                    key={tItem.id}
+                    onClick={() => { onSelectView(tItem.id); setShowMore(false); }}
+                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === tItem.id ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
+                  >
+                    <TIcon className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+                    <span className="text-xs font-semibold">{tItem.label}</span>
+                  </button>
+                );
+              })}
             </>
           )}
 

@@ -132,7 +132,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
 
         {/* Customer details */}
-        <div className="grid grid-cols-2 gap-3 p-3 border border-neutral-200 dark:border-neutral-800 rounded-lg text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-neutral-200 dark:border-neutral-800 rounded-lg text-xs">
           <div>
             <span className="text-neutral-500 flex items-center gap-1">
               <User className="w-3 h-3" /> Customer:
@@ -299,7 +299,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             ) : (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg space-y-2">
                 <span className="text-xs font-semibold text-rose-800 dark:text-rose-300 block">
-                  {tLang('common.confirm')} {tLang('invoices.cancel_invoice')}
+                  {tLang('btn.confirm')} {tLang('invoices.cancel_invoice')}
                 </span>
                 <p className="text-[11px] text-rose-600 dark:text-rose-400">
                   This will mark the invoice as cancelled and automatically return all billed quantities back to stock.
@@ -307,7 +307,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <input
                   type="text"
                   placeholder={tLang('common.reason')}
-                  className="w-full text-xs h-8 px-2 rounded border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-900"
+                  className="w-full text-xs h-8 px-2 rounded border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                 />

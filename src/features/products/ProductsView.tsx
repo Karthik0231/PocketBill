@@ -14,6 +14,8 @@ import { Badge, Pill } from '@/components/ui/Badge';
 import { useToast } from '@/context/ToastContext';
 import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useAuth } from '@/context/AuthContext';
+import { canViewCostPrice, canEditProductPrices, canAdjustStock } from '@/lib/security/permissions';
 import {
   Plus,
   Upload,
@@ -32,6 +34,10 @@ export const ProductsView: React.FC = () => {
   const { showToast } = useToast();
   const { t } = useDomain();
   const { t: tLang } = useTranslation();
+  const { currentUser } = useAuth();
+  const allowCostView = canViewCostPrice(currentUser?.role);
+  const allowPriceEdit = canEditProductPrices(currentUser?.role);
+  const allowStockAdjust = canAdjustStock(currentUser?.role);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
   const [selectedProductIds, setSelectedProductIds] = useState<Set<string | number>>(new Set());
@@ -239,7 +245,7 @@ export const ProductsView: React.FC = () => {
         return (
           <div className="text-right tabular-nums">
             {mPaise !== undefined ? (
-              <span className={mPaise > sPaise ? 'text-neutral-500' : 'text-neutral-800'}>
+              <span className={mPaise > sPaise ? 'text-neutral-500 dark:text-neutral-400' : 'text-neutral-800 dark:text-neutral-200'}>
                 ₹{formatPaiseToRupeeString(mPaise)}
               </span>
             ) : (
@@ -255,11 +261,14 @@ export const ProductsView: React.FC = () => {
       sortable: true,
       align: 'right',
       defaultVisible: false,
-      accessor: (p) => p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : 0),
+      accessor: (p) => (allowCostView ? (p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : 0)) : 0),
       render: (p) => {
+        if (!allowCostView) {
+          return <div className="text-right text-neutral-400 text-[11px]">Restricted</div>;
+        }
         const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
         return (
-          <div className="text-right tabular-nums text-neutral-600">
+          <div className="text-right tabular-nums text-neutral-600 dark:text-neutral-400">
             {cPaise !== undefined ? `₹${formatPaiseToRupeeString(cPaise)}` : '—'}
           </div>
         );
@@ -338,7 +347,7 @@ export const ProductsView: React.FC = () => {
       width: '120px',
       render: (p) => (
         <div className="flex items-center justify-end gap-1">
-          {p.trackInventory && (
+          {p.trackInventory && allowStockAdjust && (
             <button
               type="button"
               onClick={() => setAdjustingProduct(p)}

@@ -104,8 +104,11 @@ export const DomainProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const setActivePackId = async (packId: DomainPackId) => {
     await updateSettings({
-      ...settings,
       activeDomainPackId: packId,
+      billing: {
+        ...settings.billing,
+        industry: packId as any,
+      },
     });
   };
 
@@ -116,7 +119,6 @@ export const DomainProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...patch,
     };
     await updateSettings({
-      ...settings,
       domainOverrides: {
         ...currentDomainOverrides,
         [activePack.id]: updatedForPack,

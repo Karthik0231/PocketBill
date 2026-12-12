@@ -553,7 +553,7 @@ export function DataTable<T extends Record<string, any>>({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-neutral-150 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
               {paginatedData.length === 0 ? (
                 <tr>
                   <td

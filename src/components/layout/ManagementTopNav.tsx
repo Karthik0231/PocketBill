@@ -65,6 +65,36 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
       shortTitle: 'User Manual',
       subtitle: 'Operational guides, billing tutorials and keyboard shortcuts',
     },
+    temple_booking: {
+      title: 'Seva & Pooja Booking',
+      shortTitle: 'Seva Booking',
+      subtitle: 'Book sevas, sankalpa slips, capacity & tokens',
+    },
+    temple_seva: {
+      title: 'Seva Master Catalogue',
+      shortTitle: 'Seva Master',
+      subtitle: 'Configure sevas, rates, schedules and slot capacity',
+    },
+    temple_donations: {
+      title: 'Donations & 80G / Hundi',
+      shortTitle: 'Donations & Hundi',
+      subtitle: 'Record 80G donations, hundi counts & cash receipts',
+    },
+    temple_devotees: {
+      title: 'Devotee Directory',
+      shortTitle: 'Devotees',
+      subtitle: 'Family records, gothra, nakshatra & reminders',
+    },
+    temple_priest_list: {
+      title: "Priest's Daily Sankalpa List",
+      shortTitle: "Priest's List",
+      subtitle: 'Daily slot-wise sankalpa schedule & print',
+    },
+    temple_reports: {
+      title: 'Temple & Trust Reports',
+      shortTitle: 'Temple Reports',
+      subtitle: 'Head-wise collection, hundi reconciliation & 80G register',
+    },
   };
 
   const info = titles[currentView] || {

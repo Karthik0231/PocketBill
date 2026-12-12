@@ -36,7 +36,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   productToEdit,
 }) => {
   const { t: tLang } = useTranslation();
-  const { t: tDomain } = useDomain();
+  const { t: tDomain, activePack } = useDomain();
   const [formData, setFormData] = useState<Partial<Product>>({
     name: '',
     sku: '',
@@ -180,7 +180,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Input
-              label={`${tLang('product.price')} (₹) *`}
+              label={`${tLang('product.selling_price')} (₹) *`}
               type="number"
               step="0.01"
               min="0"
@@ -377,6 +377,77 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
           )}
         </div>
+
+        {/* Pack-Specific Fields (Batch/Expiry, Size/Color, IMEI, etc.) */}
+        {activePack.productFields && activePack.productFields.length > 0 && (
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
+              {activePack.name} Fields
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {activePack.productFields.map((field) => {
+                const val = formData.domainFields?.[field.key] ?? '';
+                if (field.type === 'boolean') {
+                  return (
+                    <label key={field.key} className="flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 pt-2">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(val)}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.checked },
+                          })
+                        }
+                        className="w-4 h-4 rounded text-brand-700"
+                      />
+                      <span>{field.label}</span>
+                    </label>
+                  );
+                }
+                if (field.type === 'select' && field.options) {
+                  return (
+                    <div key={field.key}>
+                      <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                        {field.label}
+                      </label>
+                      <select
+                        value={String(val)}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
+                          })
+                        }
+                        className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                      >
+                        <option value="">Select...</option>
+                        {field.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                }
+                return (
+                  <Input
+                    key={field.key}
+                    label={field.label}
+                    type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
+                    placeholder={field.placeholder || ''}
+                    value={String(val)}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Favorite & Active Toggles */}
         <div className="flex items-center gap-6 pt-1">

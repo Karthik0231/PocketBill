@@ -35,7 +35,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
   onUpdatePrinterSettings,
 }) => {
   const { showToast } = useToast();
-  const printer = settings.printer || {
+  const printer = React.useMemo<PrinterSettings>(() => settings.printer || {
     printerName: 'System Default Printer',
     connectionType: 'system',
     paperWidth: '80mm',
@@ -53,7 +53,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
     lineSpacing: 'normal',
     autoCut: true,
     autoPrintOnFinalize: false,
-  };
+  }, [settings.printer]);
 
   const [formData, setFormData] = useState<PrinterSettings>(printer);
   const [isWizardOpen, setIsWizardOpen] = useState(false);

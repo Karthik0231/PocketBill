@@ -93,6 +93,24 @@ export const App: React.FC = () => {
   // Global keyboard shortcuts (Ctrl+K palette, Ctrl+B quick bill, Ctrl+L language, ? shortcuts)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      // F1: Jump to POS Billing Terminal
+      if (e.key === 'F1') {
+        e.preventDefault();
+        setCurrentView('billing');
+        return;
+      }
+
+      // Ctrl+N / Cmd+N: Start New Bill
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'n' || e.code === 'KeyN')) {
+        e.preventDefault();
+        db.drafts.delete('current_draft').then(() => {
+          window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
+        }).catch((err) => console.error('Failed to clear draft:', err));
+        setCurrentView('billing');
+        showToast('New bill started', 'info');
+        return;
+      }
+
       // Ctrl+K / Cmd+K: Command Palette
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK')) {
         e.preventDefault();
@@ -123,12 +141,36 @@ export const App: React.FC = () => {
       if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
         e.preventDefault();
         setIsShortcutsOpen(true);
+        return;
+      }
+
+      // Escape: close top-level global drawers/modals
+      if (e.key === 'Escape') {
+        if (isCommandPaletteOpen) setIsCommandPaletteOpen(false);
+        else if (isShortcutsOpen) setIsShortcutsOpen(false);
+        else if (isHelpOpen) setIsHelpOpen(false);
+        else if (isExperienceModalOpen) setIsExperienceModalOpen(false);
+        else if (isCustomizerOpen) setIsCustomizerOpen(false);
+        else if (isTourOpen) setIsTourOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isQuickBill, locale, setLocale, showToast]);
+  }, [isQuickBill, locale, setLocale, showToast, isCommandPaletteOpen, isShortcutsOpen, isHelpOpen, isExperienceModalOpen, isCustomizerOpen, isTourOpen]);
+
+  // Request persistent storage gracefully on startup to protect IndexedDB data
+  useEffect(() => {
+    if (navigator.storage && navigator.storage.persisted && navigator.storage.persist) {
+      navigator.storage.persisted().then((persisted) => {
+        if (!persisted) {
+          navigator.storage.persist().catch((err) => {
+            console.warn('Storage persist request declined or unsupported:', err);
+          });
+        }
+      }).catch(() => {});
+    }
+  }, []);
 
   // Auto-open first-run wizard ONLY on clean/empty databases
   useEffect(() => {
@@ -180,10 +222,25 @@ export const App: React.FC = () => {
       },
     });
     setCurrentView('billing');
-    window.location.reload();
+    window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
+    showToast(`Duplicated Invoice #${invoice.invoiceNumber} to active bill`, 'success');
   };
 
-  const handleBillCustomer = (customer: Customer) => {
+  const handleBillCustomer = async (customer: Customer) => {
+    try {
+      const existing = await db.drafts.get('current_draft');
+      await db.drafts.put({
+        id: 'current_draft',
+        savedAt: new Date().toISOString(),
+        data: {
+          ...(existing?.data || { billItems: [] }),
+          selectedCustomer: customer,
+        },
+      });
+      window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
+    } catch (err) {
+      console.error('Failed to attach customer to draft:', err);
+    }
     setCurrentView('billing');
     showToast(`Billing customer: ${customer.name}`, 'info');
   };
@@ -387,7 +444,16 @@ export const App: React.FC = () => {
         onToggleQuickBill={() => setIsQuickBill((prev) => !prev)}
         onNewBill={async () => {
           await db.drafts.delete('current_draft');
+          window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
+          setCurrentView('billing');
           showToast('New bill started (draft cleared)', 'info');
+        }}
+        onAddProductToBill={(product) => {
+          try {
+            sessionStorage.setItem('pb_pending_product', JSON.stringify(product));
+          } catch {}
+          window.dispatchEvent(new CustomEvent('pocketbill:add-product', { detail: product }));
+          setCurrentView('billing');
         }}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}

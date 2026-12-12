@@ -21,6 +21,7 @@ import { Pill } from '@/components/ui/Pill';
 import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
 import { EncryptedBackupModal } from './EncryptedBackupModal';
+import { SecuritySettingsTab } from './SecuritySettingsTab';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useDomain } from '@/context/DomainContext';
 
@@ -75,7 +76,7 @@ export const SettingsView: React.FC = () => {
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(false);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'business' | 'printer' | 'invoice' | 'tax' | 'billing' | 'data'>('business');
+  const [activeTab, setActiveTab] = useState<'business' | 'printer' | 'invoice' | 'tax' | 'billing' | 'security' | 'data'>('business');
   const [formData, setFormData] = useState(settings);
   const [storageEstimate, setStorageEstimate] = useState<{ usageMB: number; quotaMB: number } | null>(null);
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
@@ -98,8 +99,26 @@ export const SettingsView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isInitializedRef = useRef(false);
   useEffect(() => {
-    setFormData(settings);
+    if (!isInitializedRef.current) {
+      setFormData(settings);
+      isInitializedRef.current = true;
+    } else {
+      // Sync external immediate-save slices (theme, printer, backup timestamp, industry) without wiping unsaved edits
+      setFormData((prev) => ({
+        ...prev,
+        ui: settings.ui,
+        printer: settings.printer,
+        lastBackupAt: settings.lastBackupAt,
+        lastBackupDate: settings.lastBackupDate,
+        billing: {
+          ...prev.billing,
+          industry: settings.billing?.industry,
+          experienceMode: settings.billing?.experienceMode,
+        },
+      }));
+    }
   }, [settings]);
 
   const loadStorageMetrics = async () => {
@@ -371,6 +390,7 @@ export const SettingsView: React.FC = () => {
           { id: 'invoice', label: tLang('settings.tab_invoice'), icon: FileText },
           { id: 'tax', label: tLang('settings.tab_tax'), icon: Percent },
           { id: 'billing', label: tLang('settings.tab_billing'), icon: Sliders },
+          { id: 'security', label: 'Security & PIN', icon: ShieldCheck },
           { id: 'data', label: tLang('settings.tab_data'), icon: HardDrive },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -1244,7 +1264,10 @@ export const SettingsView: React.FC = () => {
             )}
 
             {/* 24-Hour Backup Alert */}
-            {(!settings.lastBackupDate || (Date.now() - new Date(settings.lastBackupDate).getTime()) > 24 * 60 * 60 * 1000) && (
+            {(() => {
+              const lastBackup = settings.lastBackupAt || settings.lastBackupDate;
+              return (!lastBackup || (Date.now() - new Date(lastBackup).getTime()) > 24 * 60 * 60 * 1000);
+            })() && (
               <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl flex items-center justify-between gap-3 text-xs text-red-800 dark:text-red-300">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
@@ -1432,8 +1455,10 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
 
+        {activeTab === 'security' && <SecuritySettingsTab />}
+
         {/* Global Save Button */}
-        {activeTab !== 'data' && (
+        {activeTab !== 'data' && activeTab !== 'security' && (
           <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
             <Button
               type="button"

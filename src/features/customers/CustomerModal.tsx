@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Customer } from '@/types/models';
 import { INDIAN_STATES } from '@/lib/calculations/gst';
+import { parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -22,7 +23,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   customerToEdit,
 }) => {
   const { t: tLang } = useTranslation();
-  const { t: tDomain } = useDomain();
+  const { t: tDomain, activePack } = useDomain();
   const [formData, setFormData] = useState<Partial<Customer>>({
     name: '',
     phone: '',
@@ -180,9 +181,78 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 value={formData.notes || ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               />
+
+              <Input
+                label="Credit / Udhar Limit (₹) (optional, 0 = unlimited)"
+                type="number"
+                min="0"
+                step="1"
+                prefixText="₹"
+                placeholder="e.g. 5000"
+                value={formData.creditLimitPaise ? toRupees(formData.creditLimitPaise) : ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    creditLimitPaise: e.target.value ? parseRupeesToPaise(e.target.value) : 0,
+                  })
+                }
+              />
             </div>
           )}
         </div>
+
+        {/* Pack-Specific Customer Fields */}
+        {activePack.customerFields && activePack.customerFields.length > 0 && (
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
+              {activePack.name} Details
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {activePack.customerFields.map((field) => {
+                const val = formData.domainFields?.[field.key] ?? '';
+                if (field.type === 'select' && field.options) {
+                  return (
+                    <div key={field.key}>
+                      <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                        {field.label}
+                      </label>
+                      <select
+                        value={String(val)}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
+                          })
+                        }
+                        className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                      >
+                        <option value="">Select...</option>
+                        {field.options.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                }
+                return (
+                  <Input
+                    key={field.key}
+                    label={field.label}
+                    type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
+                    placeholder={field.placeholder || ''}
+                    value={String(val)}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>

@@ -65,7 +65,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'purchase'
                   ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50'
+                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
               }`}
             >
               + Stock In
@@ -76,7 +76,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'manual_adjustment'
                   ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-300'
-                  : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50'
+                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
               }`}
             >
               Correction
@@ -87,7 +87,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'damage'
                   ? 'border-rose-600 bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                  : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50'
+                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
               }`}
             >
               - Loss/Damage

@@ -19,6 +19,9 @@ import { HeldBillsModal } from './HeldBillsModal';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { PriceToQtyModal } from './PriceToQtyModal';
 import { ExperienceModeModal } from './ExperienceModeModal';
+const DomainToolsModal = React.lazy(() =>
+  import('./DomainToolsModal').then((m) => ({ default: m.DomainToolsModal }))
+);
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -126,7 +129,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [placeOfSupply, setPlaceOfSupply] = useState(settings.tax.sellerState);
 
   const [billItems, setBillItems] = useState<RawBillItem[]>([]);
+  const [undoStack, setUndoStack] = useState<RawBillItem[][]>([]);
   const [lastRemovedItem, setLastRemovedItem] = useState<{ item: RawBillItem; index: number } | null>(null);
+  const swipeTouchStartXRef = useRef<number | null>(null);
   const [productSearch, setProductSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
@@ -160,6 +165,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [isHeldBillsOpen, setIsHeldBillsOpen] = useState(false);
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
   const [priceToQtyItem, setPriceToQtyItem] = useState<any | null>(null);
+  const [isDomainToolsOpen, setIsDomainToolsOpen] = useState(false);
 
   const [isFinalizingInvoice, setIsFinalizingInvoice] = useState(false);
   const [finalizedInvoice, setFinalizedInvoice] = useState<Invoice | null>(null);
@@ -219,30 +225,41 @@ export const BillingView: React.FC<BillingViewProps> = ({
     billNotes,
   ]);
 
-  // Restore draft on mount
+  // Restore draft on mount & listen for external draft updates (Duplicate Bill, New Bill, Bill Customer)
   useEffect(() => {
     const loadDraft = async () => {
       try {
         const draft = await db.drafts.get('current_draft');
         if (draft && draft.data) {
-          if (draft.data.billItems && draft.data.billItems.length > 0) {
-            setBillItems(draft.data.billItems);
-          }
-          if (draft.data.selectedCustomer) {
-            setSelectedCustomer(draft.data.selectedCustomer);
-          }
-          if (draft.data.billDiscountType) setBillDiscountType(draft.data.billDiscountType);
-          if (draft.data.billDiscountValue) setBillDiscountValue(draft.data.billDiscountValue);
-          if (draft.data.deliveryCharge) setDeliveryCharge(draft.data.deliveryCharge);
-          if (draft.data.packagingCharge) setPackagingCharge(draft.data.packagingCharge);
-          if (draft.data.serviceCharge) setServiceCharge(draft.data.serviceCharge);
-          if (draft.data.billNotes) setBillNotes(draft.data.billNotes);
+          setBillItems(draft.data.billItems || []);
+          setSelectedCustomer(draft.data.selectedCustomer ?? null);
+          setBillDiscountType(draft.data.billDiscountType ?? 'percentage');
+          setBillDiscountValue(draft.data.billDiscountValue ?? 0);
+          setDeliveryCharge(draft.data.deliveryCharge ?? 0);
+          setPackagingCharge(draft.data.packagingCharge ?? 0);
+          setServiceCharge(draft.data.serviceCharge ?? 0);
+          setBillNotes(draft.data.billNotes ?? '');
+        } else {
+          setBillItems([]);
+          setSelectedCustomer(null);
+          setBillDiscountType('percentage');
+          setBillDiscountValue(0);
+          setDeliveryCharge(0);
+          setPackagingCharge(0);
+          setServiceCharge(0);
+          setBillNotes('');
         }
       } catch (e) {
         console.error('Failed to restore draft:', e);
       }
     };
     loadDraft();
+
+    const onDraftUpdated = () => {
+      loadDraft();
+    };
+    window.addEventListener('pocketbill:draft-updated', onDraftUpdated);
+    return () => window.removeEventListener('pocketbill:draft-updated', onDraftUpdated);
   }, []);
 
   // Keyboard shortcut listeners (F2, F4, F6, F8, Ctrl+Enter)
@@ -273,11 +290,25 @@ export const BillingView: React.FC<BillingViewProps> = ({
       } else if (e.ctrlKey && e.key === 'Enter') {
         e.preventDefault();
         if (billItems.length > 0) setIsPaymentModalOpen(true);
-      } else if (e.ctrlKey && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
         const targetTag = (e.target as HTMLElement)?.tagName;
         if (!['INPUT', 'TEXTAREA'].includes(targetTag)) {
           e.preventDefault();
-          handleUndoRemove();
+          handleUndoAction();
+        }
+      } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
+        if ((e.key === '+' || e.key === '=') && billItems.length > 0) {
+          e.preventDefault();
+          const last = billItems[billItems.length - 1];
+          handleUpdateItem(last.id, { quantity: last.quantity + 1 });
+        } else if (e.key === '-' && billItems.length > 0) {
+          e.preventDefault();
+          const last = billItems[billItems.length - 1];
+          handleUpdateItem(last.id, { quantity: Math.max(1, last.quantity - 1) });
+        } else if (e.key === 'Delete' && billItems.length > 0) {
+          e.preventDefault();
+          const last = billItems[billItems.length - 1];
+          handleRemoveItem(last.id);
         }
       }
     };
@@ -308,12 +339,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
     autoRoundOff,
   });
 
-  // Calculate customer savings vs MRP
+  // Calculate customer savings vs MRP using integer paise
   const totalSavingsPaise = computedInvoice.items.reduce((acc, it) => {
     const p = products.find((prod) => prod.id === it.productId);
-    const mrp = it.mrp || p?.mrp;
-    if (mrp && mrp > it.unitPrice) {
-      return acc + Math.round((mrp - it.unitPrice) * it.quantity * 100);
+    const mrpPaise = p?.mrpPaise !== undefined ? p.mrpPaise : toPaise(it.mrp ?? p?.mrp ?? 0);
+    const unitPaise = it.unitPricePaise !== undefined ? it.unitPricePaise : toPaise(it.unitPrice || 0);
+    if (mrpPaise > unitPaise) {
+      return acc + Math.round((mrpPaise - unitPaise) * it.quantity);
     }
     return acc;
   }, 0);
@@ -389,9 +421,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   const totalPages = itemsPerPage > 0 ? Math.max(1, Math.ceil(totalDisplayProducts / itemsPerPage)) : 1;
 
+  const pushUndoSnapshot = (snapshot: RawBillItem[]) => {
+    setUndoStack((prev) => [...prev.slice(-9), snapshot]);
+  };
+
   // Add Product to bill
   const handleAddProduct = (product: Product, customQty?: number) => {
-    const qtyToAdd = customQty !== undefined ? customQty : (isQuickBill ? quickBillMultiplier : 1);
+    const qtyToAdd = customQty !== undefined ? customQty : quickBillMultiplier;
 
     // Negative stock check
     if (
@@ -405,6 +441,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     }
 
     playBeep(settings.ui.soundEffects);
+    pushUndoSnapshot(billItems);
 
     setBillItems((prev) => {
       const existingIdx = prev.findIndex((it) => it.productId === product.id);
@@ -435,22 +472,52 @@ export const BillingView: React.FC<BillingViewProps> = ({
       ];
     });
 
+    if (quickBillMultiplier !== 1) {
+      setQuickBillMultiplier(1);
+    }
     if (isQuickBill) {
       setProductSearch('');
       searchInputRef.current?.focus();
     }
   };
 
+  const addProductRef = useRef(handleAddProduct);
+  addProductRef.current = handleAddProduct;
+
+  useEffect(() => {
+    try {
+      const pending = sessionStorage.getItem('pb_pending_product');
+      if (pending) {
+        sessionStorage.removeItem('pb_pending_product');
+        const product = JSON.parse(pending) as Product;
+        addProductRef.current(product);
+      }
+    } catch {}
+
+    const onAddProductEvent = (e: Event) => {
+      const custom = e as CustomEvent<Product>;
+      if (custom.detail) {
+        try { sessionStorage.removeItem('pb_pending_product'); } catch {}
+        addProductRef.current(custom.detail);
+      }
+    };
+    window.addEventListener('pocketbill:add-product', onAddProductEvent);
+    return () => window.removeEventListener('pocketbill:add-product', onAddProductEvent);
+  }, []);
+
   // Add custom manual item
   const handleAddCustomItem = (itemData: {
     name: string;
     unitPrice: number;
+    unitPricePaise?: number;
     quantity: number;
     unit: string;
     gstRate: TaxRate;
     hsnSac?: string;
   }) => {
     playBeep(settings.ui.soundEffects);
+    const pricePaise = itemData.unitPricePaise !== undefined ? itemData.unitPricePaise : toPaise(itemData.unitPrice);
+    const priceRupees = toRupees(pricePaise);
     setBillItems((prev) => [
       ...prev,
       {
@@ -458,9 +525,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
         name: itemData.name,
         unit: itemData.unit,
         quantity: itemData.quantity,
-        unitPrice: itemData.unitPrice,
-        mrp: itemData.unitPrice,
-        pricingType: 'exclusive',
+        unitPrice: priceRupees,
+        unitPricePaise: pricePaise,
+        mrp: priceRupees,
+        pricingType: settings.tax.defaultPricingType || 'exclusive',
         discountType: 'percentage',
         discountValue: 0,
         gstRate: itemData.gstRate,
@@ -476,7 +544,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       const rawInput = productSearch.trim();
       if (!rawInput) return;
 
-      let qty = 1;
+      let qty = quickBillMultiplier;
       let queryStr = rawInput.toLowerCase();
       const multMatch = rawInput.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
       if (multMatch) {
@@ -592,24 +660,32 @@ export const BillingView: React.FC<BillingViewProps> = ({
       }
     }
 
-    if (cartData.billItems) setBillItems(cartData.billItems);
-    if (cartData.selectedCustomer) setSelectedCustomer(cartData.selectedCustomer);
-    if (cartData.billDiscountType) setBillDiscountType(cartData.billDiscountType);
-    if (cartData.billDiscountValue) setBillDiscountValue(cartData.billDiscountValue);
-    if (cartData.deliveryCharge) setDeliveryCharge(cartData.deliveryCharge);
-    if (cartData.packagingCharge) setPackagingCharge(cartData.packagingCharge);
-    if (cartData.serviceCharge) setServiceCharge(cartData.serviceCharge);
-    if (cartData.billNotes) setBillNotes(cartData.billNotes);
+    setBillItems(cartData.billItems || []);
+    setSelectedCustomer(cartData.selectedCustomer ?? null);
+    setBillDiscountType(cartData.billDiscountType ?? 'percentage');
+    setBillDiscountValue(cartData.billDiscountValue ?? 0);
+    setDeliveryCharge(cartData.deliveryCharge ?? 0);
+    setPackagingCharge(cartData.packagingCharge ?? 0);
+    setServiceCharge(cartData.serviceCharge ?? 0);
+    setBillNotes(cartData.billNotes ?? '');
   };
 
   // Update Item fields
   const handleUpdateItem = (id: string, updates: Partial<RawBillItem>) => {
+    pushUndoSnapshot(billItems);
     setBillItems((prev) =>
       prev.map((it) => (it.id === id ? { ...it, ...updates } : it))
     );
   };
 
-  const handleUndoRemove = () => {
+  const handleUndoAction = () => {
+    if (undoStack.length > 0) {
+      const previous = undoStack[undoStack.length - 1];
+      setUndoStack((prev) => prev.slice(0, -1));
+      setBillItems(previous);
+      showToast('Undid last cart change', 'info');
+      return;
+    }
     if (!lastRemovedItem) return;
     setBillItems((prev) => {
       const copy = [...prev];
@@ -624,6 +700,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     const idx = billItems.findIndex((it) => it.id === id);
     if (idx >= 0) {
       const removed = billItems[idx];
+      pushUndoSnapshot(billItems);
       setLastRemovedItem({ item: removed, index: idx });
       setBillItems((prev) => prev.filter((it) => it.id !== id));
       showToast(`Removed "${removed.name}"`, 'info', {
@@ -640,6 +717,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   };
 
   const handleDuplicateItem = (item: RawBillItem) => {
+    pushUndoSnapshot(billItems);
     setBillItems((prev) => [
       ...prev,
       {
@@ -651,16 +729,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   const handleClearBill = () => {
     if (billItems.length === 0) return;
-    if (window.confirm('Clear all items from current bill?')) {
-      setBillItems([]);
-      setSelectedCustomer(null);
-      setBillDiscountValue(0);
-      setDeliveryCharge(0);
-      setPackagingCharge(0);
-      setServiceCharge(0);
-      setBillNotes('');
-      db.drafts.delete('current_draft');
-    }
+    const prevItems = [...billItems];
+    const prevCustomer = selectedCustomer;
+    const prevDisc = billDiscountValue;
+    pushUndoSnapshot(prevItems);
+    setBillItems([]);
+    setSelectedCustomer(null);
+    setBillDiscountValue(0);
+    setDeliveryCharge(0);
+    setPackagingCharge(0);
+    setServiceCharge(0);
+    setBillNotes('');
+    db.drafts.delete('current_draft');
+    showToast('Bill cleared', 'info', {
+      actionLabel: 'Undo',
+      onAction: () => {
+        setBillItems(prevItems);
+        setSelectedCustomer(prevCustomer);
+        setBillDiscountValue(prevDisc);
+      },
+    });
   };
 
   // Finalize Invoice
@@ -701,7 +789,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
         '0'
       )}`;
 
-      const totalPaidPaise = payments.reduce((acc, p) => acc + p.amountPaise, 0);
+      const totalPaidPaise = payments
+        .filter((p) => p.method !== 'credit')
+        .reduce((acc, p) => acc + p.amountPaise, 0);
       const grandTotalPaise = computedInvoice.grandTotalPaise;
 
       let paymentStatus: Invoice['paymentStatus'] = 'unpaid';
@@ -812,18 +902,20 @@ export const BillingView: React.FC<BillingViewProps> = ({
           }
 
           // Handle Khata (Credit) transaction if customer purchased on credit
-          const creditPayment = payments.find((p) => p.method === 'credit');
-          if (creditPayment && selectedCustomer?.id) {
+          const creditAmountPaise = payments
+            .filter((p) => p.method === 'credit')
+            .reduce((acc, p) => acc + p.amountPaise, 0);
+          if (creditAmountPaise > 0 && selectedCustomer?.id) {
             const cust = await db.customers.get(selectedCustomer.id);
             if (cust) {
               const prevBalancePaise = cust.outstandingBalancePaise !== undefined
                 ? cust.outstandingBalancePaise
-                : Math.round((cust.outstandingBalance || 0) * 100);
-              const newBalancePaise = prevBalancePaise + creditPayment.amountPaise;
+                : toPaise(cust.outstandingBalance || 0);
+              const newBalancePaise = prevBalancePaise + creditAmountPaise;
 
               const prevPurchasesPaise = cust.totalPurchasesPaise !== undefined
                 ? cust.totalPurchasesPaise
-                : Math.round((cust.totalPurchases || 0) * 100);
+                : toPaise(cust.totalPurchases || 0);
               const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
 
               await db.customers.update(cust.id!, {
@@ -839,7 +931,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 customerName: cust.name,
                 customerPhone: cust.phone,
                 type: 'debit',
-                amountPaise: creditPayment.amountPaise,
+                amountPaise: creditAmountPaise,
                 balanceAfterPaise: newBalancePaise,
                 invoiceId,
                 invoiceNumber,
@@ -851,8 +943,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
           } else if (selectedCustomer?.id) {
             const cust = await db.customers.get(selectedCustomer.id);
             if (cust) {
+              const prevPurchasesPaise = cust.totalPurchasesPaise !== undefined
+                ? cust.totalPurchasesPaise
+                : toPaise(cust.totalPurchases || 0);
+              const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
               await db.customers.update(cust.id!, {
-                totalPurchases: (cust.totalPurchases || 0) + toRupees(grandTotalPaise),
+                totalPurchasesPaise: newPurchasesPaise,
+                totalPurchases: toRupees(newPurchasesPaise),
                 updatedAt: now.toISOString(),
               });
             }
@@ -1030,6 +1127,49 @@ export const BillingView: React.FC<BillingViewProps> = ({
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 <span className="hidden sm:inline">{tLang('pos.custom')}</span>
+              </Button>
+
+              {/* Quick Multiplier Pills (1x, 2x, 5x, 10x) */}
+              <div className="hidden md:flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-800 h-9">
+                {[1, 2, 5, 10].map((mult) => (
+                  <button
+                    key={mult}
+                    type="button"
+                    onClick={() => setQuickBillMultiplier(mult)}
+                    className={`px-2 py-1 text-[11px] font-bold rounded-md transition-colors ${
+                      quickBillMultiplier === mult
+                        ? 'bg-brand-700 text-white shadow-xs'
+                        : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                    }`}
+                    title={`Next item add multiplier: ${mult}x`}
+                  >
+                    {mult}x
+                  </button>
+                ))}
+              </div>
+
+              {/* Experience Mode Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsExperienceModalOpen(true)}
+                className="shrink-0 h-9 text-xs"
+                title="Switch POS Mode (Simple / Standard / Advanced)"
+              >
+                <Sparkles className="w-3.5 h-3.5 sm:mr-1 text-brand-700 dark:text-brand-400" />
+                <span className="hidden xl:inline capitalize">{experienceMode}</span>
+              </Button>
+
+              {/* Active Pack Tools Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsDomainToolsOpen(true)}
+                className="shrink-0 h-9 text-xs"
+                title="Open Industry Pack Tools"
+              >
+                <Package className="w-3.5 h-3.5 sm:mr-1 text-emerald-700 dark:text-emerald-400" />
+                <span className="hidden xl:inline">Tools</span>
               </Button>
 
               {/* Grid / List Layout Toggle */}
@@ -1516,13 +1656,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                         {/* Quantity Stepper & Line Total */}
                         <div className="flex items-center gap-2 shrink-0">
-                          {/* Weight Calculator trigger if unit is kg or gm */}
-                          {(item.unit === 'kg' || item.unit === 'gm') && (
+                          {/* Weight/Measure Calculator trigger for loose units */}
+                          {(['kg', 'gm', 'ltr', 'ml', 'mtr'].includes(item.unit)) && (
                             <button
                               type="button"
                               onClick={() => setPriceToQtyItem(item)}
-                              className="p-1 rounded text-neutral-400 hover:text-emerald-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                              title="Calculate weight from Rupees"
+                              className="p-1 rounded text-neutral-400 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                              title="Calculate quantity from Rupees"
                             >
                               <Calculator className="w-3.5 h-3.5" />
                             </button>
@@ -1536,7 +1676,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   quantity: Math.max(0.01, item.quantity - 1),
                                 })
                               }
-                              className="w-7 h-7 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
+                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95`}
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -1545,7 +1685,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                               type="number"
                               step="any"
                               min="0.01"
-                              className="w-11 h-7 text-center text-xs font-bold bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none"
+                              className={`w-11 ${experienceMode === 'simple' ? 'h-11 text-sm' : 'h-7 text-xs'} text-center font-bold bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none`}
                               value={item.quantity}
                               onChange={(e) =>
                                 handleUpdateItem(item.id, {
@@ -1561,7 +1701,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   quantity: item.quantity + 1,
                                 })
                               }
-                              className="w-7 h-7 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95"
+                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95`}
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -1615,7 +1755,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       onClick={() =>
                         setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage')
                       }
-                      className="px-1.5 h-7 rounded border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800"
+                      className="px-1.5 h-7 rounded border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100"
                     >
                       {billDiscountType === 'percentage' ? '%' : '₹'}
                     </button>
@@ -1623,18 +1763,45 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 </div>
 
                 {experienceMode === 'advanced' && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
-                      <Truck className="w-3.5 h-3.5" />
-                      {tLang('pos.delivery_freight')}
-                    </span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
+                        <Truck className="w-3.5 h-3.5" />
+                        {tLang('pos.delivery_freight')}
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="₹0"
+                        className="w-20 h-7 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-right"
+                        value={deliveryCharge || ''}
+                        onChange={(e) => setDeliveryCharge(parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="Packing ₹"
+                        className="h-7 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-right"
+                        value={packagingCharge || ''}
+                        onChange={(e) => setPackagingCharge(parseFloat(e.target.value) || 0)}
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="Service ₹"
+                        className="h-7 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-right"
+                        value={serviceCharge || ''}
+                        onChange={(e) => setServiceCharge(parseFloat(e.target.value) || 0)}
+                      />
+                    </div>
                     <input
-                      type="number"
-                      min="0"
-                      placeholder="₹0"
-                      className="w-20 h-7 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-right"
-                      value={deliveryCharge || ''}
-                      onChange={(e) => setDeliveryCharge(parseFloat(e.target.value) || 0)}
+                      type="text"
+                      placeholder="Bill note / remark (optional)"
+                      className="w-full h-7 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100"
+                      value={billNotes}
+                      onChange={(e) => setBillNotes(e.target.value)}
                     />
                   </div>
                 )}
@@ -1708,7 +1875,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     size="lg"
                     onClick={() => setIsPaymentModalOpen(true)}
                     disabled={billItems.length === 0}
-                    className="w-full text-xs sm:text-sm font-bold bg-neutral-900 hover:bg-neutral-800 text-white border-neutral-900"
+                    className="w-full text-xs sm:text-sm font-bold bg-brand-700 hover:bg-brand-800 text-white border-brand-700"
                   >
                     {tLang('pos.split_upi')}
                   </Button>
@@ -1777,17 +1944,41 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <p className="py-8 text-center text-xs text-neutral-400">Cart is empty</p>
             ) : (
               computedInvoice.items.map((item) => (
-                <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div
+                  key={item.id}
+                  onTouchStart={(e) => {
+                    swipeTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+                  }}
+                  onTouchEnd={(e) => {
+                    const startX = swipeTouchStartXRef.current;
+                    const endX = e.changedTouches[0]?.clientX ?? null;
+                    swipeTouchStartXRef.current = null;
+                    if (startX !== null && endX !== null && startX - endX > 65) {
+                      handleRemoveItem(item.id);
+                    }
+                  }}
+                  className="py-2.5 flex items-center justify-between gap-2"
+                >
                   <div className="min-w-0 flex-1">
                     <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block truncate">
                       {item.name}
                     </span>
-                    <span className="text-[11px] text-neutral-500">
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
                       ₹{formatPaiseToRupeeString(item.unitPricePaise !== undefined ? item.unitPricePaise : toPaise(item.unitPrice || 0))}/{item.unit}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {(['kg', 'gm', 'ltr', 'ml', 'mtr'].includes(item.unit)) && (
+                      <button
+                        type="button"
+                        onClick={() => setPriceToQtyItem(item)}
+                        className="p-1.5 rounded text-neutral-500 dark:text-neutral-300 hover:text-emerald-600"
+                        title="Calculate quantity from Rupees"
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg">
                       <button
                         type="button"
@@ -1796,11 +1987,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                             quantity: Math.max(0.01, item.quantity - 1),
                           })
                         }
-                        className="w-7 h-7 flex items-center justify-center text-neutral-600"
+                        className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-8 h-8'} flex items-center justify-center text-neutral-600 dark:text-neutral-300`}
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="w-8 text-center text-xs font-bold">{item.quantity}</span>
+                      <span className="w-8 text-center text-xs font-bold text-neutral-900 dark:text-neutral-100">{item.quantity}</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -1808,13 +1999,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                             quantity: item.quantity + 1,
                           })
                         }
-                        className="w-7 h-7 flex items-center justify-center text-neutral-600"
+                        className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-8 h-8'} flex items-center justify-center text-neutral-600 dark:text-neutral-300`}
                       >
                         <Plus className="w-3 h-3" />
                       </button>
                     </div>
 
-                    <span className="font-bold text-xs tabular-nums min-w-[55px] text-right">
+                    <span className="font-bold text-xs tabular-nums min-w-[55px] text-right text-neutral-900 dark:text-neutral-100">
                       {formatCurrency(item.lineTotalPaise)}
                     </span>
 
@@ -1831,15 +2022,44 @@ export const BillingView: React.FC<BillingViewProps> = ({
             )}
           </div>
 
+          {/* Mobile Discount & Delivery Controls */}
+          {experienceMode !== 'simple' && !isQuickBill && billItems.length > 0 && (
+            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-600 dark:text-neutral-400">{tLang('pos.overall_discount')}</span>
+                <div className="flex items-center gap-1 w-28">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0"
+                    className="w-full h-8 px-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-right"
+                    value={billDiscountValue || ''}
+                    onChange={(e) => setBillDiscountValue(parseFloat(e.target.value) || 0)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage')
+                    }
+                    className="px-2 h-8 rounded border border-neutral-300 dark:border-neutral-700 text-[10px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100"
+                  >
+                    {billDiscountType === 'percentage' ? '%' : '₹'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Totals in bottom sheet */}
           <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-1.5 text-xs">
-            <div className="flex justify-between text-neutral-600">
+            <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
               <span>Taxable Total</span>
-              <span className="font-semibold">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
+              <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatCurrency(computedInvoice.taxableTotalPaise)}</span>
             </div>
-            <div className="flex justify-between text-neutral-600">
+            <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
               <span>GST Total</span>
-              <span className="font-semibold">{formatCurrency(computedInvoice.taxTotalPaise)}</span>
+              <span className="font-semibold text-neutral-900 dark:text-neutral-100">{formatCurrency(computedInvoice.taxTotalPaise)}</span>
             </div>
             <div className="p-3 rounded-xl bg-[#162d24] text-white flex justify-between items-center font-bold">
               <span>Grand Total</span>
@@ -1908,6 +2128,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         onClose={() => setIsPaymentModalOpen(false)}
         grandTotalPaise={computedInvoice.grandTotalPaise}
         defaultPaymentMethod={settings.billing.defaultPaymentMethod || 'cash'}
+        selectedCustomer={selectedCustomer}
         onFinalizeBill={handleFinalizeBill}
       />
 
@@ -1945,6 +2166,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           productName={priceToQtyItem.name}
           unitPriceRupees={priceToQtyItem.unitPrice}
           unit={priceToQtyItem.unit}
+          decimals={settings.billing.quantityDecimals ?? 3}
           onApplyQuantity={(qty: number) => {
             handleUpdateItem(priceToQtyItem.id, { quantity: qty });
             setPriceToQtyItem(null);
@@ -1958,6 +2180,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
         currentMode={experienceMode}
         onSelectMode={handleSelectExperienceMode}
       />
+
+      {isDomainToolsOpen && (
+        <React.Suspense fallback={null}>
+          <DomainToolsModal
+            isOpen={isDomainToolsOpen}
+            onClose={() => setIsDomainToolsOpen(false)}
+            grandTotalPaise={computedInvoice.grandTotalPaise}
+            cartItems={billItems.map((it) => ({ name: it.name, quantity: it.quantity }))}
+            onApplyQuickItem={(name, priceRupees, qty, unit) =>
+              handleAddCustomItem({
+                name,
+                unitPrice: priceRupees,
+                quantity: qty,
+                unit,
+                gstRate: settings.tax.defaultGstRate || 0,
+              })
+            }
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 };

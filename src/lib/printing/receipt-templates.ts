@@ -1,11 +1,13 @@
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
+import { buildUpiPayUri, generateQrDataUrl } from '../utils/qr';
 
 export function generateReceiptHtml(
   invoice: Invoice,
   business: BusinessProfile,
   invoiceSettings: InvoiceSettings,
-  format: 'a4' | '80mm' | '58mm'
+  format: 'a4' | '80mm' | '58mm',
+  upiQrDataUrl?: string
 ): string {
   const isA4 = format === 'a4';
   const is58mm = format === '58mm';
@@ -270,6 +272,13 @@ export function generateReceiptHtml(
         </div>
       ` : ''}
 
+      ${upiQrDataUrl ? `
+        <div style="margin-top: 10px; text-align: center;">
+          <img src="${upiQrDataUrl}" alt="UPI QR" style="width: ${is58mm ? '88px' : '110px'}; height: ${is58mm ? '88px' : '110px'}; margin: 0 auto; display: block;" />
+          <div style="font-size: 9px; color: #444; margin-top: 2px;">Scan &amp; Pay via UPI (${business.bankDetails?.upiId || ''})</div>
+        </div>
+      ` : ''}
+
       <div class="footer">
         <div>${invoiceSettings.invoiceFooterText || 'Thank you for your business!'}</div>
         ${invoiceSettings.termsAndConditions ? `<div style="font-size: 9px; margin-top: 4px; white-space: pre-line;">${invoiceSettings.termsAndConditions}</div>` : ''}
@@ -278,18 +287,36 @@ export function generateReceiptHtml(
   `;
 }
 
-export function printReceipt(
+export async function printReceipt(
   invoice: Invoice,
   business: BusinessProfile,
   invoiceSettings: InvoiceSettings,
   format: 'a4' | '80mm' | '58mm'
-): void {
-  const html = generateReceiptHtml(invoice, business, invoiceSettings, format);
+): Promise<void> {
   const printWindow = window.open('', '_blank', 'width=800,height=900');
   if (!printWindow) {
     alert('Please allow popups to print invoices.');
     return;
   }
+
+  let upiQrDataUrl: string | undefined;
+  if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.grandTotalPaise > 0) {
+    try {
+      const uriRes = buildUpiPayUri({
+        upiId: business.bankDetails.upiId,
+        businessName: business.name,
+        invoiceNumber: invoice.invoiceNumber,
+        amountPaise: invoice.balanceDuePaise > 0 ? invoice.balanceDuePaise : invoice.grandTotalPaise,
+      });
+      if (uriRes.success) {
+        upiQrDataUrl = await generateQrDataUrl(uriRes.uri, { errorCorrectionLevel: 'Q' });
+      }
+    } catch (err) {
+      console.warn('UPI QR generation for receipt skipped:', err);
+    }
+  }
+
+  const html = generateReceiptHtml(invoice, business, invoiceSettings, format, upiQrDataUrl);
   printWindow.document.open();
   printWindow.document.write(`
     <!DOCTYPE html>

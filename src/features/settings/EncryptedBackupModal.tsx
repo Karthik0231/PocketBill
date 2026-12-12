@@ -28,6 +28,15 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (!isOpen) {
+      setPassword('');
+      setConfirmPassword('');
+      setError(null);
+      setIsProcessing(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleExportEncrypted = async () => {

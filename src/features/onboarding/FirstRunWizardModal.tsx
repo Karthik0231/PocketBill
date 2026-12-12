@@ -28,20 +28,12 @@ interface FirstRunWizardModalProps {
   onFinish?: () => void;
 }
 
-const PACK_OPTIONS: { id: DomainPackId; name: string; desc: string; icon: any }[] = [
-  {
-    id: 'kirana-general',
-    name: 'Kirana & General Store',
-    desc: 'Provisions, loose weight grains, packaged FMCG, daily staples & Khata balance ledger.',
-    icon: ShoppingBag,
-  },
-  {
-    id: 'blank-custom',
-    name: 'Blank Custom',
-    desc: 'Clean slate with generic terminology, zero starter items, full layout flexibility.',
-    icon: Sliders,
-  },
-];
+const PACK_OPTIONS: { id: DomainPackId; name: string; desc: string; icon: any }[] = Object.values(BUILTIN_PACKS).map((pack) => ({
+  id: pack.id,
+  name: pack.name,
+  desc: pack.description || `${pack.name} billing, inventory & receipts`,
+  icon: pack.id === 'blank-custom' ? Sliders : ShoppingBag,
+}));
 
 export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
   isOpen,
@@ -153,6 +145,10 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           activeDomainPackId: selectedPackId,
           onboardingCompleted: true,
           wizardDraft: undefined, // Clear draft on completion
+          billing: {
+            ...currentSettings.billing,
+            industry: selectedPackId as any,
+          },
           business: {
             ...currentSettings.business,
             name: shopName.trim() || 'My Shop',
@@ -195,7 +191,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           },
         };
 
-        await db.settings.put(updatedSettings);
+        await updateSettings(updatedSettings);
 
         // Optionally seed sample items if requested
         if (loadStarterItems && chosenPack.sampleProducts && chosenPack.sampleProducts.length > 0) {
@@ -204,6 +200,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
             category: p.category,
             unit: p.unit,
             sellingPrice: p.sellingPricePaise / 100,
+            sellingPricePaise: p.sellingPricePaise,
             gstRate: p.gstRate as any,
             pricingType: 'inclusive' as const,
             stockQuantity: 50,
@@ -217,7 +214,6 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
         }
       });
 
-      await setActivePackId(selectedPackId);
       if (onFinish) onFinish();
       onClose();
     } catch (err: any) {

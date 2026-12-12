@@ -97,7 +97,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               category: 'Navigation' as const,
               title: 'Seva Booking (POS)',
               subtitle: 'Book sevas, generate sankalpa, print slips and tokens',
-              shortcut: 'F8',
               icon: CalendarCheck,
               handler: () => onSelectView('temple_booking'),
             },
@@ -281,7 +280,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         handler: toggleTheme,
       },
     ],
-    [locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, setLocale, isTemple]
+    [locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, onOpenTour, toggleTheme, setLocale, isTemple]
   );
 
   // Filter actions based on query

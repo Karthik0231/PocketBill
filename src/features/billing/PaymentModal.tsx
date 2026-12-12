@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PaymentEntry, PaymentMethod } from '@/types/models';
+import { PaymentEntry, PaymentMethod, Customer } from '@/types/models';
 import { formatCurrency, toPaise, toRupees, parseRupeesToPaise } from '@/lib/calculations/money';
 import { calculatePayments } from '@/lib/calculations/payments';
 import { useSettings } from '@/context/SettingsContext';
@@ -27,6 +27,7 @@ interface PaymentModalProps {
   onClose: () => void;
   grandTotalPaise: number;
   defaultPaymentMethod: PaymentMethod;
+  selectedCustomer?: Customer | null;
   onFinalizeBill: (payments: PaymentEntry[], cashTenderedPaise?: number) => Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onClose,
   grandTotalPaise,
   defaultPaymentMethod,
+  selectedCustomer,
   onFinalizeBill,
 }) => {
   const { settings } = useSettings();
@@ -173,7 +175,33 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     setCashTenderedRupees(amount);
   };
 
+  const creditAmountPaise = payments
+    .filter((p) => p.method === 'credit')
+    .reduce((acc, p) => acc + p.amountPaise, 0);
+
   const handleSubmit = async () => {
+    if (isFinalizing || payments.length === 0) return;
+
+    // Block Credit (Udhar) for Walk-in Customer
+    if (creditAmountPaise > 0 && !selectedCustomer) {
+      showToast('Please select a customer for Credit (Udhar) billing.', 'error');
+      return;
+    }
+
+    // Enforce Customer Credit Limit if configured
+    if (creditAmountPaise > 0 && selectedCustomer?.creditLimitPaise && selectedCustomer.creditLimitPaise > 0) {
+      const prevBal = selectedCustomer.outstandingBalancePaise !== undefined
+        ? selectedCustomer.outstandingBalancePaise
+        : toPaise(selectedCustomer.outstandingBalance || 0);
+      if (prevBal + creditAmountPaise > selectedCustomer.creditLimitPaise) {
+        showToast(
+          `Credit limit exceeded! Current due ${formatCurrency(prevBal)} + ${formatCurrency(creditAmountPaise)} exceeds limit ${formatCurrency(selectedCustomer.creditLimitPaise)}.`,
+          'error'
+        );
+        return;
+      }
+    }
+
     // If UPI is selected with active amount, ensure shopkeeper explicitly confirmed receipt
     if (upiPayments.length > 0 && totalUpiPaise > 0 && !upiConfirmed) {
       showToast('Please confirm UPI receipt before recording payment, or switch to cash/credit.', 'error');
@@ -201,9 +229,26 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     }
   };
 
+  // Ctrl+Enter shortcut to finalize payment
+  const submitRef = React.useRef(handleSubmit);
+  submitRef.current = handleSubmit;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        submitRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
   const grandTotalRupees = toRupees(grandTotalPaise);
   const commonCashNotes = [
     Math.ceil(grandTotalRupees),
+    Math.ceil(grandTotalRupees / 10) * 10,
+    Math.ceil(grandTotalRupees / 50) * 50,
     Math.ceil(grandTotalRupees / 100) * 100,
     500,
     1000,
@@ -263,15 +308,20 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     {PAYMENT_METHODS.map((m) => {
                       const Icon = m.icon;
                       const isSelected = p.method === m.id;
+                      const isCreditBlocked = m.id === 'credit' && !selectedCustomer;
                       return (
                         <button
                           key={m.id}
                           type="button"
+                          disabled={isCreditBlocked}
+                          title={isCreditBlocked ? 'Select a customer to enable Credit (Udhar)' : undefined}
                           onClick={() => handleUpdatePayment(idx, { method: m.id })}
                           className={`flex flex-col items-center justify-center p-1.5 rounded-lg border text-center transition-all ${
-                            isSelected
+                            isCreditBlocked
+                              ? 'opacity-40 cursor-not-allowed border-neutral-200 dark:border-neutral-800 text-neutral-400'
+                              : isSelected
                               ? 'border-brand-600 bg-brand-50 text-brand-900 dark:bg-brand-950/60 dark:text-brand-200 font-semibold'
-                              : 'border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 text-neutral-600 dark:text-neutral-400'
+                              : 'border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 mb-0.5" />
@@ -465,7 +515,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   key={note}
                   type="button"
                   onClick={() => handleQuickCash(note)}
-                  className="px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-800 text-xs font-semibold hover:bg-amber-100"
+                  className="px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-neutral-800 dark:text-neutral-100 hover:bg-amber-100 dark:hover:bg-amber-900/40"
                 >
                   ₹{note}
                 </button>

@@ -7,6 +7,7 @@ import {
   formatFriendlyQuantity,
 } from '@/lib/calculations/price-to-qty';
 import { parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Calculator, ArrowRight } from 'lucide-react';
 
 interface PriceToQtyModalProps {
@@ -28,6 +29,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
   decimals = 3,
   onApplyQuantity,
 }) => {
+  const { t: tLang } = useTranslation();
   const [targetRupees, setTargetRupees] = useState<number>(50);
 
   useEffect(() => {
@@ -68,11 +70,17 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
           </label>
           <Input
             type="number"
-            min="1"
-            step="1"
+            min="0.01"
+            step="0.01"
             autoFocus
             value={targetRupees || ''}
             onChange={(e) => setTargetRupees(toRupees(parseRupeesToPaise(e.target.value)))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && calculation.quantity > 0) {
+                e.preventDefault();
+                handleApply();
+              }
+            }}
             placeholder="e.g. 50"
             className="text-lg font-bold"
           />
@@ -111,7 +119,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
 
         <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {tLang('common.cancel')}
           </Button>
           <Button
             size="sm"
@@ -119,7 +127,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
             disabled={calculation.quantity <= 0}
             className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
           >
-            <span>Apply to Bill</span>
+            <span>{tLang('common.save')}</span>
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>

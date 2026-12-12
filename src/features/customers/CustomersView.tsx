@@ -48,9 +48,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   // Filtered dataset
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const balance = c.outstandingBalance || 0;
-      if (balanceFilter === 'has_balance') return balance > 0;
-      if (balanceFilter === 'zero_balance') return balance <= 0;
+      const balancePaise = c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0);
+      if (balanceFilter === 'has_balance') return balancePaise > 0;
+      if (balanceFilter === 'zero_balance') return balancePaise <= 0;
       return true;
     });
   }, [customers, balanceFilter]);
@@ -300,7 +300,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           >
             <AlertCircle className="w-3.5 h-3.5" />
             <span>
-              {tLang('customers.in_credit')} ({customers.filter((c) => (c.outstandingBalance || 0) > 0).length})
+              {tLang('customers.in_credit')} ({customers.filter((c) => (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)) > 0).length})
             </span>
           </button>
 

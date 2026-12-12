@@ -1,5 +1,6 @@
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
+import { buildUpiPayUri, generateQrDataUrl } from '../utils/qr';
 
 export async function generateInvoicePdf(
   invoice: Invoice,
@@ -164,7 +165,7 @@ export async function generateInvoicePdf(
 
   y += 6;
 
-  // Footer notes & bank details
+  // Footer notes, bank details & UPI QR
   if (invoiceSettings.showBankDetails && business.bankDetails) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
@@ -175,6 +176,26 @@ export async function generateInvoicePdf(
       y
     );
     y += 4;
+  }
+
+  if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.grandTotalPaise > 0) {
+    try {
+      const uriRes = buildUpiPayUri({
+        upiId: business.bankDetails.upiId,
+        businessName: business.name,
+        invoiceNumber: invoice.invoiceNumber,
+        amountPaise: invoice.balanceDuePaise > 0 ? invoice.balanceDuePaise : invoice.grandTotalPaise,
+      });
+      if (uriRes.success) {
+        const dataUrl = await generateQrDataUrl(uriRes.uri, { errorCorrectionLevel: 'Q' });
+        doc.addImage(dataUrl, 'PNG', pageWidth - 42, Math.max(y - 2, 160), 28, 28);
+        doc.setFontSize(7);
+        doc.setTextColor(70, 70, 70);
+        doc.text('Scan & Pay (UPI)', pageWidth - 28, Math.max(y - 2, 160) + 31, { align: 'center' });
+      }
+    } catch (err) {
+      console.warn('PDF UPI QR skipped:', err);
+    }
   }
 
   doc.setFontSize(7.5);
