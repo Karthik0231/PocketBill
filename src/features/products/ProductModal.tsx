@@ -373,6 +373,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   value={formData.lowStockThreshold ?? ''}
                   onChange={(e) => setFormData({ ...formData, lowStockThreshold: parseFloat(e.target.value) || 5 })}
                 />
+
+                <Input
+                  label="Units per Box / Strip (for Loose Selling)"
+                  type="number"
+                  min="1"
+                  placeholder="e.g. 10 or 12"
+                  value={formData.domainFields?.unitsPerPack ? String(formData.domainFields.unitsPerPack) : ''}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      domainFields: {
+                        ...(formData.domainFields || {}),
+                        unitsPerPack: Math.max(1, parseInt(e.target.value, 10) || 1),
+                      },
+                    })
+                  }
+                />
               </div>
             </div>
           )}

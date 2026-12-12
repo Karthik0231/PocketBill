@@ -4,6 +4,7 @@ import { CashDenomination, CashMovement } from '@/types/models';
 import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -27,6 +28,7 @@ interface DayCloseModalProps {
 export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose }) => {
   const { settings } = useSettings();
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -209,24 +211,24 @@ PocketBill POS Report`;
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Day-End Cash Reconciliation (Galla Close)" size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('reports.day_close')} size="xl">
       <div className="space-y-5">
         {/* Top Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
-            <p className="text-[11px] text-neutral-500 font-medium">Today's Invoices</p>
+            <p className="text-[11px] text-neutral-500 font-medium">{tLang('nav.invoices')}</p>
             <p className="text-xl font-bold text-neutral-900 dark:text-neutral-100">{invoicesCount}</p>
           </div>
           <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
-            <p className="text-[11px] text-neutral-500 font-medium">Total Turnover</p>
+            <p className="text-[11px] text-neutral-500 font-medium">{tLang('reports.net_revenue')}</p>
             <p className="text-xl font-bold text-brand-700 dark:text-brand-400">{formatCurrency(totalSalesPaise)}</p>
           </div>
           <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
-            <p className="text-[11px] text-neutral-500 font-medium">Cash Collected</p>
+            <p className="text-[11px] text-neutral-500 font-medium">{tLang('reports.cash_collected')}</p>
             <p className="text-xl font-bold text-amber-700 dark:text-amber-400">{formatCurrency(cashSalesPaise)}</p>
           </div>
           <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
-            <p className="text-[11px] text-neutral-500 font-medium">UPI / Digital</p>
+            <p className="text-[11px] text-neutral-500 font-medium">{tLang('pay.upi')}</p>
             <p className="text-xl font-bold text-sky-700 dark:text-sky-400">{formatCurrency(upiSalesPaise)}</p>
           </div>
         </div>
@@ -461,7 +463,7 @@ PocketBill POS Report`;
           </Button>
 
           <Button size="sm" onClick={onClose} className="bg-brand-700 hover:bg-brand-800 text-white font-medium">
-            Done
+            {tLang('common.close')}
           </Button>
         </div>
       </div>

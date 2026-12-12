@@ -87,6 +87,8 @@ interface RawBillItem {
   discountValue: number;
   gstRate: TaxRate;
   description?: string;
+  isLooseUnit?: boolean;
+  packSize?: number;
 }
 
 const getCategoryGlyph = (category: string) => {
@@ -173,6 +175,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [isDomainToolsOpen, setIsDomainToolsOpen] = useState(false);
   const [isQuotationsOpen, setIsQuotationsOpen] = useState(false);
   const [isListeningVoice, setIsListeningVoice] = useState(false);
+  const [loyaltyPointsRedeemed, setLoyaltyPointsRedeemed] = useState(0);
 
   const handleVoiceSearch = () => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -672,6 +675,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setPackagingCharge(0);
       setServiceCharge(0);
       setBillNotes('');
+      setLoyaltyPointsRedeemed(0);
       await db.drafts.delete('current_draft');
 
       playBeep(settings.ui.soundEffects);
@@ -930,8 +934,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
               if (item.productId) {
                 const prod = await db.products.get(item.productId);
                 if (prod && prod.trackInventory) {
+                  const rawCartItem = billItems.find((b) => b.id === item.id);
+                  const stockDelta =
+                    rawCartItem?.isLooseUnit && rawCartItem.packSize && rawCartItem.packSize > 1
+                      ? Number((item.quantity / rawCartItem.packSize).toFixed(4))
+                      : item.quantity;
                   const prev = prod.stockQuantity;
-                  const updated = prev - item.quantity;
+                  const updated = prev - stockDelta;
                   await db.products.update(prod.id!, {
                     stockQuantity: updated,
                     updatedAt: now.toISOString(),
@@ -940,7 +949,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   await db.stockMovements.add({
                     productId: prod.id!,
                     productName: prod.name,
-                    change: -item.quantity,
+                    change: -stockDelta,
                     previousStock: prev,
                     newStock: updated,
                     type: 'sale',
@@ -986,12 +995,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
               const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
 
               const earnedPts = Math.floor(grandTotalPaise / 10000);
+              const netPts = Math.max(0, (cust.loyaltyPoints || 0) - loyaltyPointsRedeemed) + earnedPts;
               await db.customers.update(cust.id!, {
                 outstandingBalancePaise: newBalancePaise,
                 outstandingBalance: toRupees(newBalancePaise),
                 totalPurchasesPaise: newPurchasesPaise,
                 totalPurchases: toRupees(newPurchasesPaise),
-                loyaltyPoints: (cust.loyaltyPoints || 0) + earnedPts,
+                loyaltyPoints: netPts,
                 updatedAt: now.toISOString(),
               });
 
@@ -1017,10 +1027,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 : toPaise(cust.totalPurchases || 0);
               const newPurchasesPaise = prevPurchasesPaise + grandTotalPaise;
               const earnedPts = Math.floor(grandTotalPaise / 10000);
+              const netPts = Math.max(0, (cust.loyaltyPoints || 0) - loyaltyPointsRedeemed) + earnedPts;
               await db.customers.update(cust.id!, {
                 totalPurchasesPaise: newPurchasesPaise,
                 totalPurchases: toRupees(newPurchasesPaise),
-                loyaltyPoints: (cust.loyaltyPoints || 0) + earnedPts,
+                loyaltyPoints: netPts,
                 updatedAt: now.toISOString(),
               });
             }
@@ -1048,6 +1059,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setPackagingCharge(0);
       setServiceCharge(0);
       setBillNotes('');
+      setLoyaltyPointsRedeemed(0);
 
       setFinalizedInvoice(invoiceToSave!);
     } catch (e: any) {
@@ -1783,6 +1795,39 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                 {item.gstRate}% GST
                               </span>
                             )}
+
+                            {(() => {
+                              const packSize = Number(product?.domainFields?.unitsPerPack || 0);
+                              if (!product || packSize <= 1) return null;
+                              const rawIt = billItems.find((b) => b.id === item.id);
+                              const isLoose = Boolean(rawIt?.isLooseUnit);
+                              const basePackPaise = product.sellingPricePaise ?? toPaise(product.sellingPrice || 0);
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const nextLoose = !isLoose;
+                                    const nextPaise = nextLoose ? Math.max(1, Math.round(basePackPaise / packSize)) : basePackPaise;
+                                    handleUpdateItem(item.id, {
+                                      isLooseUnit: nextLoose,
+                                      packSize,
+                                      unit: nextLoose ? 'pcs' : product.unit,
+                                      unitPricePaise: nextPaise,
+                                      unitPrice: toRupees(nextPaise),
+                                    });
+                                  }}
+                                  className={`px-1.5 py-0.2 rounded text-[10px] font-bold border ${
+                                    isLoose
+                                      ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                      : 'bg-neutral-100 text-neutral-700 border-neutral-300 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
+                                  }`}
+                                  title={`Toggle Pack (${product.unit}) vs Loose (1/${packSize})`}
+                                >
+                                  {isLoose ? 'Loose' : product.unit}
+                                </button>
+                              );
+                            })()}
                           </div>
                           {(activePack.id === 'electronics-mobile' || activePack.id === 'garments-apparel' || activePack.id === 'salon-spa') && (
                             <input
@@ -1909,6 +1954,27 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     </button>
                   </div>
                 </div>
+
+                {selectedCustomer && (selectedCustomer.loyaltyPoints || 0) > 0 && loyaltyPointsRedeemed === 0 && computedInvoice.grandTotalPaise > 100 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const maxRedeem = Math.min(
+                        selectedCustomer.loyaltyPoints || 0,
+                        Math.floor(computedInvoice.grandTotalPaise / 100)
+                      );
+                      if (maxRedeem > 0) {
+                        setBillDiscountType('fixed');
+                        setBillDiscountValue(maxRedeem);
+                        setLoyaltyPointsRedeemed(maxRedeem);
+                        showToast(`Redeemed ${maxRedeem} loyalty points (-₹${maxRedeem})`, 'success');
+                      }
+                    }}
+                    className="w-full py-1 px-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-[11px] font-semibold hover:bg-amber-100 dark:hover:bg-amber-950/50 text-left"
+                  >
+                    Redeem {selectedCustomer.loyaltyPoints} Loyalty Points (-₹{Math.min(selectedCustomer.loyaltyPoints || 0, Math.floor(computedInvoice.grandTotalPaise / 100))})
+                  </button>
+                )}
 
                 {experienceMode === 'advanced' && (
                   <div className="space-y-1.5">

@@ -5,6 +5,7 @@ import { Product, PurchaseEntry, Supplier, TaxRate } from '@/types/models';
 import { formatCurrency, parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { calculateGst } from '@/lib/calculations/gst';
 import { useToast } from '@/context/ToastContext';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -22,6 +23,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
   products,
 }) => {
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const suppliers = useLiveQuery(() => db.suppliers.toArray(), []) || [];
   const recentPurchases = useLiveQuery(() => db.purchaseEntries.reverse().limit(10).toArray(), []) || [];
 
@@ -312,7 +314,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         </div>
 
         <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={onClose}>Close</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
         </div>
       </div>
     </Modal>
