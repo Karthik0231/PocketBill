@@ -5,7 +5,7 @@ import { useDomain } from '@/context/DomainContext';
 import { useToast } from '@/context/ToastContext';
 import { formatCurrency, parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
 import { sortBatchesFefo, getExpiryAlertLevel, formatScheduleHPrintText } from '@/lib/domain-packs/pharmacy-pack';
-import { MedicineBatch, ScheduleHEntry, DiningTable, ElectronicJobCard } from '@/types/models';
+import { MedicineBatch, ScheduleHEntry, DiningTable, ElectronicJobCard, RunningOrder } from '@/types/models';
 import { splitBillPaise, formatKotTicketText } from '@/lib/domain-packs/restaurant-pack';
 import { isValidImei } from '@/lib/domain-packs/electronics-pack';
 import { buildGarmentMatrix, GARMENT_SIZES } from '@/lib/domain-packs/garments-pack';
@@ -22,8 +22,10 @@ interface DomainToolsModalProps {
   isOpen: boolean;
   onClose: () => void;
   grandTotalPaise: number;
-  cartItems: { name: string; quantity: number }[];
+  cartItems: { productId?: number; name: string; quantity: number; unitPricePaise?: number }[];
   onApplyQuickItem?: (name: string, priceRupees: number, qty: number, unit: string) => void;
+  onLoadTableOrderToCart?: (order: RunningOrder) => void;
+  onClearCartAfterSendToTable?: () => void;
 }
 
 export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
@@ -32,6 +34,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   grandTotalPaise,
   cartItems,
   onApplyQuickItem,
+  onLoadTableOrderToCart,
+  onClearCartAfterSendToTable,
 }) => {
   const { activePack } = useDomain();
   const { showToast } = useToast();
@@ -48,8 +52,9 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
 
   // Restaurant states
   const tables = useLiveQuery<DiningTable[]>(() => (activePack.id === 'restaurant-qsr' ? db.diningTables.toArray() : Promise.resolve([])), [activePack.id]) || [];
+  const openOrders = useLiveQuery<RunningOrder[]>(() => (activePack.id === 'restaurant-qsr' ? db.runningOrders.where('status').equals('open').toArray() : Promise.resolve([])), [activePack.id]) || [];
   const [splitWays, setSplitWays] = useState(2);
-  const [kotTable, setKotTable] = useState('Table 1');
+  const [kotTable, setKotTable] = useState('T1');
   const [kotText, setKotText] = useState('');
 
   // Electronics states
@@ -220,26 +225,79 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 <span>Dining Tables ({tables.length})</span>
               </h4>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                {tables.map((tbl) => (
-                  <button
-                    key={tbl.id}
-                    type="button"
-                    onClick={async () => {
-                      const nextStatus = tbl.status === 'available' ? 'occupied' : 'available';
-                      if (tbl.id) await db.diningTables.update(tbl.id, { status: nextStatus });
-                      setKotTable(tbl.tableNumber);
-                      showToast(`${tbl.tableNumber} marked ${nextStatus}`, 'info');
-                    }}
-                    className={`p-2.5 rounded-lg border text-center font-semibold ${
-                      tbl.status === 'occupied'
-                        ? 'bg-amber-50 border-amber-400 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
-                        : 'bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
-                    }`}
-                  >
-                    <div>{tbl.tableNumber}</div>
-                    <div className="text-[10px] uppercase mt-0.5">{tbl.status}</div>
-                  </button>
-                ))}
+                {tables.map((tbl) => {
+                  const tableOrder = openOrders.find((o) => o.tableNumber === tbl.tableNumber);
+                  return (
+                    <div
+                      key={tbl.id}
+                      className={`p-2 rounded-lg border text-center font-semibold space-y-1.5 ${
+                        tableOrder || tbl.status === 'occupied'
+                          ? 'bg-amber-50 border-amber-400 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+                          : 'bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setKotTable(tbl.tableNumber)}
+                        className="w-full"
+                      >
+                        <div>{tbl.tableNumber}</div>
+                        <div className="text-[10px] uppercase">{tableOrder ? `${tableOrder.items.length} items` : tbl.status}</div>
+                      </button>
+                      {cartItems.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nowIso = new Date().toISOString();
+                            const mapped = cartItems.map((it, i) => ({
+                              id: `ro-${Date.now()}-${i}`,
+                              productId: it.productId || 0,
+                              name: it.name,
+                              quantity: it.quantity,
+                              unitPricePaise: it.unitPricePaise || 0,
+                              kotPrinted: false,
+                            }));
+                            if (tableOrder?.id) {
+                              await db.runningOrders.update(tableOrder.id, {
+                                items: [...tableOrder.items, ...mapped],
+                                updatedAt: nowIso,
+                              });
+                            } else {
+                              await db.runningOrders.add({
+                                tableNumber: tbl.tableNumber,
+                                status: 'open',
+                                items: mapped,
+                                createdAt: nowIso,
+                                updatedAt: nowIso,
+                              });
+                            }
+                            if (tbl.id) await db.diningTables.update(tbl.id, { status: 'occupied' });
+                            setKotTable(tbl.tableNumber);
+                            if (onClearCartAfterSendToTable) onClearCartAfterSendToTable();
+                            showToast(`Sent cart to ${tbl.tableNumber}`, 'success');
+                          }}
+                          className="w-full py-0.5 rounded bg-brand-700 text-white text-[10px] hover:bg-brand-800"
+                        >
+                          + Send Cart
+                        </button>
+                      )}
+                      {tableOrder && onLoadTableOrderToCart && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (tableOrder.id) await db.runningOrders.update(tableOrder.id, { status: 'billed', updatedAt: new Date().toISOString() });
+                            if (tbl.id) await db.diningTables.update(tbl.id, { status: 'available' });
+                            onLoadTableOrderToCart(tableOrder);
+                            onClose();
+                          }}
+                          className="w-full py-0.5 rounded bg-emerald-600 text-white text-[10px] hover:bg-emerald-700"
+                        >
+                          Bill Table
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

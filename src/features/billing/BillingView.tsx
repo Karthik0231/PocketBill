@@ -22,6 +22,9 @@ import { ExperienceModeModal } from './ExperienceModeModal';
 const DomainToolsModal = React.lazy(() =>
   import('./DomainToolsModal').then((m) => ({ default: m.DomainToolsModal }))
 );
+const QuotationsModal = React.lazy(() =>
+  import('./QuotationsModal').then((m) => ({ default: m.QuotationsModal }))
+);
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -168,6 +171,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
   const [priceToQtyItem, setPriceToQtyItem] = useState<any | null>(null);
   const [isDomainToolsOpen, setIsDomainToolsOpen] = useState(false);
+  const [isQuotationsOpen, setIsQuotationsOpen] = useState(false);
   const [isListeningVoice, setIsListeningVoice] = useState(false);
 
   const handleVoiceSearch = () => {
@@ -1631,6 +1635,47 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   </span>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  if (billItems.length === 0) {
+                    setIsQuotationsOpen(true);
+                    return;
+                  }
+                  const now = new Date();
+                  const dateStr = now.toISOString().split('T')[0];
+                  const quoteNumber = `QT-${dateStr.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
+                  await db.quotations.add({
+                    quoteNumber,
+                    date: dateStr,
+                    customerId: selectedCustomer?.id,
+                    customerName: selectedCustomer?.name,
+                    customerPhone: selectedCustomer?.phone,
+                    items: computedInvoice.items,
+                    grandTotalPaise: computedInvoice.grandTotalPaise,
+                    notes: billNotes || undefined,
+                    status: 'open',
+                    createdAt: now.toISOString(),
+                    updatedAt: now.toISOString(),
+                  });
+                  showToast(`Saved quotation ${quoteNumber}`, 'success');
+                }}
+                className="flex items-center gap-1 px-2 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                title={billItems.length > 0 ? 'Save cart as Quotation' : 'View saved Quotations'}
+              >
+                <span>{billItems.length > 0 ? '+ Quote' : 'Quotes'}</span>
+              </button>
+              {billItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsQuotationsOpen(true)}
+                  className="px-1.5 h-7 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-[11px] font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-700"
+                  title="Open saved Quotations"
+                >
+                  List
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5 text-neutral-500 text-[11px]">
@@ -2279,7 +2324,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
             isOpen={isDomainToolsOpen}
             onClose={() => setIsDomainToolsOpen(false)}
             grandTotalPaise={computedInvoice.grandTotalPaise}
-            cartItems={billItems.map((it) => ({ name: it.name, quantity: it.quantity }))}
+            cartItems={computedInvoice.items.map((it) => ({
+              productId: it.productId,
+              name: it.name,
+              quantity: it.quantity,
+              unitPricePaise: it.unitPricePaise,
+            }))}
             onApplyQuickItem={(name, priceRupees, qty, unit) =>
               handleAddCustomItem({
                 name,
@@ -2289,6 +2339,63 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 gstRate: settings.tax.defaultGstRate || 0,
               })
             }
+            onClearCartAfterSendToTable={() => {
+              setBillItems([]);
+              db.drafts.delete('current_draft');
+            }}
+            onLoadTableOrderToCart={(order) => {
+              pushUndoSnapshot(billItems);
+              setBillItems(
+                order.items.map((ro) => ({
+                  id: `tbl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  productId: ro.productId || undefined,
+                  name: ro.name,
+                  unit: 'pcs',
+                  quantity: ro.quantity,
+                  unitPrice: toRupees(ro.unitPricePaise),
+                  unitPricePaise: ro.unitPricePaise,
+                  pricingType: settings.tax.defaultPricingType || 'inclusive',
+                  discountType: 'percentage',
+                  discountValue: 0,
+                  gstRate: settings.tax.defaultGstRate || 5,
+                }))
+              );
+              showToast(`Loaded ${order.tableNumber} order to bill`, 'success');
+            }}
+          />
+        </React.Suspense>
+      )}
+
+      {isQuotationsOpen && (
+        <React.Suspense fallback={null}>
+          <QuotationsModal
+            isOpen={isQuotationsOpen}
+            onClose={() => setIsQuotationsOpen(false)}
+            onConvertToBill={async (q) => {
+              pushUndoSnapshot(billItems);
+              if (q.customerId) {
+                const c = await db.customers.get(q.customerId);
+                if (c) setSelectedCustomer(c);
+              }
+              setBillItems(
+                q.items.map((it) => ({
+                  id: `qt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  productId: it.productId,
+                  name: it.name,
+                  sku: it.sku,
+                  hsnSac: it.hsnSac,
+                  unit: it.unit,
+                  quantity: it.quantity,
+                  unitPrice: it.unitPrice,
+                  unitPricePaise: it.unitPricePaise,
+                  pricingType: it.pricingType,
+                  discountType: it.discountType,
+                  discountValue: it.discountValue,
+                  gstRate: it.gstRate,
+                }))
+              );
+              showToast(`Converted ${q.quoteNumber} to active bill`, 'success');
+            }}
           />
         </React.Suspense>
       )}

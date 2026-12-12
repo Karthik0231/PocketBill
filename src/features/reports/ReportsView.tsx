@@ -5,11 +5,11 @@ import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/mon
 import { downloadFile } from '@/lib/export/json-backup';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Download, Calendar, Layers, Banknote, ShieldAlert } from 'lucide-react';
+import { Download, Calendar, Layers, Banknote, ShieldAlert, Share2, TrendingUp } from 'lucide-react';
 import { DayCloseModal } from './DayCloseModal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/context/AuthContext';
-import { canViewReports } from '@/lib/security/permissions';
+import { canViewReports, canViewCostPrice } from '@/lib/security/permissions';
 
 export const ReportsView: React.FC = () => {
   const { t: tLang } = useTranslation();
@@ -54,6 +54,17 @@ export const ReportsView: React.FC = () => {
   }, [period]) || [];
 
   const inputGstPaise = purchases.reduce((acc, p) => acc + (p.taxTotalPaise || 0), 0);
+
+  const productsList = useLiveQuery(() => db.products.toArray(), []) || [];
+  const productCostMap = new Map<number, number>();
+  productsList.forEach((p) => {
+    if (p.id && (p.costPricePaise || p.costPrice)) {
+      productCostMap.set(p.id, p.costPricePaise ?? Math.round((p.costPrice || 0) * 100));
+    }
+  });
+  const lowStockItems = productsList.filter(
+    (p) => p.isActive && p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5)
+  );
 
   // Filter invoices for report period (guards against boundary checks)
   const reportInvoices = invoices.filter((inv) => {
@@ -180,6 +191,23 @@ export const ReportsView: React.FC = () => {
   });
 
   const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
+
+  // Gross Profit & Margin calculation (for Owner/Manager with cost-price permission)
+  const allowCostMargin = canViewCostPrice(currentUser?.role);
+  let estimatedCogsPaise = 0;
+  let itemsWithCostCount = 0;
+  if (allowCostMargin) {
+    activeInvoices.forEach((inv) => {
+      (inv.items || []).forEach((it) => {
+        if (it.productId && productCostMap.has(it.productId)) {
+          estimatedCogsPaise += Math.round((productCostMap.get(it.productId) || 0) * it.quantity);
+          itemsWithCostCount++;
+        }
+      });
+    });
+  }
+  const grossProfitPaise = taxableSalesPaise - estimatedCogsPaise;
+  const grossMarginPct = taxableSalesPaise > 0 ? Math.round((grossProfitPaise / taxableSalesPaise) * 1000) / 10 : 0;
 
   // Export report to CSV
   const handleExportGstCsv = () => {
@@ -529,6 +557,71 @@ export const ReportsView: React.FC = () => {
               {formatCurrency(paymentMethodMap.credit)}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Profit Margin & Low-Stock Reorder Intelligence */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {allowCostMargin && (
+          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-emerald-600" />
+                <span>Estimated Gross Profit &amp; Margin</span>
+              </h3>
+              <span className="text-[11px] text-neutral-500">{itemsWithCostCount} cost-tracked lines</span>
+            </div>
+            <div className="flex items-baseline gap-3 pt-1">
+              <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {formatCurrency(grossProfitPaise)}
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                {grossMarginPct}% Margin
+              </span>
+            </div>
+            <p className="text-[11px] text-neutral-500">
+              Taxable Sales ({formatCurrency(taxableSalesPaise)}) minus Cost of Goods Sold ({formatCurrency(estimatedCogsPaise)}).
+            </p>
+          </div>
+        )}
+
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+              Low-Stock Reorder List ({lowStockItems.length})
+            </h3>
+            {lowStockItems.length > 0 && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  const text = [
+                    '*Stock Reorder List*',
+                    ...lowStockItems.map((p) => `- ${p.name}: ${p.stockQuantity} ${p.unit} left (min ${p.lowStockThreshold ?? 5})`),
+                  ].join('\n');
+                  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+                }}
+                className="gap-1 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
+              >
+                <Share2 className="w-3 h-3" />
+                <span>WhatsApp Reorder</span>
+              </Button>
+            )}
+          </div>
+          {lowStockItems.length === 0 ? (
+            <p className="text-xs text-neutral-400 py-2">All active inventory items are above reorder thresholds.</p>
+          ) : (
+            <div className="max-h-32 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+              {lowStockItems.slice(0, 15).map((p) => (
+                <div key={p.id} className="py-1.5 flex items-center justify-between">
+                  <span className="font-medium text-neutral-800 dark:text-neutral-200 truncate">{p.name}</span>
+                  <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 ml-2">
+                    {p.stockQuantity} {p.unit}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -712,5 +712,22 @@ export interface PrintQueueJob {
   updatedAt: string;
 }
 
+export interface Quotation {
+  id?: number;
+  quoteNumber: string;
+  date: string;
+  validUntil?: string;
+  customerId?: number;
+  customerName?: string;
+  customerPhone?: string;
+  items: InvoiceItem[];
+  grandTotalPaise: number;
+  notes?: string;
+  status: 'open' | 'converted' | 'expired';
+  createdAt: string;
+  updatedAt: string;
+}
+
+
 
 

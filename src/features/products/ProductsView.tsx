@@ -10,6 +10,9 @@ import { BulkPriceUpdateModal } from './BulkPriceUpdateModal';
 const PurchaseEntryModal = React.lazy(() =>
   import('./PurchaseEntryModal').then((m) => ({ default: m.PurchaseEntryModal }))
 );
+const BarcodeLabelModal = React.lazy(() =>
+  import('./BarcodeLabelModal').then((m) => ({ default: m.BarcodeLabelModal }))
+);
 import { exportProductsToCsv } from '@/lib/export/csv-export';
 import { DataTable, ColumnDef } from '@/components/ui/DataTable';
 import { Button } from '@/components/ui/Button';
@@ -52,6 +55,7 @@ export const ProductsView: React.FC = () => {
   const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
   const [bulkPriceItems, setBulkPriceItems] = useState<Product[]>([]);
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  const [labelProducts, setLabelProducts] = useState<Product[]>([]);
 
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
 
@@ -464,6 +468,12 @@ export const ProductsView: React.FC = () => {
             },
           },
           {
+            label: 'Print Labels',
+            onClick: (items) => {
+              setLabelProducts(items);
+            },
+          },
+          {
             label: tLang('products.toggle_active'),
             onClick: handleBulkToggleActive,
           },
@@ -577,6 +587,16 @@ export const ProductsView: React.FC = () => {
             isOpen={isPurchaseModalOpen}
             onClose={() => setIsPurchaseModalOpen(false)}
             products={products}
+          />
+        </React.Suspense>
+      )}
+
+      {labelProducts.length > 0 && (
+        <React.Suspense fallback={null}>
+          <BarcodeLabelModal
+            isOpen={labelProducts.length > 0}
+            onClose={() => setLabelProducts([])}
+            products={labelProducts}
           />
         </React.Suspense>
       )}
