@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download, CalendarCheck, Heart, ScrollText, UtensilsCrossed, Scissors } from 'lucide-react';
+import { ShoppingCart, LayoutDashboard, Package, FileText, MoreHorizontal, Users, BarChart3, Settings, HelpCircle, Download, CalendarCheck, Heart, ScrollText, UtensilsCrossed, Scissors, Truck } from 'lucide-react';
 import { BottomSheet } from '../ui/BottomSheet';
 import { usePwa } from '@/context/PwaContext';
 import { useDomain } from '@/context/DomainContext';
@@ -68,7 +68,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {/* More menu button */}
           <button
             onClick={() => setShowMore(true)}
-            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${['customers', 'reports', 'settings', 'help', 'temple_booking', 'temple_donations', 'temple_priest_list', 'temple_seva', 'temple_devotees', 'temple_reports', 'restaurant_floor', 'salon_appointments'].includes(currentView)
+            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${['customers', 'suppliers', 'reports', 'settings', 'help', 'temple_booking', 'temple_donations', 'temple_priest_list', 'temple_seva', 'temple_devotees', 'temple_reports', 'restaurant_floor', 'salon_appointments'].includes(currentView)
                 ? 'text-[#162d24] dark:text-brand-300 font-semibold'
                 : 'text-neutral-500 dark:text-neutral-400'
               }`}
@@ -124,6 +124,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             <span className="text-xs font-semibold">{tLang('nav.settings')}</span>
           </button>
 
+          <button
+            onClick={() => {
+              onSelectView('suppliers');
+              setShowMore(false);
+            }}
+            className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'suppliers'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+              }`}
+          >
+            <Truck className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
+            <span className="text-xs font-semibold">{tLang('nav.suppliers')}</span>
+          </button>
+
           {/* Restaurant & Salon items in More Drawer */}
           {isRestaurant && (
             <button
@@ -131,7 +145,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'restaurant_floor' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
             >
               <UtensilsCrossed className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-              <span className="text-xs font-semibold">Floor &amp; KOT</span>
+              <span className="text-xs font-semibold">{tLang('nav.restaurant_floor')}</span>
             </button>
           )}
           {isSalon && (
@@ -140,7 +154,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'salon_appointments' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
             >
               <Scissors className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
-              <span className="text-xs font-semibold">Appointments</span>
+              <span className="text-xs font-semibold">{tLang('nav.salon_appointments')}</span>
             </button>
           )}
 

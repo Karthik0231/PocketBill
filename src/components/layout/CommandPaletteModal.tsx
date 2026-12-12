@@ -21,6 +21,9 @@ import {
   Heart,
   ScrollText,
   Building2,
+  UtensilsCrossed,
+  Scissors,
+  Truck,
 } from 'lucide-react';
 import { db } from '@/lib/database/db';
 import { Product } from '@/types/models';
@@ -67,6 +70,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const { activePack } = useDomain();
   const { locale, setLocale } = useTranslation();
   const isTemple = activePack.id === 'temple-trust';
+  const isRestaurant = activePack.id === 'restaurant-qsr';
+  const isSalon = activePack.id === 'salon-spa';
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
@@ -142,6 +147,38 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             },
           ]
         : []),
+      ...(isRestaurant
+        ? [
+            {
+              id: 'nav-restaurant-floor',
+              category: 'Navigation' as const,
+              title: 'Restaurant Floor & KOT',
+              subtitle: 'Manage dining tables, running orders and KOT tickets',
+              icon: UtensilsCrossed,
+              handler: () => onSelectView('restaurant_floor'),
+            },
+          ]
+        : []),
+      ...(isSalon
+        ? [
+            {
+              id: 'nav-salon-appointments',
+              category: 'Navigation' as const,
+              title: 'Salon Appointments',
+              subtitle: 'Stylist daily slots, bookings and commission summary',
+              icon: Scissors,
+              handler: () => onSelectView('salon_appointments'),
+            },
+          ]
+        : []),
+      {
+        id: 'nav-suppliers',
+        category: 'Navigation',
+        title: 'Suppliers & Purchase ITC',
+        subtitle: 'Distributor payables, purchase bills and input GST',
+        icon: Truck,
+        handler: () => onSelectView('suppliers'),
+      },
       {
         id: 'nav-billing',
         category: 'Navigation',

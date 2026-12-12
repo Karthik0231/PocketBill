@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
+import { SalonAppointment } from '@/types/models';
 import {
   AppointmentSlot,
   generateDailyAppointmentSlots,
   calculateStylistCommission,
 } from '@/lib/domain-packs/salon-pack';
 import { formatCurrency } from '@/lib/calculations/money';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/context/ToastContext';
@@ -25,100 +27,125 @@ interface SalonAppointmentsViewProps {
   onNavigate?: (view: 'billing') => void;
 }
 
-interface StoredSlot extends AppointmentSlot {
+interface MergedSlot extends AppointmentSlot {
+  appointmentId?: number;
   servicePricePaise?: number;
 }
 
-const STYLISTS_STORAGE_KEY = 'pocketbill_salon_stylists';
-
 export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ onNavigate }) => {
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
   const today = new Date().toISOString().split('T')[0];
 
   const [selectedDate, setSelectedDate] = useState(today);
-  const [stylists, setStylists] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(STYLISTS_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return ['Stylist 1', 'Stylist 2'];
-  });
   const [newStylist, setNewStylist] = useState('');
   const [commissionPct, setCommissionPct] = useState(20);
 
-  const [slots, setSlots] = useState<StoredSlot[]>([]);
   const [bookingTarget, setBookingTarget] = useState<{ slotTime: string; stylistName: string } | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState<string>('');
 
-  const services = useLiveQuery(() => db.products.where('isActive').equals(1).limit(200).toArray(), []) || [];
+  const stylistRecords =
+    useLiveQuery(() => db.salonStylists.filter((s) => s.isActive).toArray(), []) || [];
+  const appointments =
+    useLiveQuery(
+      () => db.salonAppointments.where('date').equals(selectedDate).toArray(),
+      [selectedDate]
+    ) || [];
+  const services =
+    useLiveQuery(() => db.products.where('isActive').equals(1).limit(200).toArray(), []) || [];
 
-  const slotsKey = `pocketbill_salon_slots_${selectedDate}`;
-
+  // Seed default stylists into Dexie once (migrating any legacy localStorage stylists)
   useEffect(() => {
-    try {
-      localStorage.setItem(STYLISTS_STORAGE_KEY, JSON.stringify(stylists));
-    } catch {
-      // ignore
-    }
-  }, [stylists]);
-
-  useEffect(() => {
-    const baseSlots = generateDailyAppointmentSlots(stylists, 9, 20);
-    let savedMap = new Map<string, StoredSlot>();
-    try {
-      const raw = localStorage.getItem(slotsKey);
-      if (raw) {
-        const parsed: StoredSlot[] = JSON.parse(raw);
-        savedMap = new Map(parsed.map((s) => [`${s.slotTime}__${s.stylistName}`, s]));
+    let cancelled = false;
+    (async () => {
+      const count = await db.salonStylists.count();
+      if (count > 0 || cancelled) return;
+      let initialNames = ['Stylist 1', 'Stylist 2'];
+      try {
+        const legacy = localStorage.getItem('pocketbill_salon_stylists');
+        if (legacy) {
+          const parsed = JSON.parse(legacy);
+          if (Array.isArray(parsed) && parsed.length > 0) initialNames = parsed;
+        }
+      } catch {
+        // ignore storage access issues
       }
-    } catch {
-      // ignore
+      const now = new Date().toISOString();
+      await db.salonStylists.bulkAdd(
+        initialNames.map((name) => ({
+          name: String(name),
+          commissionPercent: 20,
+          isActive: true,
+          createdAt: now,
+        }))
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const stylists = useMemo(
+    () => (stylistRecords.length > 0 ? stylistRecords.map((s) => s.name) : ['Stylist 1']),
+    [stylistRecords]
+  );
+
+  const slots: MergedSlot[] = useMemo(() => {
+    const baseSlots = generateDailyAppointmentSlots(stylists, 9, 20);
+    const apptMap = new Map<string, SalonAppointment>();
+    for (const appt of appointments) {
+      if (appt.status !== 'cancelled') {
+        apptMap.set(`${appt.slotTime}__${appt.stylistName}`, appt);
+      }
     }
-    const merged: StoredSlot[] = baseSlots.map((slot) => {
-      const saved = savedMap.get(`${slot.slotTime}__${slot.stylistName}`);
-      return saved || slot;
+    return baseSlots.map((slot) => {
+      const saved = apptMap.get(`${slot.slotTime}__${slot.stylistName}`);
+      if (!saved) return slot;
+      return {
+        slotTime: saved.slotTime,
+        stylistName: saved.stylistName,
+        clientName: saved.clientName,
+        clientPhone: saved.clientPhone,
+        serviceName: saved.serviceName,
+        servicePricePaise: saved.servicePricePaise,
+        status: saved.status as AppointmentSlot['status'],
+        appointmentId: saved.id,
+      };
     });
-    setSlots(merged);
-  }, [stylists, slotsKey]);
+  }, [stylists, appointments]);
 
-  const persistSlots = (next: StoredSlot[]) => {
-    setSlots(next);
-    try {
-      localStorage.setItem(slotsKey, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleAddStylist = (e: React.FormEvent) => {
+  const handleAddStylist = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = newStylist.trim();
     if (!name) return;
-    if (stylists.some((s) => s.toLowerCase() === name.toLowerCase())) {
+    if (stylistRecords.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
       showToast(`${name} already exists`, 'error');
       return;
     }
-    setStylists([...stylists, name]);
+    await db.salonStylists.add({
+      name,
+      commissionPercent: commissionPct,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    });
     setNewStylist('');
     showToast(`Added stylist ${name}`, 'success');
   };
 
-  const handleRemoveStylist = (name: string) => {
-    if (stylists.length <= 1) {
+  const handleRemoveStylist = async (name: string) => {
+    if (stylistRecords.length <= 1) {
       showToast('Keep at least one stylist', 'error');
       return;
     }
-    setStylists(stylists.filter((s) => s !== name));
+    const target = stylistRecords.find((s) => s.name === name);
+    if (target?.id) {
+      await db.salonStylists.update(target.id, { isActive: false });
+    }
   };
 
-  const handleBookSlot = (e: React.FormEvent) => {
+  const handleBookSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bookingTarget) return;
     if (!clientName.trim()) {
@@ -126,47 +153,45 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       return;
     }
     const svc = services.find((s) => String(s.id) === selectedServiceId);
-    const next = slots.map((s) => {
-      if (s.slotTime === bookingTarget.slotTime && s.stylistName === bookingTarget.stylistName) {
-        return {
-          ...s,
-          clientName: clientName.trim(),
-          clientPhone: clientPhone.trim() || undefined,
-          serviceName: svc?.name || 'General Service',
-          servicePricePaise: svc?.sellingPrice || 0,
-          status: 'booked' as const,
-        };
-      }
-      return s;
+    const now = new Date().toISOString();
+    await db.salonAppointments.add({
+      date: selectedDate,
+      slotTime: bookingTarget.slotTime,
+      stylistName: bookingTarget.stylistName,
+      clientName: clientName.trim(),
+      clientPhone: clientPhone.trim() || undefined,
+      serviceId: svc?.id,
+      serviceName: svc?.name || 'General Service',
+      servicePricePaise: svc?.sellingPrice || 0,
+      status: 'booked',
+      createdAt: now,
+      updatedAt: now,
     });
-    persistSlots(next);
     showToast(`Booked ${bookingTarget.slotTime} with ${bookingTarget.stylistName}`, 'success');
     setBookingTarget(null);
     setClientName('');
     setClientPhone('');
   };
 
-  const cycleStatus = (slot: StoredSlot) => {
-    const order: AppointmentSlot['status'][] = ['available', 'booked', 'in-service', 'completed'];
+  const cycleStatus = async (slot: MergedSlot) => {
+    if (!slot.appointmentId) return;
+    const order: AppointmentSlot['status'][] = ['booked', 'in-service', 'completed', 'available'];
     const idx = order.indexOf(slot.status);
     const nextStatus = order[(idx + 1) % order.length];
-    const next = slots.map((s) => {
-      if (s.slotTime === slot.slotTime && s.stylistName === slot.stylistName) {
-        if (nextStatus === 'available') {
-          return {
-            slotTime: s.slotTime,
-            stylistName: s.stylistName,
-            status: 'available' as const,
-          };
-        }
-        return { ...s, status: nextStatus };
-      }
-      return s;
-    });
-    persistSlots(next);
+    if (nextStatus === 'available') {
+      await db.salonAppointments.update(slot.appointmentId, {
+        status: 'cancelled',
+        updatedAt: new Date().toISOString(),
+      });
+    } else {
+      await db.salonAppointments.update(slot.appointmentId, {
+        status: nextStatus,
+        updatedAt: new Date().toISOString(),
+      });
+    }
   };
 
-  const handleBillAppointment = async (slot: StoredSlot) => {
+  const handleBillAppointment = async (slot: MergedSlot) => {
     const svc = services.find((s) => s.name === slot.serviceName);
     await db.drafts.put({
       id: 'current_draft',
@@ -222,10 +247,10 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         <div>
           <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 flex items-center gap-2">
             <Scissors className="w-5 h-5 text-brand-600" />
-            <span>Salon Appointments &amp; Stylists</span>
+            <span>{tLang('salon.title')}</span>
           </h1>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Schedule stylist slots, track in-service status, calculate commissions, and bill services in POS.
+            {tLang('salon.subtitle')}
           </p>
         </div>
 
@@ -243,12 +268,12 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <Input
               value={newStylist}
               onChange={(e) => setNewStylist(e.target.value)}
-              placeholder="Add stylist name"
+              placeholder="Stylist name"
               className="w-36"
             />
             <Button type="submit" size="sm" className="gap-1">
               <Plus className="w-4 h-4" />
-              <span>Add</span>
+              <span>{tLang('salon.add_stylist')}</span>
             </Button>
           </form>
         </div>
@@ -274,7 +299,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                 <span>Comm ({commissionPct}%): {formatCurrency(stat.commissionPaise)}</span>
               </div>
             </div>
-            {stylists.length > 1 && (
+            {stylistRecords.length > 1 && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -288,7 +313,9 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
           </div>
         ))}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 flex items-center justify-between">
-          <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">Commission %</span>
+          <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+            {tLang('salon.commission_pct')}
+          </span>
           <input
             type="number"
             min={0}
@@ -308,7 +335,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         >
           <div className="flex items-center justify-between">
             <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
-              Book {bookingTarget.slotTime} with {bookingTarget.stylistName}
+              {bookingTarget.slotTime} — {bookingTarget.stylistName}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setBookingTarget(null)}>
               Cancel
@@ -341,7 +368,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
           </div>
           <div className="flex justify-end">
             <Button type="submit" size="sm">
-              Confirm Appointment
+              {tLang('salon.confirm_appointment')}
             </Button>
           </div>
         </form>
@@ -390,7 +417,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                             onClick={() => setBookingTarget({ slotTime: slot.slotTime, stylistName: slot.stylistName })}
                             className="w-full text-left text-neutral-500 dark:text-neutral-400 hover:text-brand-600 font-medium"
                           >
-                            + Book Slot
+                            {tLang('salon.book_slot')}
                           </button>
                         ) : (
                           <>

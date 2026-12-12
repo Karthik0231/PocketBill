@@ -4,6 +4,9 @@ import { db } from '@/lib/database/db';
 import { DiningTable, RunningOrder, RunningOrderItem, Product } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
 import { formatKotTicketText, splitBillPaise } from '@/lib/domain-packs/restaurant-pack';
+import { printerService } from '@/lib/printing/printer-service';
+import { EscPosBuilder } from '@/lib/printing/escpos';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/context/ToastContext';
@@ -28,6 +31,7 @@ interface RestaurantFloorViewProps {
 
 export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavigate }) => {
   const { showToast } = useToast();
+  const { t: tLang } = useTranslation();
 
   const tables = useLiveQuery(() => db.diningTables.orderBy('tableNumber').toArray(), []) || [];
   const orders = useLiveQuery(() => db.runningOrders.where('status').anyOf(['open', 'billed']).toArray(), []) || [];
@@ -206,7 +210,20 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       })),
     });
     setKotPreviewText(formatted);
-    showToast(`KOT #${ticketNumber} ${isReprint ? 'reprinted' : 'sent to kitchen'}`, 'success');
+    if (printerService.getStatus() === 'connected') {
+      try {
+        const bytes = new EscPosBuilder().init().text(formatted).feed(3).cut().toBytes();
+        const sent = await printerService.sendRawBytes(bytes);
+        if (sent) {
+          showToast(`KOT #${ticketNumber} printed to thermal printer`, 'success');
+          return;
+        }
+      } catch (err: any) {
+        showToast(`KOT saved, printer error: ${err?.message || err}`, 'error');
+        return;
+      }
+    }
+    showToast(`KOT #${ticketNumber} ${isReprint ? 'reprinted' : 'sent to kitchen'} (preview ready)`, 'success');
   };
 
   const handleBillTable = async () => {
@@ -281,10 +298,10 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         <div>
           <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 flex items-center gap-2">
             <UtensilsCrossed className="w-5 h-5 text-brand-600" />
-            <span>Restaurant Floor &amp; KOT</span>
+            <span>{tLang('restaurant.title')}</span>
           </h1>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Manage dining tables, running orders, kitchen tickets, and 1-click POS billing.
+            {tLang('restaurant.subtitle')}
           </p>
         </div>
 
@@ -306,7 +323,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
           />
           <Button type="submit" size="sm" className="gap-1.5">
             <Plus className="w-4 h-4" />
-            <span>Add Table</span>
+            <span>{tLang('restaurant.add_table')}</span>
           </Button>
         </form>
       </div>
@@ -427,7 +444,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 {selectedTable.status !== 'available' && (
                   <Button variant="ghost" size="sm" onClick={handleReleaseTable} className="gap-1 text-xs">
                     <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Clear Table</span>
+                    <span>{tLang('restaurant.clear_table')}</span>
                   </Button>
                 )}
               </div>
@@ -499,7 +516,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
             <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-3">
               <div className="flex items-center justify-between text-sm font-bold text-neutral-900 dark:text-neutral-100">
-                <span>Running Total</span>
+                <span>{tLang('restaurant.running_total')}</span>
                 <span>{formatCurrency(orderTotalPaise)}</span>
               </div>
 
@@ -507,7 +524,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 <div className="flex items-center justify-between text-xs bg-neutral-50 dark:bg-neutral-950 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800">
                   <span className="flex items-center gap-1 text-neutral-600 dark:text-neutral-400">
                     <Split className="w-3.5 h-3.5" />
-                    Split by
+                    {tLang('restaurant.split_by')}
                     <input
                       type="number"
                       min={2}
@@ -518,7 +535,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                     />
                   </span>
                   <span className="font-semibold text-neutral-900 dark:text-neutral-100">
-                    {formatCurrency(splitShares[0] || 0)} / guest
+                    {formatCurrency(splitShares[0] || 0)} {tLang('restaurant.per_guest')}
                   </span>
                 </div>
               )}
@@ -526,11 +543,11 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" size="sm" onClick={() => handleFireKot(false)} className="gap-1.5">
                   <Printer className="w-4 h-4" />
-                  <span>Fire KOT</span>
+                  <span>{tLang('restaurant.fire_kot')}</span>
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => handleFireKot(true)} className="gap-1.5">
                   <Printer className="w-4 h-4" />
-                  <span>Reprint KOT</span>
+                  <span>{tLang('restaurant.reprint_kot')}</span>
                 </Button>
               </div>
 
@@ -541,7 +558,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 className="gap-1.5"
               >
                 <Receipt className="w-4 h-4" />
-                <span>Bill Table in POS</span>
+                <span>{tLang('restaurant.bill_table')}</span>
               </Button>
             </div>
           </div>

@@ -729,6 +729,29 @@ export interface Quotation {
   updatedAt: string;
 }
 
+export interface SalonStylist {
+  id?: number;
+  name: string;
+  commissionPercent: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface SalonAppointment {
+  id?: number;
+  date: string; // YYYY-MM-DD
+  slotTime: string; // e.g. "10:00 AM"
+  stylistName: string;
+  clientName: string;
+  clientPhone?: string;
+  serviceId?: number;
+  serviceName: string;
+  servicePricePaise: number;
+  status: 'booked' | 'in-service' | 'completed' | 'cancelled';
+  createdAt: string;
+  updatedAt: string;
+}
+
 
 
 

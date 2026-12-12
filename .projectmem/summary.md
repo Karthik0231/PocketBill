@@ -24,7 +24,6 @@ _Last updated: 2026-12-12_
 - Implemented Easy Printer Setup with ESC/POS binary encoding, Web Bluetooth, WebUSB, and universal system print fallback [src/lib/printing/printer-service.ts]
 
 ## Notes
-- New feature: feat: add Dexie v7 (creditNotes, suppliers, purchaseEntries, printQueue), partial returns UI, purchase entry modal, Indi [dist/assets/BillingView-fUkT515H.js]
 - New feature: feat(routing): add URL path routing, refresh persistence, and ViewErrorBoundary for lazy views [dist/assets/BillingView-1KR-NxCF.js]
 - New feature: feat(ux): add arrow-key cart navigation, swipe-right qty gesture, 1-tap Repeat Last Bill, searchable ShortcutsModal, and [dist/assets/BillingView-Cy_Tx2em.js]
 - New feature: feat: add voice search, active cart row highlight, supplier payable settlement, Input ITC vs Output GST summary, and pri [dist/assets/BillingView-Ct1Kb3G8.js]
@@ -34,6 +33,7 @@ _Last updated: 2026-12-12_
 - New feature: feat: add Box/Loose multi-unit cart toggle & fractional stock deduction, 1-tap Loyalty Points redemption, and i18n on Pu [dist/assets/BarcodeLabelModal-BbqHAbIr.js]
 - New feature: feat(printing): add Shop UPI QR standee poster and A4 Delivery Challan printing [dist/assets/BarcodeLabelModal-BR1GIIPR.js]
 - New feature: feat(i18n): complete translation wiring on DomainToolsModal, SecuritySettingsTab, and PaymentModal [dist/assets/BarcodeLabelModal-XjqHyygK.js]
+- New feature: feat: add multi-counter delta sync and dedicated restaurant floor & salon appointment views [dist/assets/BarcodeLabelModal-CMceqP82.js]
 
 ## Key files
 - `2.0`

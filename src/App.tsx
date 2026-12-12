@@ -72,6 +72,9 @@ const RestaurantFloorView = lazy(() =>
 const SalonAppointmentsView = lazy(() =>
   import('./features/salon/SalonAppointmentsView').then((m) => ({ default: m.SalonAppointmentsView }))
 );
+const SuppliersView = lazy(() =>
+  import('./features/suppliers/SuppliersView').then((m) => ({ default: m.SuppliersView }))
+);
 import { Customer, ExperienceMode, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
@@ -94,6 +97,7 @@ const VIEW_TO_PATH: Record<string, string> = {
   temple_reports: '/temple/reports',
   restaurant_floor: '/restaurant/floor',
   salon_appointments: '/salon/appointments',
+  suppliers: '/suppliers',
 };
 
 const PATH_TO_VIEW: Record<string, string> = Object.fromEntries(
@@ -451,6 +455,7 @@ export const App: React.FC = () => {
                 {isTemple && currentView === 'temple_reports' && <TempleReportsView />}
                 {isRestaurant && currentView === 'restaurant_floor' && <RestaurantFloorView onNavigate={navigateTo} />}
                 {isSalon && currentView === 'salon_appointments' && <SalonAppointmentsView onNavigate={navigateTo} />}
+                {currentView === 'suppliers' && <SuppliersView />}
               </Suspense>
               </ViewErrorBoundary>
             </main>

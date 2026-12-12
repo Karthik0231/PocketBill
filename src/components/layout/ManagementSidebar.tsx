@@ -18,6 +18,7 @@ import {
   Building2,
   UtensilsCrossed,
   Scissors,
+  Truck,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
@@ -57,13 +58,14 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   const baseNavItems = [
     { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
     { id: 'products', label: tLang('nav.products'), icon: Package },
+    { id: 'suppliers', label: tLang('nav.suppliers'), icon: Truck },
     { id: 'customers', label: tLang('nav.customers'), icon: Users },
     { id: 'invoices', label: tLang('nav.invoices'), icon: FileText },
     { id: 'reports', label: tLang('nav.reports'), icon: BarChart3 },
     { id: 'settings', label: tLang('nav.settings'), icon: Settings },
     { id: 'help', label: tLang('nav.help'), icon: HelpCircle },
   ].filter((item) => {
-    if (item.id === 'overview' || item.id === 'help' || item.id === 'settings') return true;
+    if (item.id === 'overview' || item.id === 'help' || item.id === 'settings' || item.id === 'suppliers') return true;
     return isModuleEnabled(item.id as any);
   });
 
@@ -79,11 +81,11 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
     : [];
 
   const restaurantNavItems = isRestaurant
-    ? [{ id: 'restaurant_floor', label: 'Floor & KOT', icon: UtensilsCrossed }]
+    ? [{ id: 'restaurant_floor', label: tLang('nav.restaurant_floor'), icon: UtensilsCrossed }]
     : [];
 
   const salonNavItems = isSalon
-    ? [{ id: 'salon_appointments', label: 'Appointments', icon: Scissors }]
+    ? [{ id: 'salon_appointments', label: tLang('nav.salon_appointments'), icon: Scissors }]
     : [];
 
   const navItems = [

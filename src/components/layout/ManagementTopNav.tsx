@@ -5,6 +5,7 @@ import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } 
 import { Pill } from '@/components/ui/Pill';
 import { BackupBadge } from '@/components/layout/BackupBadge';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface ManagementTopNavProps {
   currentView: string;
@@ -23,6 +24,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
 }) => {
   const { settings, updateSettings } = useSettings();
   const { isInstalled, openInstallGuide } = usePwa();
+  const { t: tLang } = useTranslation();
 
   const toggleTheme = () => {
     const next = settings.ui.theme === 'dark' ? 'light' : 'dark';
@@ -96,14 +98,19 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
       subtitle: 'Seva & donation head-wise collections, 80G & hundi reports',
     },
     restaurant_floor: {
-      title: 'Restaurant Floor & KOT',
-      shortTitle: 'Floor & KOT',
-      subtitle: 'Dining tables, running orders, KOT tickets & quick POS billing',
+      title: tLang('restaurant.title'),
+      shortTitle: tLang('nav.restaurant_floor'),
+      subtitle: tLang('restaurant.subtitle'),
     },
     salon_appointments: {
-      title: 'Salon Appointments & Stylists',
-      shortTitle: 'Appointments',
-      subtitle: 'Daily stylist slots, booking status & commission summary',
+      title: tLang('salon.title'),
+      shortTitle: tLang('nav.salon_appointments'),
+      subtitle: tLang('salon.subtitle'),
+    },
+    suppliers: {
+      title: tLang('suppliers.title'),
+      shortTitle: tLang('nav.suppliers'),
+      subtitle: tLang('suppliers.subtitle'),
     },
   };
 
