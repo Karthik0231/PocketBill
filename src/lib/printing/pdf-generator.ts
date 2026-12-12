@@ -1,6 +1,7 @@
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
 import { buildUpiPayUri, generateQrDataUrl } from '../utils/qr';
+import { generateReceiptHtml } from './receipt-templates';
 
 export async function generateInvoicePdf(
   invoice: Invoice,
@@ -13,6 +14,53 @@ export async function generateInvoicePdf(
     unit: 'mm',
     format: 'a4',
   });
+
+  // High-fidelity HTML-to-Canvas A4 render in browser (supports ₹, Kannada, Hindi & UPI QR)
+  if (typeof document !== 'undefined') {
+    try {
+      let upiQrDataUrl: string | undefined;
+      if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.grandTotalPaise > 0) {
+        const uriRes = buildUpiPayUri({
+          upiId: business.bankDetails.upiId,
+          businessName: business.name,
+          invoiceNumber: invoice.invoiceNumber,
+          amountPaise: invoice.balanceDuePaise > 0 ? invoice.balanceDuePaise : invoice.grandTotalPaise,
+        });
+        if (uriRes.success) {
+          upiQrDataUrl = await generateQrDataUrl(uriRes.uri, { errorCorrectionLevel: 'Q' });
+        }
+      }
+
+      const html = generateReceiptHtml(invoice, business, invoiceSettings, 'a4', upiQrDataUrl);
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.left = '-9999px';
+      container.style.top = '0';
+      container.style.width = '794px'; // A4 at 96 DPI
+      container.style.background = '#ffffff';
+      container.style.color = '#111111';
+      container.innerHTML = html;
+      document.body.appendChild(container);
+
+      try {
+        const { default: html2canvas } = await import('html2canvas');
+        const canvas = await html2canvas(container, {
+          scale: 2,
+          backgroundColor: '#ffffff',
+          useCORS: true,
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const imgHeight = (canvas.height * pageWidth) / canvas.width;
+        doc.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(imgHeight, doc.internal.pageSize.getHeight()));
+        return doc;
+      } finally {
+        document.body.removeChild(container);
+      }
+    } catch (err) {
+      console.warn('HTML-to-PDF render failed, falling back to vector jsPDF:', err);
+    }
+  }
 
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 15;

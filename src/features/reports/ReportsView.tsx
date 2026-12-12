@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
-import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
+import { formatCurrency, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { downloadFile } from '@/lib/export/json-backup';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Download, Calendar, Layers, Banknote, ShieldAlert, Share2, TrendingUp } from 'lucide-react';
+import { Download, Calendar, Layers, Banknote, ShieldAlert, Share2, TrendingUp, PlusCircle } from 'lucide-react';
 import { DayCloseModal } from './DayCloseModal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/context/AuthContext';
@@ -54,6 +54,16 @@ export const ReportsView: React.FC = () => {
   }, [period]) || [];
 
   const inputGstPaise = purchases.reduce((acc, p) => acc + (p.taxTotalPaise || 0), 0);
+
+  const expensesOut = useLiveQuery(async () => {
+    const all = await db.cashMovements.where('type').equals('out').toArray();
+    return all;
+  }, []) || [];
+  const operatingExpensesPaise = expensesOut.reduce((acc, m) => acc + (m.amountPaise || 0), 0);
+
+  const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
+  const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
 
   const productsList = useLiveQuery(() => db.products.toArray(), []) || [];
   const productCostMap = new Map<number, number>();
@@ -580,8 +590,66 @@ export const ReportsView: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] text-neutral-500">
-              Taxable Sales ({formatCurrency(taxableSalesPaise)}) minus Cost of Goods Sold ({formatCurrency(estimatedCogsPaise)}).
+              Taxable Sales ({formatCurrency(taxableSalesPaise)}) minus COGS ({formatCurrency(estimatedCogsPaise)}) • Expenses: {formatCurrency(operatingExpensesPaise)} • <strong>Net Profit: {formatCurrency(grossProfitPaise - operatingExpensesPaise)}</strong>
             </p>
+            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800">
+              {!showExpenseForm ? (
+                <button
+                  type="button"
+                  onClick={() => setShowExpenseForm(true)}
+                  className="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-1"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>Record Expense (Rent, Electricity, Salary)</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <select
+                    value={expenseCategory}
+                    onChange={(e) => setExpenseCategory(e.target.value)}
+                    className="h-8 px-2 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                  >
+                    <option value="Shop Rent">Shop Rent</option>
+                    <option value="Electricity">Electricity</option>
+                    <option value="Staff Salary">Staff Salary</option>
+                    <option value="Transport / Freight">Transport / Freight</option>
+                    <option value="Tea & Petty Cash">Tea &amp; Petty Cash</option>
+                    <option value="Other Expense">Other Expense</option>
+                  </select>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    placeholder="₹ Amount"
+                    value={expenseAmountRupees}
+                    onChange={(e) => setExpenseAmountRupees(e.target.value)}
+                    className="w-24 h-8 px-2 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                  />
+                  <Button
+                    size="xs"
+                    onClick={async () => {
+                      const amtPaise = parseRupeesToPaise(expenseAmountRupees || 0);
+                      if (amtPaise <= 0) return;
+                      const now = new Date();
+                      await db.cashMovements.add({
+                        type: 'out',
+                        amountPaise: amtPaise,
+                        reason: expenseCategory,
+                        date: now.toISOString().split('T')[0],
+                        createdAt: now.toISOString(),
+                      });
+                      setExpenseAmountRupees('');
+                      setShowExpenseForm(false);
+                    }}
+                  >
+                    Save
+                  </Button>
+                  <Button size="xs" variant="ghost" onClick={() => setShowExpenseForm(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

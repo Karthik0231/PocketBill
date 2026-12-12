@@ -121,7 +121,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   onItemCountChange,
 }) => {
   const { settings, updateSettings } = useSettings();
-  const { t } = useDomain();
+  const { t, activePack } = useDomain();
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
@@ -865,6 +865,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           db.drafts,
           db.khataTransactions,
           db.cashMovements,
+          db.scheduleHRegister,
         ],
         async () => {
           invoiceToSave = {
@@ -946,6 +947,22 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     referenceId: invoiceNumber,
                     date: now.toISOString(),
                   });
+
+                  // Auto-log Pharmacy Schedule H/H1 register entries
+                  if (activePack.id === 'pharmacy-retail' && prod.domainFields?.scheduleH) {
+                    await db.scheduleHRegister.add({
+                      date: dateStr,
+                      patientName: selectedCustomer?.name || 'Walk-in Patient',
+                      patientPhone: selectedCustomer?.phone,
+                      doctorName: String(prod.domainFields?.doctorName || billNotes || 'Self / Rx Verified'),
+                      medicineName: prod.name,
+                      batchNumber: String(prod.domainFields?.batchNumber || 'FEFO'),
+                      quantity: item.quantity,
+                      unit: item.unit,
+                      invoiceNumber,
+                      createdAt: now.toISOString(),
+                    });
+                  }
                 }
               }
             }
@@ -1763,6 +1780,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
                               </span>
                             )}
                           </div>
+                          {activePack.id === 'electronics-mobile' && (
+                            <input
+                              type="text"
+                              placeholder="IMEI / Serial No (optional)"
+                              value={item.description || ''}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => handleUpdateItem(item.id, { description: e.target.value })}
+                              className="mt-1 w-full h-6 px-1.5 text-[11px] rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200"
+                            />
+                          )}
                         </div>
 
                         {/* Quantity Stepper & Line Total */}

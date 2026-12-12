@@ -58,11 +58,10 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-neutral-900 dark:text-neutral-100">{q.quoteNumber}</span>
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                      q.status === 'converted'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                    }`}>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${q.status === 'converted'
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                      }`}>
                       {q.status}
                     </span>
                   </div>

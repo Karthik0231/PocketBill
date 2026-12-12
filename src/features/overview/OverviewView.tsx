@@ -328,7 +328,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         {/* Total Sales */}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">Total Sales</span>
+            <span className="text-xs font-medium">{tLang('reports.net_revenue')}</span>
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 tabular-nums">
@@ -356,7 +356,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         {/* Cash Collected */}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">Cash in Drawer</span>
+            <span className="text-xs font-medium">{tLang('reports.cash_collected')}</span>
             <Banknote className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
@@ -368,7 +368,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         {/* Digital Collected (UPI + Card) */}
         <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">UPI & Digital</span>
+            <span className="text-xs font-medium">{tLang('pay.upi')} &amp; {tLang('pay.card')}</span>
             <QrCode className="w-4 h-4 text-sky-500" />
           </div>
           <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
@@ -386,7 +386,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
-              Customer Udhar (Outstanding Credit) in this period:
+              {tLang('reports.credit_issued')}:
             </span>
           </div>
           <span className="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
@@ -409,7 +409,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
 
           {topProducts.length === 0 ? (
             <div className="p-8 text-center text-xs text-neutral-400">
-              No product sales in this period
+              {tLang('common.no_records')}
             </div>
           ) : (
             <div className="space-y-2.5">
