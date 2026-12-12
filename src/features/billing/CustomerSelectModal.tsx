@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { db } from '@/lib/database/db';
 import { Customer } from '@/types/models';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Search, UserPlus, UserCheck } from 'lucide-react';
+import { Search, UserPlus, UserCheck, RotateCcw } from 'lucide-react';
 import { CustomerModal } from '../customers/CustomerModal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useDomain } from '@/context/DomainContext';
@@ -15,6 +16,7 @@ interface CustomerSelectModalProps {
   selectedCustomer: Customer | null;
   onSelectCustomer: (customer: Customer | null) => void;
   onSaveNewCustomer: (customer: Partial<Customer>) => Promise<Customer>;
+  onRepeatLastBill?: (customer: Customer, items: any[]) => void;
 }
 
 export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
@@ -24,6 +26,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
   selectedCustomer,
   onSelectCustomer,
   onSaveNewCustomer,
+  onRepeatLastBill,
 }) => {
   const { t: tLang } = useTranslation();
   const { t: tDomain } = useDomain();
@@ -120,7 +123,31 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                         {c.gstin && <span>• GST: {c.gstin}</span>}
                       </div>
                     </div>
-                    {isSelected && <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
+                    <div className="flex items-center gap-2">
+                      {onRepeatLastBill && c.id && (
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const lastInv = await db.invoices
+                              .where('customerId')
+                              .equals(c.id!)
+                              .reverse()
+                              .first();
+                            if (lastInv && lastInv.status !== 'cancelled' && lastInv.items.length > 0) {
+                              onRepeatLastBill(c, lastInv.items);
+                              onClose();
+                            }
+                          }}
+                          title="Repeat last bill for this customer"
+                          className="px-2 py-1 rounded border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Repeat</span>
+                        </button>
+                      )}
+                      {isSelected && <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
+                    </div>
                   </button>
                 );
               })

@@ -42,7 +42,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string | number>>(new Set());
 
-  const invoices = useLiveQuery(() => db.invoices.reverse().toArray(), []) || [];
+  const invoices = useLiveQuery(() => {
+    if (dateFilter === 'today') {
+      const today = new Date().toISOString().split('T')[0];
+      return db.invoices.where('date').equals(today).reverse().toArray();
+    }
+    return db.invoices.reverse().limit(1000).toArray();
+  }, [dateFilter]) || [];
 
   // Filter dataset by date and status
   const filteredInvoices = useMemo(() => {

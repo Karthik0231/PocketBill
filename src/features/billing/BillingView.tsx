@@ -129,6 +129,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [placeOfSupply, setPlaceOfSupply] = useState(settings.tax.sellerState);
 
   const [billItems, setBillItems] = useState<RawBillItem[]>([]);
+  const [selectedCartItemId, setSelectedCartItemId] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<RawBillItem[][]>([]);
   const [lastRemovedItem, setLastRemovedItem] = useState<{ item: RawBillItem; index: number } | null>(null);
   const swipeTouchStartXRef = useRef<number | null>(null);
@@ -296,19 +297,29 @@ export const BillingView: React.FC<BillingViewProps> = ({
           e.preventDefault();
           handleUndoAction();
         }
-      } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) {
-        if ((e.key === '+' || e.key === '=') && billItems.length > 0) {
+      } else if (!['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName) && billItems.length > 0) {
+        const activeIdx = selectedCartItemId
+          ? billItems.findIndex((it) => it.id === selectedCartItemId)
+          : billItems.length - 1;
+        const targetItem = billItems[activeIdx >= 0 ? activeIdx : billItems.length - 1];
+
+        if (e.key === 'ArrowUp') {
           e.preventDefault();
-          const last = billItems[billItems.length - 1];
-          handleUpdateItem(last.id, { quantity: last.quantity + 1 });
-        } else if (e.key === '-' && billItems.length > 0) {
+          const prevIdx = Math.max(0, (activeIdx >= 0 ? activeIdx : billItems.length - 1) - 1);
+          setSelectedCartItemId(billItems[prevIdx].id);
+        } else if (e.key === 'ArrowDown') {
           e.preventDefault();
-          const last = billItems[billItems.length - 1];
-          handleUpdateItem(last.id, { quantity: Math.max(1, last.quantity - 1) });
-        } else if (e.key === 'Delete' && billItems.length > 0) {
+          const nextIdx = Math.min(billItems.length - 1, (activeIdx >= 0 ? activeIdx : -1) + 1);
+          setSelectedCartItemId(billItems[nextIdx].id);
+        } else if (e.key === '+' || e.key === '=') {
           e.preventDefault();
-          const last = billItems[billItems.length - 1];
-          handleRemoveItem(last.id);
+          handleUpdateItem(targetItem.id, { quantity: targetItem.quantity + 1 });
+        } else if (e.key === '-') {
+          e.preventDefault();
+          handleUpdateItem(targetItem.id, { quantity: Math.max(1, targetItem.quantity - 1) });
+        } else if (e.key === 'Delete') {
+          e.preventDefault();
+          handleRemoveItem(targetItem.id);
         }
       }
     };
@@ -316,6 +327,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     billItems,
+    selectedCartItemId,
     isPaymentModalOpen,
     isCustomerModalOpen,
     isCustomItemOpen,
@@ -1953,8 +1965,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     const startX = swipeTouchStartXRef.current;
                     const endX = e.changedTouches[0]?.clientX ?? null;
                     swipeTouchStartXRef.current = null;
-                    if (startX !== null && endX !== null && startX - endX > 65) {
-                      handleRemoveItem(item.id);
+                    if (startX !== null && endX !== null) {
+                      if (startX - endX > 65) {
+                        handleRemoveItem(item.id);
+                      } else if (endX - startX > 65) {
+                        handleUpdateItem(item.id, { quantity: item.quantity + 1 });
+                      }
                     }
                   }}
                   className="py-2.5 flex items-center justify-between gap-2"
@@ -2114,6 +2130,28 @@ export const BillingView: React.FC<BillingViewProps> = ({
           } as Customer;
           setSelectedCustomer(created);
           return created;
+        }}
+        onRepeatLastBill={(cust, items) => {
+          pushUndoSnapshot(billItems);
+          setSelectedCustomer(cust);
+          setBillItems(
+            items.map((it: any) => ({
+              id: `repeat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              productId: it.productId,
+              name: it.name,
+              sku: it.sku,
+              hsnSac: it.hsnSac,
+              unit: it.unit,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              unitPricePaise: it.unitPricePaise,
+              pricingType: it.pricingType || 'inclusive',
+              discountType: it.discountType || 'percentage',
+              discountValue: it.discountValue || 0,
+              gstRate: it.gstRate || 0,
+            }))
+          );
+          showToast(`Repeated last bill for ${cust.name}`, 'success');
         }}
       />
 
