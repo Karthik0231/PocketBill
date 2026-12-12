@@ -1,9 +1,9 @@
 # projectmem - billibob
 
-_Last updated: 2026-11-03_
+_Last updated: 2026-12-12_
 
 ## Project purpose
-Replace this placeholder with a concise description of what this project does, who it serves, and the main technologies or runtime assumptions.
+**PocketBill** is a compact, high-speed, mobile-first Point of Sale and Billing application built for retailers, traders, and small businesses. It operates **100% offline**, stores all business data locally in the browser using **IndexedDB (Dexie.js)**, and requires **zero backend servers, zero…
 
 ## Recent issues
 - [DONE] #0011 Add PWA install prompt with first-visit banner, persistent install button, and fix mobile topbar spacing/pills on management and POS pages [src/] (fixed)
@@ -24,13 +24,38 @@ Replace this placeholder with a concise description of what this project does, w
 - Implemented Easy Printer Setup with ESC/POS binary encoding, Web Bluetooth, WebUSB, and universal system print fallback [src/lib/printing/printer-service.ts]
 
 ## Notes
-- gotcha: PocketBill complete with zero server costs, client-side PDF, PWA precache, and 11 passed calculation tests [package.json:1]
-- gotcha: Dexie.js unit tests in Vitest node environment require fake-indexeddb/auto to simulate IndexedDB transactions [package.json]
-- gotcha: Standard thermal receipt printers encode characters using code page 0 (ASCII). Multi-byte Unicode Rupee symbol (₹) causes character corruption; sanitized to Rs. in EscPosBuilder [src/lib/printing/escpos.ts:58]
+- New feature: feat: add Dexie v7 (creditNotes, suppliers, purchaseEntries, printQueue), partial returns UI, purchase entry modal, Indi [dist/assets/BillingView-fUkT515H.js]
+- New feature: feat(routing): add URL path routing, refresh persistence, and ViewErrorBoundary for lazy views [dist/assets/BillingView-1KR-NxCF.js]
+- New feature: feat(ux): add arrow-key cart navigation, swipe-right qty gesture, 1-tap Repeat Last Bill, searchable ShortcutsModal, and [dist/assets/BillingView-Cy_Tx2em.js]
+- New feature: feat: add voice search, active cart row highlight, supplier payable settlement, Input ITC vs Output GST summary, and pri [dist/assets/BillingView-Ct1Kb3G8.js]
+- New feature: feat: add Dexie v8 quotations & convert-to-bill, Restaurant live table-to-cart orders, barcode label printing, gross mar [dist/assets/BarcodeLabelModal-C1RmHy9o.js]
+- New feature: feat: add Indic/Rupee HTML-to-PDF export, operating expense ledger & net profit, Pharmacy Schedule H auto-log, Electroni [dist/assets/BarcodeLabelModal-Dde_pi4f.js]
+- New feature: feat: add customer loyalty points, inline variant/stylist line tag, indexed product/customer cap, and i18n on Quotations [dist/assets/BarcodeLabelModal-CcC3BE85.js]
+- New feature: feat: add Box/Loose multi-unit cart toggle & fractional stock deduction, 1-tap Loyalty Points redemption, and i18n on Pu [dist/assets/BarcodeLabelModal-BbqHAbIr.js]
+- New feature: feat(printing): add Shop UPI QR standee poster and A4 Delivery Challan printing [dist/assets/BarcodeLabelModal-BR1GIIPR.js]
+- New feature: feat(i18n): complete translation wiring on DomainToolsModal, SecuritySettingsTab, and PaymentModal [dist/assets/BarcodeLabelModal-XjqHyygK.js]
 
 ## Key files
 - `2.0`
 - `Dexie.js`
+- `dist/assets/BillingView-oR6DDc-R.js`
+- `dist/assets/BillingView-CaSvgLbZ.js`
+- `dist/assets/CustomerModal-BruTDwyl.js`
+- `dist/assets/CustomerModal-DWw1JncT.js`
+- `dist/assets/CustomersView-3AXFZo9P.js`
+- `dist/assets/DataTable-C_AONeQe.js`
+- `dist/assets/DevoteeView-BrZhILhx.js`
+- `dist/assets/DomainToolsModal-DobkZ3Z6.js`
+- `dist/assets/DonationView-Dmn_ny_f.js`
+- `dist/assets/FirstRunWizardModal-CCe2IhOv.js`
+- `dist/assets/BillingView-8MvSJ3l3.js`
+- `dist/assets/CustomerModal-mf2S2HlU.js`
+- `dist/assets/CustomersView-LpR1yoPA.js`
+- `dist/assets/DataTable-BMZB1H81.js`
+- `dist/assets/DevoteeView-ClWeQ3U5.js`
+- `dist/assets/DomainToolsModal-CFXAxbzp.js`
+- `dist/assets/DonationView-Bnusg353.js`
+- `dist/assets/FirstRunWizardModal-D8Cu1tjI.js`
 
 ## Open questions
 - None logged yet.

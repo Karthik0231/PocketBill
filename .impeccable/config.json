@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-12T05:25:26.931Z",
+        "reason": "Intentional POS/accounting font choice with tabular-nums and Noto Devanagari/Kannada fallbacks"
+      }
+    ]
+  }
+}

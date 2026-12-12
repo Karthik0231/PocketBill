@@ -23,6 +23,7 @@ import { PrinterSetupSection } from './PrinterSetupSection';
 import { EncryptedBackupModal } from './EncryptedBackupModal';
 import { SecuritySettingsTab } from './SecuritySettingsTab';
 import { printShopQrStandee } from '@/lib/printing/receipt-templates';
+import { exportDeltaSyncPackage, mergeDeltaSyncPackage } from '@/lib/export/delta-sync';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useDomain } from '@/context/DomainContext';
 
@@ -262,6 +263,22 @@ export const SettingsView: React.FC = () => {
     const reader = new FileReader();
     reader.onload = async (event) => {
       const content = event.target?.result as string;
+
+      // Check if file is a Multi-Counter Delta Sync package
+      if (content.includes('"pocketbill_delta_sync_v1"')) {
+        try {
+          const parsed = JSON.parse(content);
+          const merged = await mergeDeltaSyncPackage(parsed);
+          showToast(
+            `Synced: +${merged.invoicesAdded} bills, +${merged.customersAdded} customers, +${merged.purchasesAdded} purchases`,
+            'success'
+          );
+          await loadStorageMetrics();
+        } catch (err: any) {
+          showToast('Delta sync failed: ' + (err?.message || 'Invalid file'), 'error');
+        }
+        return;
+      }
 
       // Check if file is AES-256 encrypted
       if (file.name.endsWith('.pbenc') || (content.includes('"cipherText"') && content.includes('"salt"'))) {
@@ -1403,8 +1420,28 @@ export const SettingsView: React.FC = () => {
                     }}
                     className="gap-1.5 bg-[#162d24] hover:bg-[#1f3f33] text-white"
                   >
-                    <Lock className="w-4 h-4" />
-                    <span>Download Encrypted Backup (.pbenc)</span>
+                    <Lock className="w-4 h-4 text-gold-300" />
+                    <span>Export Encrypted (.pbenc)</span>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    fullWidth
+                    onClick={async () => {
+                      const today = new Date().toISOString().split('T')[0];
+                      const pkg = await exportDeltaSyncPackage(today, settings.business.name || 'Counter');
+                      downloadFile(
+                        JSON.stringify(pkg, null, 2),
+                        `PocketBill_CounterSync_${today}.json`,
+                        'application/json'
+                      );
+                      showToast(`Exported ${pkg.invoices.length} bills for counter/phone sync`, 'success');
+                    }}
+                    className="gap-1.5 mt-1"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Export Today&apos;s Counter Sync (.json)</span>
                   </Button>
                 </div>
 

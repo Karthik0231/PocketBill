@@ -93,7 +93,17 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
     temple_reports: {
       title: 'Temple & Trust Reports',
       shortTitle: 'Temple Reports',
-      subtitle: 'Head-wise collection, hundi reconciliation & 80G register',
+      subtitle: 'Seva & donation head-wise collections, 80G & hundi reports',
+    },
+    restaurant_floor: {
+      title: 'Restaurant Floor & KOT',
+      shortTitle: 'Floor & KOT',
+      subtitle: 'Dining tables, running orders, KOT tickets & quick POS billing',
+    },
+    salon_appointments: {
+      title: 'Salon Appointments & Stylists',
+      shortTitle: 'Appointments',
+      subtitle: 'Daily stylist slots, booking status & commission summary',
     },
   };
 

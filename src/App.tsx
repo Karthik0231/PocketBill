@@ -66,6 +66,12 @@ const PriestsDailyListView = lazy(() =>
 const TempleReportsView = lazy(() =>
   import('./features/temple/TempleReportsView').then((m) => ({ default: m.TempleReportsView }))
 );
+const RestaurantFloorView = lazy(() =>
+  import('./features/restaurant/RestaurantFloorView').then((m) => ({ default: m.RestaurantFloorView }))
+);
+const SalonAppointmentsView = lazy(() =>
+  import('./features/salon/SalonAppointmentsView').then((m) => ({ default: m.SalonAppointmentsView }))
+);
 import { Customer, ExperienceMode, Invoice } from './types/models';
 import { InvoiceDetailModal } from './features/invoices/InvoiceDetailModal';
 import { db } from './lib/database/db';
@@ -86,6 +92,8 @@ const VIEW_TO_PATH: Record<string, string> = {
   temple_devotees: '/temple/devotees',
   temple_priest_list: '/temple/priest-list',
   temple_reports: '/temple/reports',
+  restaurant_floor: '/restaurant/floor',
+  salon_appointments: '/salon/appointments',
 };
 
 const PATH_TO_VIEW: Record<string, string> = Object.fromEntries(
@@ -143,6 +151,8 @@ export const App: React.FC = () => {
   const { locale, setLocale } = useTranslation();
   const { activePack } = useDomain();
   const isTemple = activePack.id === 'temple-trust';
+  const isRestaurant = activePack.id === 'restaurant-qsr';
+  const isSalon = activePack.id === 'salon-spa';
 
   const [currentView, setCurrentView] = useState<string>(() =>
     resolveViewFromPath(typeof window !== 'undefined' ? window.location.pathname : '/')
@@ -439,6 +449,8 @@ export const App: React.FC = () => {
                 {isTemple && currentView === 'temple_devotees' && <DevoteeView />}
                 {isTemple && (currentView === 'temple_priests_list' || currentView === 'temple_priest_list') && <PriestsDailyListView />}
                 {isTemple && currentView === 'temple_reports' && <TempleReportsView />}
+                {isRestaurant && currentView === 'restaurant_floor' && <RestaurantFloorView onNavigate={navigateTo} />}
+                {isSalon && currentView === 'salon_appointments' && <SalonAppointmentsView onNavigate={navigateTo} />}
               </Suspense>
               </ViewErrorBoundary>
             </main>

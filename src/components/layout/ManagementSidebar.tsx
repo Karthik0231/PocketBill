@@ -16,6 +16,8 @@ import {
   Heart,
   ScrollText,
   Building2,
+  UtensilsCrossed,
+  Scissors,
 } from 'lucide-react';
 import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
@@ -49,6 +51,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   const { isInstalled, openInstallGuide } = usePwa();
 
   const isTemple = activePack.id === 'temple-trust';
+  const isRestaurant = activePack.id === 'restaurant-qsr';
+  const isSalon = activePack.id === 'salon-spa';
 
   const baseNavItems = [
     { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
@@ -74,8 +78,21 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
       ]
     : [];
 
-  const navItems = [...baseNavItems.filter((i) => i.id === 'overview'), ...templeNavItems,
-    ...baseNavItems.filter((i) => i.id !== 'overview')];
+  const restaurantNavItems = isRestaurant
+    ? [{ id: 'restaurant_floor', label: 'Floor & KOT', icon: UtensilsCrossed }]
+    : [];
+
+  const salonNavItems = isSalon
+    ? [{ id: 'salon_appointments', label: 'Appointments', icon: Scissors }]
+    : [];
+
+  const navItems = [
+    ...baseNavItems.filter((i) => i.id === 'overview'),
+    ...templeNavItems,
+    ...restaurantNavItems,
+    ...salonNavItems,
+    ...baseNavItems.filter((i) => i.id !== 'overview'),
+  ];
 
   const handleQuickBackup = async () => {
     try {
