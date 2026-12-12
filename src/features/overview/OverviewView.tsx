@@ -21,6 +21,9 @@ import {
   CalendarCheck,
   Heart,
   ScrollText,
+  Truck,
+  UtensilsCrossed,
+  Scissors,
 } from 'lucide-react';
 import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -36,6 +39,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   const { activePack } = useDomain();
   const { t: tLang } = useTranslation();
   const isTemple = activePack.id === 'temple-trust';
+  const isRestaurant = activePack.id === 'restaurant-qsr';
+  const isSalon = activePack.id === 'salon-spa';
 
   const invoices = useLiveQuery(async () => {
     const now = new Date();
@@ -488,6 +493,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
           )}
         </div>
       </div>
+
+      {/* Quick Actions Strip */}
+      {onSelectView && (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button variant="outline" size="sm" onClick={() => onSelectView('suppliers')} className="gap-1.5">
+            <Truck className="w-4 h-4 text-brand-600" />
+            <span>{tLang('nav.suppliers')}</span>
+          </Button>
+          {isRestaurant && (
+            <Button variant="outline" size="sm" onClick={() => onSelectView('restaurant_floor')} className="gap-1.5">
+              <UtensilsCrossed className="w-4 h-4 text-brand-600" />
+              <span>{tLang('nav.restaurant_floor')}</span>
+            </Button>
+          )}
+          {isSalon && (
+            <Button variant="outline" size="sm" onClick={() => onSelectView('salon_appointments')} className="gap-1.5">
+              <Scissors className="w-4 h-4 text-brand-600" />
+              <span>{tLang('nav.salon_appointments')}</span>
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

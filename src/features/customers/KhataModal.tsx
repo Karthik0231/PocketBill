@@ -19,6 +19,7 @@ import {
   PlusCircle,
   Clock,
   Phone,
+  Printer,
 } from 'lucide-react';
 
 interface KhataModalProps {
@@ -207,6 +208,44 @@ Phone: ${settings.business.phone}`;
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const win = window.open('', '_blank', 'width=720,height=900');
+                if (!win) return;
+                const rowsHtml = transactions
+                  .map(
+                    (tx) =>
+                      `<tr>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;">${tx.date}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;">${tx.notes || (tx.type === 'debit' ? 'Bill Credit' : 'Payment')}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;">${tx.type === 'debit' ? formatCurrency(tx.amountPaise) : '-'}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;">${tx.type === 'credit' ? formatCurrency(tx.amountPaise) : '-'}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;font-weight:bold;">${formatCurrency(tx.balanceAfterPaise)}</td>
+                      </tr>`
+                  )
+                  .join('');
+                win.document.write(`<!doctype html><html><head><title>Khata Statement - ${customer.name}</title></head><body style="font-family:sans-serif;padding:24px;color:#111;">
+                  <h2 style="margin:0;">${settings.business.name}</h2>
+                  <p style="margin:4px 0 16px;font-size:12px;color:#555;">${settings.business.address || ''} ${settings.business.phone ? '| ' + settings.business.phone : ''}</p>
+                  <h3 style="margin:0 0 4px;">Customer Khata Statement: ${customer.name}</h3>
+                  <p style="margin:0 0 16px;font-size:13px;">Phone: ${customer.phone || 'N/A'} | Current Due Balance: <strong>${formatCurrency(outstandingPaise)}</strong></p>
+                  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+                    <thead><tr style="background:#f5f5f5;"><th style="padding:8px;text-align:left;">Date</th><th style="padding:8px;text-align:left;">Particulars</th><th style="padding:8px;text-align:right;">Debit (+)</th><th style="padding:8px;text-align:right;">Credit (-)</th><th style="padding:8px;text-align:right;">Balance</th></tr></thead>
+                    <tbody>${rowsHtml || '<tr><td colspan="5" style="padding:12px;text-align:center;">No transactions</td></tr>'}</tbody>
+                  </table>
+                </body></html>`);
+                win.document.close();
+                win.focus();
+                win.print();
+              }}
+              className="gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print Statement</span>
+            </Button>
+
             <Button
               size="sm"
               variant="outline"
