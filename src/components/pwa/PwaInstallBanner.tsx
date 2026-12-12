@@ -10,7 +10,7 @@ export const PwaInstallBanner: React.FC = () => {
   return (
     <aside
       aria-label="App Installation Prompt"
-      className="fixed bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
+      className="fixed bottom-32 lg:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-30 animate-in fade-in slide-in-from-bottom-4 duration-300 pointer-events-auto"
     >
       <div className="bg-neutral-900/95 dark:bg-neutral-950/95 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl border border-emerald-500/30 backdrop-blur-md flex items-center justify-between gap-3">
         {/* App Icon & Details */}
