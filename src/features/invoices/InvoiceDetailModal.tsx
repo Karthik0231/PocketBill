@@ -4,7 +4,7 @@ import { db } from '@/lib/database/db';
 import { BusinessProfile, CreditNote, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
 import { issueCreditNote } from '@/lib/calculations/credit-note';
-import { printReceipt } from '@/lib/printing/receipt-templates';
+import { printReceipt, printDeliveryChallan } from '@/lib/printing/receipt-templates';
 import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
 import { shareInvoiceViaWhatsApp } from '@/lib/export/whatsapp-share';
@@ -261,6 +261,15 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
               <span>A4 Print</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => printDeliveryChallan(invoice, business)}
+              title="Print Delivery Challan (quantities only)"
+            >
+              <Printer className="w-3.5 h-3.5 mr-1" />
+              <span>Challan</span>
             </Button>
           </div>
 

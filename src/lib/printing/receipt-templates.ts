@@ -340,3 +340,106 @@ export async function printReceipt(
   printWindow.document.close();
 }
 
+export async function printShopQrStandee(business: BusinessProfile): Promise<{ success: boolean; error?: string }> {
+  const upiId = business.bankDetails?.upiId?.trim();
+  if (!upiId) {
+    return { success: false, error: 'Set your UPI ID in Settings > Store Profile first.' };
+  }
+  const uriRes = buildUpiPayUri({
+    upiId,
+    businessName: business.name,
+  });
+  if (!uriRes.success) {
+    return { success: false, error: uriRes.error };
+  }
+  const qrDataUrl = await generateQrDataUrl(uriRes.uri, { width: 320, errorCorrectionLevel: 'H' });
+  const w = window.open('', '_blank', 'width=600,height=800');
+  if (!w) {
+    return { success: false, error: 'Please allow popups to print Shop QR standee.' };
+  }
+  w.document.open();
+  w.document.write(`
+    <!doctype html>
+    <html>
+      <head><title>Shop UPI QR Standee - ${business.name}</title><meta charset="utf-8" /></head>
+      <body style="font-family: system-ui, -apple-system, sans-serif; display:flex; justify-content:center; align-items:center; min-height:95vh; margin:0; background:#fff;">
+        <div style="border: 3px solid #162d24; border-radius: 16px; padding: 28px 36px; text-align: center; max-width: 360px;">
+          <div style="font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #162d24; text-transform: uppercase;">Scan &amp; Pay via Any UPI App</div>
+          <h1 style="margin: 8px 0 4px; font-size: 22px; color: #111;">${business.name}</h1>
+          ${business.tagline ? `<div style="font-size: 12px; color: #555; margin-bottom: 14px;">${business.tagline}</div>` : '<div style="height:10px"></div>'}
+          <img src="${qrDataUrl}" alt="Shop UPI QR" style="width: 260px; height: 260px; display:block; margin: 0 auto;" />
+          <div style="margin-top: 12px; padding: 8px 12px; background: #f4f7f5; border-radius: 8px; font-family: monospace; font-size: 14px; font-weight: 700; color: #162d24;">
+            ${upiId}
+          </div>
+          <div style="margin-top: 10px; font-size: 11px; color: #666;">GPay • PhonePe • Paytm • BHIM</div>
+        </div>
+        <script>window.onload = function(){ window.focus(); window.print(); };</script>
+      </body>
+    </html>
+  `);
+  w.document.close();
+  return { success: true };
+}
+
+export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile): void {
+  const w = window.open('', '_blank', 'width=800,height=900');
+  if (!w) {
+    alert('Please allow popups to print Delivery Challan.');
+    return;
+  }
+  w.document.open();
+  w.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <title>Delivery Challan - ${invoice.invoiceNumber}</title>
+        <meta charset="utf-8" />
+        <style>
+          @page { margin: 12mm; size: A4 portrait; }
+          body { font-family: system-ui, -apple-system, sans-serif; color: #111; font-size: 12px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+          th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+          th { background: #f5f5f5; }
+        </style>
+      </head>
+      <body>
+        <div style="text-align:center; border-bottom: 2px solid #162d24; padding-bottom: 8px;">
+          <h2 style="margin:0;">${business.name}</h2>
+          <div>${business.address} • Ph: ${business.phone}</div>
+          <h3 style="margin:8px 0 0; letter-spacing:1px;">DELIVERY CHALLAN (NOT A TAX INVOICE)</h3>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top: 10px;">
+          <div><strong>To:</strong> ${invoice.customerName || 'Walk-in Customer'} ${invoice.customerPhone ? `(${invoice.customerPhone})` : ''}</div>
+          <div><strong>Ref #:</strong> ${invoice.invoiceNumber} • <strong>Date:</strong> ${invoice.date}</div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Item Description</th><th>HSN/SAC</th><th style="text-align:right">Quantity</th><th>Unit</th></tr>
+          </thead>
+          <tbody>
+            ${invoice.items
+              .map(
+                (it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${it.name}${it.description ? ` (${it.description})` : ''}</td>
+                <td>${it.hsnSac || '-'}</td>
+                <td style="text-align:right; font-weight:700;">${it.quantity}</td>
+                <td>${it.unit}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+        <div style="display:flex; justify-content:space-between; margin-top: 40px; font-size: 11px;">
+          <div>Receiver's Signature</div>
+          <div>Authorized Signatory (${business.name})</div>
+        </div>
+        <script>window.onload = function(){ window.focus(); window.print(); };</script>
+      </body>
+    </html>
+  `);
+  w.document.close();
+}
+
+

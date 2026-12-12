@@ -22,6 +22,7 @@ import { OnboardingWizardModal } from './OnboardingWizardModal';
 import { PrinterSetupSection } from './PrinterSetupSection';
 import { EncryptedBackupModal } from './EncryptedBackupModal';
 import { SecuritySettingsTab } from './SecuritySettingsTab';
+import { printShopQrStandee } from '@/lib/printing/receipt-templates';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useDomain } from '@/context/DomainContext';
 
@@ -661,6 +662,26 @@ export const SettingsView: React.FC = () => {
                   })
                 }
               />
+            </div>
+
+            <div className="pt-2 flex items-center justify-between gap-3">
+              <span className="text-xs text-neutral-500">
+                Print a counter UPI QR standee poster for customers to scan &amp; pay.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const res = await printShopQrStandee(formData.business);
+                  if (!res.success && res.error) {
+                    showToast(res.error, 'warning');
+                  }
+                }}
+              >
+                <Printer className="w-3.5 h-3.5 mr-1.5" />
+                <span>Print Shop UPI Standee</span>
+              </Button>
             </div>
           </div>
         )}
