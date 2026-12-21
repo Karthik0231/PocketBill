@@ -300,7 +300,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             {payments.map((p, idx) => (
               <div
                 key={p.id}
-                className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850 space-y-2.5"
+                className="p-3 rounded-lg border border-border bg-neutral-50/60 dark:bg-neutral-850 space-y-2.5"
               >
                 <div className="flex items-center gap-2">
                   {/* Method Picker */}
@@ -318,10 +318,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           onClick={() => handleUpdatePayment(idx, { method: m.id })}
                           className={`flex flex-col items-center justify-center p-1.5 rounded-lg border text-center transition-all ${
                             isCreditBlocked
-                              ? 'opacity-40 cursor-not-allowed border-neutral-200 dark:border-neutral-800 text-neutral-400'
+                              ? 'opacity-40 cursor-not-allowed border-border text-neutral-400'
                               : isSelected
                               ? 'border-brand-600 bg-brand-50 text-brand-900 dark:bg-brand-950/60 dark:text-brand-200 font-semibold'
-                              : 'border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                              : 'border-border hover:bg-surface-subtle text-content-muted'
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 mb-0.5" />
@@ -385,7 +385,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             {upiQrUrl ? (
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-white dark:bg-neutral-900 p-3 rounded-lg border border-sky-100 dark:border-sky-950">
+              <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3 rounded-lg border border-sky-100 dark:border-sky-950">
                 <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-xs shrink-0">
                   <img
                     src={upiQrUrl}
@@ -394,13 +394,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   />
                 </div>
                 <div className="space-y-1.5 text-center sm:text-left text-xs">
-                  <p className="font-semibold text-neutral-800 dark:text-neutral-200">
+                  <p className="font-semibold text-content">
                     Scan with any UPI App
                   </p>
                   <p className="text-[11px] text-neutral-500">
                     GPay, PhonePe, Paytm, BHIM, Cred, Amazon Pay
                   </p>
-                  <div className="inline-block bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded text-[11px] text-neutral-700 dark:text-neutral-300 font-medium">
+                  <div className="inline-block bg-surface-subtle px-2 py-0.5 rounded text-[11px] text-neutral-700 dark:text-neutral-300 font-medium">
                     UPI ID: {upiId}
                   </div>
                   <div>
@@ -416,7 +416,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </div>
               </div>
             ) : upiError ? (
-              <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+              <div className="p-3 bg-surface-raised rounded-lg border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
                 <strong>UPI Setup Notice:</strong> {upiError} You can still record this payment manually after receiving cash or bank confirmation.
               </div>
             ) : null}
@@ -515,7 +515,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   key={note}
                   type="button"
                   onClick={() => handleQuickCash(note)}
-                  className="px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-neutral-800 dark:text-neutral-100 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                  className="px-2 py-0.5 rounded bg-surface-raised border border-amber-300 dark:border-amber-800 text-xs font-semibold text-content hover:bg-amber-100 dark:hover:bg-amber-900/40"
                 >
                   ₹{note}
                 </button>

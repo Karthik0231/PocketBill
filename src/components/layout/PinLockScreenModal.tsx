@@ -72,16 +72,16 @@ export const PinLockScreenModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121614]/95 backdrop-blur-md select-none animate-in fade-in duration-200">
-      <div className="w-full max-w-sm flex flex-col items-center bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div className="w-full max-w-sm flex flex-col items-center bg-surface-raised border border-border rounded-3xl p-6 sm:p-8 shadow-2xl">
         {/* Terminal Lock Icon */}
         <div className="w-16 h-16 rounded-2xl bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-700/30 flex items-center justify-center mb-4 shadow-inner">
           <Lock className="w-8 h-8" />
         </div>
 
-        <h2 className="text-xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+        <h2 className="text-xl font-bold text-content tracking-tight">
           Terminal Locked
         </h2>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 mb-6 text-center">
+        <p className="text-xs text-content-muted mt-1 mb-6 text-center">
           Enter cashier, manager or owner PIN to resume billing
         </p>
 
@@ -95,7 +95,7 @@ export const PinLockScreenModal: React.FC = () => {
                 className={`w-4 h-4 rounded-full border transition-all ${
                   hasDigit
                     ? 'bg-emerald-600 border-emerald-600 scale-110 shadow-xs'
-                    : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800'
+                    : 'border-border-strong bg-surface-subtle'
                 }`}
               />
             );
@@ -117,7 +117,7 @@ export const PinLockScreenModal: React.FC = () => {
               key={digit}
               type="button"
               onClick={() => handleDigitClick(digit)}
-              className="h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-neutral-800 dark:text-neutral-100 transition-all flex items-center justify-center shadow-xs"
+              className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-xs"
             >
               {digit}
             </button>
@@ -128,21 +128,21 @@ export const PinLockScreenModal: React.FC = () => {
               setPin('');
               setError('');
             }}
-            className="h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 transition-all flex items-center justify-center"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-xs font-bold uppercase tracking-wider text-content-muted transition-all flex items-center justify-center"
           >
             Clear
           </button>
           <button
             type="button"
             onClick={() => handleDigitClick('0')}
-            className="h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-neutral-800 dark:text-neutral-100 transition-all flex items-center justify-center shadow-xs"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-xs"
           >
             0
           </button>
           <button
             type="button"
             onClick={handleBackspace}
-            className="h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-neutral-600 dark:text-neutral-300 transition-all flex items-center justify-center"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-neutral-600 dark:text-neutral-300 transition-all flex items-center justify-center"
             title="Delete last digit"
           >
             <Delete className="w-5 h-5" />

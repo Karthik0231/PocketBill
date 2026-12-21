@@ -132,7 +132,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
     <Modal isOpen={isOpen} onClose={onClose} title="Easy Printer Connection Wizard" maxWidth="md">
       <div className="space-y-5">
         {/* Step Indicator */}
-        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3 text-xs">
+        <div className="flex items-center justify-between border-b border-border pb-3 text-xs">
           {[
             { num: 1, label: 'Paper' },
             { num: 2, label: 'Connection' },
@@ -156,7 +156,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                     ? 'bg-brand-600 text-white font-bold'
                     : step > s.num
                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-400'
+                    : 'bg-surface-subtle text-neutral-400'
                 }`}
               >
                 {step > s.num ? <Check className="w-3 h-3" /> : s.num}
@@ -170,7 +170,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
         {step === 1 && (
           <div className="space-y-4">
             <div>
-              <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              <h4 className="text-sm font-bold text-content">
                 Step 1: What type of printer are you using?
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
@@ -185,13 +185,13 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`p-4 rounded-xl border text-left transition-all ${
                   selectedWidth === '58mm'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
+                <div className="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
                   <Printer className="w-4 h-4" />
                 </div>
-                <div className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                <div className="font-semibold text-xs text-content">
                   58mm Pocket Thermal
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
@@ -205,13 +205,13 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`p-4 rounded-xl border text-left transition-all ${
                   selectedWidth === '80mm'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
+                <div className="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
                   <Printer className="w-4 h-4" />
                 </div>
-                <div className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                <div className="font-semibold text-xs text-content">
                   80mm Countertop POS
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
@@ -225,13 +225,13 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`p-4 rounded-xl border text-left transition-all ${
                   selectedWidth === 'a4'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
-                <div className="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
+                <div className="w-8 h-8 rounded-lg bg-surface-subtle flex items-center justify-center mb-2 text-neutral-700 dark:text-neutral-300">
                   <Monitor className="w-4 h-4" />
                 </div>
-                <div className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                <div className="font-semibold text-xs text-content">
                   A4 Office / Laser Printer
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
@@ -252,7 +252,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
         {step === 2 && (
           <div className="space-y-4">
             <div>
-              <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              <h4 className="text-sm font-bold text-content">
                 Step 2: How will you connect to this printer?
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
@@ -267,7 +267,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
                   selectedMethod === 'bluetooth'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
                 <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 mt-0.5">
@@ -275,7 +275,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                    <span className="font-semibold text-xs text-content">
                       Bluetooth Wireless (BLE GATT)
                     </span>
                     <Badge variant="brand" size="xs">Recommended for Mobile</Badge>
@@ -292,15 +292,15 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
                   selectedMethod === 'usb'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
-                <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-lg bg-surface-subtle flex items-center justify-center text-neutral-700 dark:text-neutral-300 shrink-0 mt-0.5">
                   <Usb className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                    <span className="font-semibold text-xs text-content">
                       USB Cable (WebUSB / Android OTG)
                     </span>
                     <Badge variant="neutral" size="xs">Desktop / OTG</Badge>
@@ -317,15 +317,15 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-all ${
                   selectedMethod === 'system'
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                    : 'border-border hover:border-neutral-300'
                 }`}
               >
-                <div className="w-9 h-9 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-700 dark:text-neutral-300 shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-lg bg-surface-subtle flex items-center justify-center text-neutral-700 dark:text-neutral-300 shrink-0 mt-0.5">
                   <Monitor className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                    <span className="font-semibold text-xs text-content">
                       Standard System Print Dialog
                     </span>
                     <Badge variant="success" size="xs">100% Universal</Badge>
@@ -352,7 +352,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
         {step === 3 && capabilities && (
           <div className="space-y-4">
             <div>
-              <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              <h4 className="text-sm font-bold text-content">
                 Step 3: Device & Browser Compatibility
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
@@ -360,9 +360,9 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </p>
             </div>
 
-            <div className="space-y-2 p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs">
-              <div className="flex items-center justify-between py-1 border-b border-neutral-200 dark:border-neutral-800">
-                <span className="text-neutral-600 dark:text-neutral-400">Web Bluetooth Wireless:</span>
+            <div className="space-y-2 p-3 bg-surface-subtle rounded-xl border border-border text-xs">
+              <div className="flex items-center justify-between py-1 border-b border-border">
+                <span className="text-content-muted">Web Bluetooth Wireless:</span>
                 {capabilities.bluetoothSupported ? (
                   <Badge variant="success" size="xs">Supported (Ready)</Badge>
                 ) : (
@@ -370,8 +370,8 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 )}
               </div>
 
-              <div className="flex items-center justify-between py-1 border-b border-neutral-200 dark:border-neutral-800">
-                <span className="text-neutral-600 dark:text-neutral-400">WebUSB Cable:</span>
+              <div className="flex items-center justify-between py-1 border-b border-border">
+                <span className="text-content-muted">WebUSB Cable:</span>
                 {capabilities.usbSupported ? (
                   <Badge variant="success" size="xs">Supported (Ready)</Badge>
                 ) : (
@@ -380,7 +380,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </div>
 
               <div className="flex items-center justify-between py-1">
-                <span className="text-neutral-600 dark:text-neutral-400">System Print Fallback:</span>
+                <span className="text-content-muted">System Print Fallback:</span>
                 <Badge variant="success" size="xs">100% Supported</Badge>
               </div>
             </div>
@@ -412,7 +412,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
         {step === 4 && (
           <div className="space-y-4">
             <div>
-              <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+              <h4 className="text-sm font-bold text-content">
                 Step 4: Connect Your Printer
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
@@ -420,7 +420,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </p>
             </div>
 
-            <div className="p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl text-center space-y-3">
+            <div className="p-4 bg-surface-raised border border-border rounded-xl text-center space-y-3">
               <div className="w-12 h-12 rounded-full bg-brand-50 dark:bg-brand-950/80 flex items-center justify-center mx-auto text-brand-600 dark:text-brand-400">
                 {selectedMethod === 'bluetooth' ? (
                   <Bluetooth className="w-6 h-6" />
@@ -432,7 +432,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </div>
 
               <div>
-                <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                <div className="text-xs font-semibold text-content">
                   {selectedMethod === 'bluetooth'
                     ? 'Scan & Pair Bluetooth Thermal Printer'
                     : selectedMethod === 'usb'
@@ -499,7 +499,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
         {step === 5 && (
           <div className="space-y-4">
             <div>
-              <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+              <h4 className="text-sm font-bold text-content flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 Step 5: Test Print & Save
               </h4>
@@ -508,14 +508,14 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </p>
             </div>
 
-            <div className="space-y-3 p-4 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs">
+            <div className="space-y-3 p-4 bg-surface-subtle rounded-xl border border-border text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-neutral-500">Printer Name:</span>
                 <input
                   type="text"
                   value={printerName}
                   onChange={(e) => setPrinterName(e.target.value)}
-                  className="px-2 py-1 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded text-right font-medium text-xs max-w-[200px]"
+                  className="px-2 py-1 bg-surface-raised border border-border-strong rounded text-right font-medium text-xs max-w-[200px]"
                 />
               </div>
 
@@ -528,7 +528,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
 
               <div className="flex items-center justify-between">
                 <span className="text-neutral-500">Paper Width:</span>
-                <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                <span className="font-bold text-content">
                   {selectedWidth}
                 </span>
               </div>

@@ -48,7 +48,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <span className="text-xs text-neutral-500">Product:</span>
-          <h4 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{product.name}</h4>
+          <h4 className="text-sm font-semibold text-content">{product.name}</h4>
           <span className="text-xs text-neutral-500">
             Current Stock: <strong>{product.stockQuantity} {product.unit}</strong>
           </span>
@@ -65,7 +65,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'purchase'
                   ? 'border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+                  : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
               + Stock In
@@ -76,7 +76,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'manual_adjustment'
                   ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-300'
-                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+                  : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
               Correction
@@ -87,7 +87,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
               className={`py-1.5 px-2 text-xs font-medium rounded-lg border text-center transition-all ${
                 type === 'damage'
                   ? 'border-rose-600 bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+                  : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
               - Loss/Damage
@@ -105,9 +105,9 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
           autoFocus
         />
 
-        <div className="p-3 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-xs flex justify-between items-center">
-          <span className="text-neutral-600 dark:text-neutral-400">Resulting Stock:</span>
-          <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+        <div className="p-3 rounded-lg bg-surface-subtle text-xs flex justify-between items-center">
+          <span className="text-content-muted">Resulting Stock:</span>
+          <span className="font-bold text-sm text-content">
             {newStock} {product.unit}
           </span>
         </div>
@@ -119,7 +119,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
           onChange={(e) => setNotes(e.target.value)}
         />
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

@@ -35,17 +35,17 @@ export const TopNav: React.FC<TopNavProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white/95 dark:bg-neutral-900/95 border-b border-neutral-200 dark:border-neutral-800 sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 backdrop-blur-xs">
+    <header className="h-14 bg-white/95 dark:bg-neutral-900/95 border-b border-border sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 backdrop-blur-xs">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-xs border border-brand-800">
             PB
           </div>
           <div>
-            <h1 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-neutral-100 leading-none">
+            <h1 className="text-sm sm:text-base font-bold text-content leading-none">
               {titles[currentView] || 'PocketBill'}
             </h1>
-            <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
+            <span className="text-[10px] text-content-muted font-medium">
               {settings.business.name}
             </span>
           </div>
@@ -59,7 +59,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
             isQuickBill
               ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
-              : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+              : 'bg-surface-subtle border-border text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
           }`}
           title="Toggle instant Quick Bill mode"
         >
@@ -76,7 +76,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* Keyboard shortcuts */}
         <button
           onClick={onOpenShortcuts}
-          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
           title="Keyboard Shortcuts"
         >
           <Keyboard className="w-4 h-4" />
@@ -86,7 +86,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {onOpenHelp && (
           <button
             onClick={onOpenHelp}
-            className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
             title="Shopkeeper Help & User Guide"
           >
             <HelpCircle className="w-4 h-4" />
@@ -96,7 +96,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* Theme toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
           title="Toggle light/dark theme"
         >
           {settings.ui.theme === 'dark' ? (

@@ -2,7 +2,6 @@ import React from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { usePwa } from '@/context/PwaContext';
 import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } from 'lucide-react';
-import { Pill } from '@/components/ui/Pill';
 import { BackupBadge } from '@/components/layout/BackupBadge';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -121,15 +120,15 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
   };
 
   return (
-    <header className="h-12 bg-surface-raised/95 border-b border-border sticky top-0 z-30 flex items-center justify-between px-3 sm:px-6 backdrop-blur-xs select-none">
+    <header className="h-14 bg-surface-raised border-b border-border sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 select-none shrink-0">
       {/* Title & Subtitle */}
-      <div className="flex items-center gap-2 min-w-0 pr-2">
+      <div className="flex items-center gap-3 min-w-0 pr-3">
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-content leading-tight truncate">
+          <h1 className="text-sm sm:text-base font-bold text-content leading-tight tracking-tight truncate">
             <span className="hidden sm:inline">{info.title}</span>
             <span className="sm:hidden">{info.shortTitle}</span>
           </h1>
-          <p className="text-[11px] text-content-muted font-medium hidden sm:block truncate">
+          <p className="text-[11px] text-content-muted hidden sm:block truncate mt-0.5">
             {info.subtitle}
           </p>
         </div>
@@ -141,16 +140,16 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={onGoToBilling}
-          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 h-8.5 rounded-full sm:rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs shadow-xs transition-all active:scale-[0.98] shrink-0"
+          className="flex items-center gap-1.5 px-3 h-8.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-text font-semibold text-xs transition-colors active:scale-[0.985] shrink-0"
           title="Return to active POS billing terminal [F1]"
         >
-          <ShoppingCart className="w-3.5 h-3.5 text-emerald-100" />
+          <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
           <span className="hidden sm:inline">Back to POS</span>
-          <span className="sm:hidden font-bold">POS</span>
+          <span className="sm:hidden">POS</span>
           {activeItemCount > 0 && (
-            <Pill variant="warning" size="sm" tabular className="font-bold">
+            <span className="ml-0.5 px-1.5 py-0.5 rounded bg-amber-400 text-neutral-950 text-[10px] font-bold tabular-nums">
               {activeItemCount}
-            </Pill>
+            </span>
           )}
         </button>
 

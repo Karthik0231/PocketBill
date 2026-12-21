@@ -24,7 +24,6 @@ _Last updated: 2026-12-12_
 - Implemented Easy Printer Setup with ESC/POS binary encoding, Web Bluetooth, WebUSB, and universal system print fallback [src/lib/printing/printer-service.ts]
 
 ## Notes
-- New feature: feat(ux): add arrow-key cart navigation, swipe-right qty gesture, 1-tap Repeat Last Bill, searchable ShortcutsModal, and [dist/assets/BillingView-Cy_Tx2em.js]
 - New feature: feat: add voice search, active cart row highlight, supplier payable settlement, Input ITC vs Output GST summary, and pri [dist/assets/BillingView-Ct1Kb3G8.js]
 - New feature: feat: add Dexie v8 quotations & convert-to-bill, Restaurant live table-to-cart orders, barcode label printing, gross mar [dist/assets/BarcodeLabelModal-C1RmHy9o.js]
 - New feature: feat: add Indic/Rupee HTML-to-PDF export, operating expense ledger & net profit, Pharmacy Schedule H auto-log, Electroni [dist/assets/BarcodeLabelModal-Dde_pi4f.js]
@@ -34,6 +33,7 @@ _Last updated: 2026-12-12_
 - New feature: feat(i18n): complete translation wiring on DomainToolsModal, SecuritySettingsTab, and PaymentModal [dist/assets/BarcodeLabelModal-XjqHyygK.js]
 - New feature: feat: add multi-counter delta sync and dedicated restaurant floor & salon appointment views [dist/assets/BarcodeLabelModal-CMceqP82.js]
 - New feature: feat: add Dexie v9 salon persistence, thermal KOT printing, suppliers ITC view, and full i18n [dist/assets/BarcodeLabelModal-DYcmvjHI.js]
+- New feature: feat: add purchase return debit notes, printable khata ledger statement, and overview quick actions [dist/assets/BarcodeLabelModal-CG8i4DXt.js]
 
 ## Key files
 - `2.0`

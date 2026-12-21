@@ -101,10 +101,10 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
       maxWidth="md"
     >
       <div className="space-y-4">
-        <div className="flex items-start gap-3 p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs">
+        <div className="flex items-start gap-3 p-3 bg-surface-subtle rounded-xl border border-border text-xs">
           <Lock className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+            <span className="font-semibold text-content">
               {mode === 'export' ? 'Military-Grade AES-GCM 256-Bit Protection' : 'Encrypted File Detected'}
             </span>
             <p className="text-neutral-500">
@@ -148,7 +148,7 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
             Cancel
           </Button>

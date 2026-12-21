@@ -93,7 +93,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
             </label>
             <input
               type="text"
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+              className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
             />
@@ -104,7 +104,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
               GST Rate
             </label>
             <select
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+              className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
               value={gstRate}
               onChange={(e) => setGstRate(parseFloat(e.target.value) as TaxRate)}
             >
@@ -124,7 +124,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
           onChange={(e) => setHsnSac(e.target.value)}
         />
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

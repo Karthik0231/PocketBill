@@ -137,19 +137,19 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
                 className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between ${
                   isSelected
                     ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-2 ring-brand-500/20'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300'
+                    : 'border-border bg-surface-raised hover:border-neutral-300'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="p-1 rounded bg-neutral-100 dark:bg-neutral-800 text-brand-700 dark:text-brand-400">
+                    <span className="p-1 rounded bg-surface-subtle text-brand-700 dark:text-brand-400">
                       <Store className="w-4 h-4" />
                     </span>
                     {isSelected && (
                       <CheckCircle2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                     )}
                   </div>
-                  <h4 className="font-bold text-xs text-neutral-800 dark:text-neutral-100 leading-snug">
+                  <h4 className="font-bold text-xs text-content leading-snug">
                     {preset.name}
                   </h4>
                   <p className="text-[10px] text-neutral-500 line-clamp-2 mt-1">
@@ -157,7 +157,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
                   </p>
                 </div>
 
-                <div className="mt-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 flex justify-between text-[10px] text-neutral-500">
+                <div className="mt-2.5 pt-2 border-t border-border flex justify-between text-[10px] text-neutral-500">
                   <span>Unit: {preset.defaultUnit}</span>
                   <span>GST: {preset.defaultGstRate}%</span>
                 </div>
@@ -167,7 +167,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
         </div>
 
         {/* Configuration Summary for selected preset */}
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-surface-subtle/60 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400" />
@@ -179,21 +179,21 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="p-2 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+            <div className="p-2 bg-surface-raised rounded-lg border border-border">
               <p className="text-[11px] text-neutral-500">Default Unit</p>
-              <p className="font-bold text-neutral-800 dark:text-neutral-200">{activePreset.defaultUnit}</p>
+              <p className="font-bold text-content">{activePreset.defaultUnit}</p>
             </div>
-            <div className="p-2 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+            <div className="p-2 bg-surface-raised rounded-lg border border-border">
               <p className="text-[11px] text-neutral-500">Pricing Mode</p>
-              <p className="font-bold text-neutral-800 dark:text-neutral-200 capitalize">{activePreset.defaultPricingType} GST</p>
+              <p className="font-bold text-content capitalize">{activePreset.defaultPricingType} GST</p>
             </div>
-            <div className="p-2 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+            <div className="p-2 bg-surface-raised rounded-lg border border-border">
               <p className="text-[11px] text-neutral-500">Default GST Rate</p>
-              <p className="font-bold text-neutral-800 dark:text-neutral-200">{activePreset.defaultGstRate}%</p>
+              <p className="font-bold text-content">{activePreset.defaultGstRate}%</p>
             </div>
-            <div className="p-2 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+            <div className="p-2 bg-surface-raised rounded-lg border border-border">
               <p className="text-[11px] text-neutral-500">Decimals</p>
-              <p className="font-bold text-neutral-800 dark:text-neutral-200">{activePreset.quantityDecimals} Places</p>
+              <p className="font-bold text-content">{activePreset.quantityDecimals} Places</p>
             </div>
           </div>
 
@@ -211,7 +211,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

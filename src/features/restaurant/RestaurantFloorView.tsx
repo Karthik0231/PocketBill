@@ -293,14 +293,14 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
   );
 
   return (
-    <div className="h-full overflow-y-auto bg-neutral-50 dark:bg-neutral-950 p-4 md:p-6 space-y-6">
+    <div className="h-full overflow-y-auto bg-surface p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 flex items-center gap-2">
+          <h1 className="text-xl font-bold text-content flex items-center gap-2">
             <UtensilsCrossed className="w-5 h-5 text-brand-600" />
             <span>{tLang('restaurant.title')}</span>
           </h1>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-content-muted">
             {tLang('restaurant.subtitle')}
           </p>
         </div>
@@ -331,7 +331,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       {/* Floor Plan Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
         {tables.length === 0 ? (
-          <div className="col-span-full p-8 text-center rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 text-sm text-neutral-500">
+          <div className="col-span-full p-8 text-center rounded-xl border border-dashed border-border-strong text-sm text-neutral-500">
             No tables configured yet. Add your first table (e.g. T1, T2, Parcel-1) above.
           </div>
         ) : (
@@ -348,7 +348,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700'
                 : table.status === 'billed'
                 ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-700'
-                : 'border-emerald-300 bg-white dark:bg-neutral-900 dark:border-emerald-800';
+                : 'border-emerald-300 bg-surface-raised dark:border-emerald-800';
 
             return (
               <button
@@ -360,19 +360,19 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1">
+                  <span className="font-bold text-sm text-content flex items-center gap-1">
                     {table.tableNumber.toLowerCase().includes('parcel') && <Package className="w-3.5 h-3.5" />}
                     {table.tableNumber}
                   </span>
-                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+                  <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-surface-subtle text-neutral-700 dark:text-neutral-300">
                     {table.status}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
+                <div className="mt-2 flex items-center justify-between text-xs text-content-muted">
                   <span className="flex items-center gap-1">
                     <Users className="w-3 h-3" /> {table.capacity}
                   </span>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     {tableTotal > 0 ? formatCurrency(tableTotal) : 'Empty'}
                   </span>
                 </div>
@@ -386,7 +386,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       {selectedTable && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Menu Quick-Add */}
-          <div className="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-3">
+          <div className="lg:col-span-7 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -411,9 +411,9 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                   key={item.id}
                   type="button"
                   onClick={() => handleAddItemToTable(item)}
-                  className="p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-brand-500 bg-neutral-50 dark:bg-neutral-950 text-left transition-colors"
+                  className="p-2.5 rounded-lg border border-border hover:border-brand-500 bg-surface text-left transition-colors"
                 >
-                  <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                  <div className="text-xs font-semibold text-content truncate">
                     {item.name}
                   </div>
                   <div className="text-xs font-bold text-brand-600 mt-1">
@@ -430,11 +430,11 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
           </div>
 
           {/* Right: Running Order & KOT Actions */}
-          <div className="lg:col-span-5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 flex flex-col justify-between space-y-4">
+          <div className="lg:col-span-5 bg-surface-raised border border-border rounded-xl p-4 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-2">
+              <div className="flex items-center justify-between border-b border-border pb-2">
                 <div>
-                  <h2 className="font-bold text-base text-neutral-900 dark:text-neutral-100">
+                  <h2 className="font-bold text-base text-content">
                     {selectedTable.tableNumber} Order
                   </h2>
                   <span className="text-[11px] text-neutral-500">
@@ -458,10 +458,10 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                   activeOrder.items.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800"
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface border border-border"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-content truncate flex items-center gap-1.5">
                           <span>{item.name}</span>
                           {item.kotPrinted ? (
                             <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
@@ -476,7 +476,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                         )}
                         <div className="text-[11px] text-neutral-500">
                           {formatCurrency(item.unitPricePaise)} x {item.quantity} ={' '}
-                          <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                          <span className="font-semibold text-content">
                             {formatCurrency(item.unitPricePaise * item.quantity)}
                           </span>
                         </div>
@@ -514,15 +514,15 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               </div>
             </div>
 
-            <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-3">
-              <div className="flex items-center justify-between text-sm font-bold text-neutral-900 dark:text-neutral-100">
+            <div className="border-t border-border pt-3 space-y-3">
+              <div className="flex items-center justify-between text-sm font-bold text-content">
                 <span>{tLang('restaurant.running_total')}</span>
                 <span>{formatCurrency(orderTotalPaise)}</span>
               </div>
 
               {orderTotalPaise > 0 && (
-                <div className="flex items-center justify-between text-xs bg-neutral-50 dark:bg-neutral-950 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800">
-                  <span className="flex items-center gap-1 text-neutral-600 dark:text-neutral-400">
+                <div className="flex items-center justify-between text-xs bg-surface p-2 rounded-lg border border-border">
+                  <span className="flex items-center gap-1 text-content-muted">
                     <Split className="w-3.5 h-3.5" />
                     {tLang('restaurant.split_by')}
                     <input
@@ -531,10 +531,10 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                       max={20}
                       value={splitCount}
                       onChange={(e) => setSplitCount(Math.max(2, parseInt(e.target.value, 10) || 2))}
-                      className="w-10 px-1 py-0.5 border border-neutral-300 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-center"
+                      className="w-10 px-1 py-0.5 border border-border-strong rounded bg-surface-raised text-center"
                     />
                   </span>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     {formatCurrency(splitShares[0] || 0)} {tLang('restaurant.per_guest')}
                   </span>
                 </div>
@@ -566,16 +566,16 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       )}
 
       {kotPreviewText && (
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-2">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase text-neutral-600 dark:text-neutral-400">
+            <span className="text-xs font-bold uppercase text-content-muted">
               Latest KOT Thermal Preview
             </span>
             <Button variant="ghost" size="sm" onClick={() => setKotPreviewText(null)}>
               Close
             </Button>
           </div>
-          <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg overflow-x-auto text-neutral-900 dark:text-neutral-100">
+          <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg overflow-x-auto text-content">
             {kotPreviewText}
           </pre>
         </div>

@@ -160,7 +160,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Purchase Entry & Supplier Ledger" maxWidth="lg">
       <div className="space-y-4 text-xs">
-        <form onSubmit={handleSavePurchase} className="space-y-3 p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850">
+        <form onSubmit={handleSavePurchase} className="space-y-3 p-3.5 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
@@ -203,7 +203,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
                     if (p.costPricePaise) setPurchaseRateRupees(String(toRupees(p.costPricePaise)));
                   }
                 }}
-                className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
                 <option value="">Select product...</option>
                 {products.map((p) => (
@@ -221,7 +221,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
               <select
                 value={gstRate}
                 onChange={(e) => setGstRate(Number(e.target.value))}
-                className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
                 {[0, 5, 12, 18, 28].map((r) => (
                   <option key={r} value={r}>{r}%</option>
@@ -239,7 +239,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="flex items-center justify-between pt-2 border-t border-border">
             <div className="text-neutral-600 dark:text-neutral-300">
               Taxable: <strong>{formatCurrency(gstCalc.taxablePaise)}</strong> • GST: <strong>{formatCurrency(gstCalc.totalTaxPaise)}</strong> • Total: <strong className="text-brand-700 dark:text-brand-400">{formatCurrency(gstCalc.finalLineTotalPaise)}</strong>
             </div>
@@ -254,12 +254,12 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         {suppliers.some((s) => (s.outstandingPayablePaise || 0) > 0) && (
           <div className="space-y-1.5">
             <h4 className="font-bold text-rose-700 dark:text-rose-400">Supplier Payables Due</h4>
-            <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border border-rose-200 dark:border-rose-900/50 rounded-lg">
+            <div className="divide-y divide-border border border-rose-200 dark:border-rose-900/50 rounded-lg">
               {suppliers
                 .filter((s) => (s.outstandingPayablePaise || 0) > 0)
                 .map((sup) => (
                   <div key={sup.id} className="p-2 flex items-center justify-between bg-rose-50/40 dark:bg-rose-950/20">
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{sup.name}</span>
+                    <span className="font-semibold text-content">{sup.name}</span>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-rose-700 dark:text-rose-300">
                         {formatCurrency(sup.outstandingPayablePaise)}
@@ -294,15 +294,15 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
           {recentPurchases.length === 0 ? (
             <p className="text-neutral-400 py-2">No purchase entries recorded yet.</p>
           ) : (
-            <div className="max-h-40 overflow-y-auto divide-y divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg">
+            <div className="max-h-40 overflow-y-auto divide-y divide-border border border-border rounded-lg">
               {recentPurchases.map((pur) => (
-                <div key={pur.id} className="p-2.5 flex items-center justify-between bg-white dark:bg-neutral-900">
+                <div key={pur.id} className="p-2.5 flex items-center justify-between bg-surface-raised">
                   <div>
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">#{pur.billNumber} • {pur.supplierName}</span>
+                    <span className="font-semibold text-content">#{pur.billNumber} • {pur.supplierName}</span>
                     <span className="ml-2 text-neutral-500">{pur.date}</span>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-neutral-900 dark:text-neutral-100">{formatCurrency(pur.grandTotalPaise)}</span>
+                    <span className="font-bold text-content">{formatCurrency(pur.grandTotalPaise)}</span>
                     <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
                       pur.paymentStatus === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                     }`}>{pur.paymentStatus}</span>

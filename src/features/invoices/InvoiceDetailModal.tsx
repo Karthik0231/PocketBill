@@ -146,12 +146,12 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
 
         {/* Customer details */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-neutral-200 dark:border-neutral-800 rounded-lg text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-border rounded-lg text-xs">
           <div>
             <span className="text-neutral-500 flex items-center gap-1">
               <User className="w-3 h-3" /> Customer:
             </span>
-            <div className="font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="font-semibold text-content mt-0.5">
               {invoice.customerName || 'Walk-in Customer'}
             </div>
             {invoice.customerPhone && <div className="text-neutral-500">{invoice.customerPhone}</div>}
@@ -159,7 +159,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
           <div>
             <span className="text-neutral-500">Tax Info:</span>
-            <div className="text-neutral-900 dark:text-neutral-100 mt-0.5">
+            <div className="text-content mt-0.5">
               {invoice.customerGstin ? `GSTIN: ${invoice.customerGstin}` : 'Consumer (Unregistered)'}
             </div>
             <div className="text-neutral-500">POS: {invoice.placeOfSupply || business.state}</div>
@@ -167,10 +167,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
 
         {/* Items Table */}
-        <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden">
+        <div className="border border-border rounded-lg overflow-hidden">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-neutral-50 dark:bg-neutral-850 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400">
+              <tr className="bg-surface-subtle border-b border-border text-content-muted">
                 <th className="p-2.5">Item</th>
                 <th className="p-2.5 text-right">Qty</th>
                 <th className="p-2.5 text-right">Price</th>
@@ -178,7 +178,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <th className="p-2.5 text-right">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            <tbody className="divide-y divide-border">
               {invoice.items.map((it) => (
                 <tr key={it.id}>
                   <td className="p-2.5">
@@ -196,7 +196,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
 
         {/* Totals Breakdown */}
-        <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-lg space-y-1 text-xs">
+        <div className="p-3 bg-surface-subtle rounded-lg space-y-1 text-xs">
           <div className="flex justify-between">
             <span className="text-neutral-500">Taxable Amount:</span>
             <span className="font-semibold">{formatCurrency(invoice.taxableTotalPaise)}</span>
@@ -213,7 +213,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </span>
             </div>
           )}
-          <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral-200 dark:border-neutral-700 text-[#162d24] dark:text-emerald-400">
+          <div className="flex justify-between text-sm font-bold pt-2 border-t border-border text-[#162d24] dark:text-emerald-400">
             <span>Grand Total:</span>
             <span className="font-bold">{formatCurrency(invoice.grandTotalPaise)}</span>
           </div>
@@ -230,7 +230,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         </div>
 
         {/* Actions Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
           <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
@@ -324,7 +324,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
         {/* Cancellation & Partial Return Section */}
         {invoice.status !== 'cancelled' && (
-          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-3">
+          <div className="pt-2 border-t border-border space-y-3">
             {!showCancelPrompt && !showReturnPanel && (
               <div className="flex items-center justify-between gap-2">
                 <button
@@ -354,7 +354,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {invoice.items.map((it) => (
                     <div key={it.id} className="flex items-center justify-between gap-2">
-                      <span className="truncate flex-1 text-neutral-800 dark:text-neutral-200">
+                      <span className="truncate flex-1 text-content">
                         {it.name} (billed: {it.quantity} {it.unit})
                       </span>
                       <input
@@ -370,7 +370,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                             [it.id]: Math.min(it.quantity, Math.max(0, parseFloat(e.target.value) || 0)),
                           }))
                         }
-                        className="w-20 h-7 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-right"
+                        className="w-20 h-7 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content text-right"
                       />
                     </div>
                   ))}
@@ -379,7 +379,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   <select
                     value={returnMethod}
                     onChange={(e) => setReturnMethod(e.target.value as any)}
-                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content"
                   >
                     <option value="cash">Cash Refund</option>
                     <option value="upi">UPI Refund</option>
@@ -391,7 +391,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     placeholder="Return reason (e.g. Damaged)"
                     value={returnReason}
                     onChange={(e) => setReturnReason(e.target.value)}
-                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                    className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -443,7 +443,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <input
                   type="text"
                   placeholder={tLang('common.reason')}
-                  className="w-full text-xs h-8 px-2 rounded border border-rose-300 dark:border-rose-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                  className="w-full text-xs h-8 px-2 rounded border border-rose-300 dark:border-rose-800 bg-surface-raised text-content"
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                 />

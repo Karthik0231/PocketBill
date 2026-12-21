@@ -97,9 +97,9 @@ export const SecuritySettingsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
         <div>
-          <h3 className="font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+          <h3 className="font-bold text-content flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-brand-700 dark:text-brand-400" />
             <span>PIN Lock, Staff Roles & Audit Trail</span>
           </h3>
@@ -128,9 +128,9 @@ export const SecuritySettingsTab: React.FC = () => {
 
       {/* PIN Lock & Auto-lock Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Enable Terminal PIN Lock</p>
+            <p className="text-sm font-semibold text-content">Enable Terminal PIN Lock</p>
             <p className="text-xs text-neutral-500">Require staff PIN to unlock POS & protect Owner actions</p>
           </div>
           <button
@@ -146,15 +146,15 @@ export const SecuritySettingsTab: React.FC = () => {
           </button>
         </div>
 
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Auto-Lock Inactivity Timer</p>
+            <p className="text-sm font-semibold text-content">Auto-Lock Inactivity Timer</p>
             <p className="text-xs text-neutral-500">Automatically lock screen after idle minutes</p>
           </div>
           <select
             value={securitySettings.autoLockMinutes}
             onChange={(e) => updateSecuritySettings({ autoLockMinutes: Number(e.target.value) })}
-            className="h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-semibold text-neutral-900 dark:text-neutral-100"
+            className="h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs font-semibold text-content"
           >
             <option value={0}>Off</option>
             <option value={1}>1 min</option>
@@ -180,11 +180,11 @@ export const SecuritySettingsTab: React.FC = () => {
           )}
         </div>
 
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+        <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
           {staffUsers.map((s) => (
-            <div key={s.id} className="p-3 flex items-center justify-between gap-2 bg-white dark:bg-neutral-900 text-xs">
+            <div key={s.id} className="p-3 flex items-center justify-between gap-2 bg-surface-raised text-xs">
               <div>
-                <p className="font-semibold text-neutral-900 dark:text-neutral-100">{s.name}</p>
+                <p className="font-semibold text-content">{s.name}</p>
                 <p className="text-[11px] text-neutral-500 capitalize">Role: {s.role}</p>
               </div>
               <div className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export const SecuritySettingsTab: React.FC = () => {
 
         {/* Add Staff Form */}
         {isOwnerOrManager && (
-          <form onSubmit={handleAddStaff} className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+          <form onSubmit={handleAddStaff} className="p-3.5 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
             <Input
               label="Staff Name"
               placeholder="e.g. Ramesh (Cashier)"
@@ -216,7 +216,7 @@ export const SecuritySettingsTab: React.FC = () => {
               <select
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as UserRole)}
-                className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
                 <option value="cashier">Cashier (POS & Khata)</option>
                 <option value="manager">Manager (Reports & Stock)</option>

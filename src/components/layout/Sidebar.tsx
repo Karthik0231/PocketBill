@@ -59,15 +59,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="hidden sm:flex flex-col w-56 lg:w-64 bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 shrink-0 select-none justify-between">
+    <aside className="hidden sm:flex flex-col w-56 lg:w-64 bg-surface-raised border-r border-border shrink-0 select-none justify-between">
       <div>
         {/* Brand Header */}
-        <div className="h-14 flex items-center px-4 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="h-14 flex items-center px-4 border-b border-border">
           <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-xs border border-brand-800 mr-2.5">
             PB
           </div>
           <div className="overflow-hidden">
-            <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100 tracking-tight block truncate">
+            <span className="font-bold text-sm text-content tracking-tight block truncate">
               PocketBill
             </span>
             <span className="text-[10px] text-brand-700 dark:text-brand-400 font-semibold uppercase tracking-wider block">
@@ -112,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     ? 'bg-[#162d24] text-white shadow-xs font-semibold'
                     : isBill
                     ? 'text-brand-900 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-neutral-800/80'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-100'
+                    : 'text-content-muted hover:bg-surface-subtle hover:text-neutral-900 dark:hover:text-neutral-100'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -135,9 +135,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom Footer Info & Quick Backup */}
-      <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5]/80 dark:bg-neutral-900/60">
+      <div className="p-3 border-t border-border bg-[#FAF8F5]/80 dark:bg-neutral-900/60">
         <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <div className="flex items-center gap-1.5 text-[11px] text-content-muted">
             <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
             <span className="font-medium truncate max-w-[120px]">{settings.business.name}</span>
           </div>

@@ -54,12 +54,12 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
             <p>No quotations saved yet. Add items to cart and click "Quote" to save an estimate.</p>
           </div>
         ) : (
-          <div className="max-h-[55vh] overflow-y-auto divide-y divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-xl">
+          <div className="max-h-[55vh] overflow-y-auto divide-y divide-border border border-border rounded-xl">
             {quotations.map((q) => (
-              <div key={q.id} className="p-3 bg-white dark:bg-neutral-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div key={q.id} className="p-3 bg-surface-raised flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-neutral-900 dark:text-neutral-100">{q.quoteNumber}</span>
+                    <span className="font-bold text-content">{q.quoteNumber}</span>
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${q.status === 'converted'
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'

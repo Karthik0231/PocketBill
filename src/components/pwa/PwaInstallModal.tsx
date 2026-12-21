@@ -46,19 +46,19 @@ export const PwaInstallModal: React.FC = () => {
 
         {/* Feature benefits list */}
         <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60">
+          <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <WifiOff className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400 mb-1" />
-            <span className="text-[11px] font-bold block text-neutral-800 dark:text-neutral-200">100% Offline</span>
+            <span className="text-[11px] font-bold block text-content">100% Offline</span>
             <span className="text-[10px] text-neutral-500 block">Zero internet needed</span>
           </div>
-          <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60">
+          <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <Zap className="w-4 h-4 mx-auto text-amber-500 mb-1" />
-            <span className="text-[11px] font-bold block text-neutral-800 dark:text-neutral-200">Instant Launch</span>
+            <span className="text-[11px] font-bold block text-content">Instant Launch</span>
             <span className="text-[10px] text-neutral-500 block">No browser bars</span>
           </div>
-          <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60">
+          <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <ShieldCheck className="w-4 h-4 mx-auto text-blue-500 mb-1" />
-            <span className="text-[11px] font-bold block text-neutral-800 dark:text-neutral-200">Data Safe</span>
+            <span className="text-[11px] font-bold block text-content">Data Safe</span>
             <span className="text-[10px] text-neutral-500 block">Stored locally</span>
           </div>
         </div>
@@ -84,13 +84,13 @@ export const PwaInstallModal: React.FC = () => {
 
         {/* Platform switcher tabs */}
         <div>
-          <div className="flex items-center gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-xs font-semibold">
+          <div className="flex items-center gap-1.5 p-1 bg-surface-subtle rounded-lg text-xs font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab('android')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'android'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -102,7 +102,7 @@ export const PwaInstallModal: React.FC = () => {
               onClick={() => setActiveTab('ios')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'ios'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -114,7 +114,7 @@ export const PwaInstallModal: React.FC = () => {
               onClick={() => setActiveTab('desktop')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'desktop'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -124,7 +124,7 @@ export const PwaInstallModal: React.FC = () => {
           </div>
 
           {/* Platform specific instructions */}
-          <div className="mt-3 p-3.5 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs space-y-2.5">
+          <div className="mt-3 p-3.5 bg-surface-subtle rounded-xl border border-border text-xs space-y-2.5">
             {selectedPlatform === 'android' && (
               <ol className="space-y-2 text-neutral-700 dark:text-neutral-300 list-decimal pl-4">
                 <li>
@@ -143,7 +143,7 @@ export const PwaInstallModal: React.FC = () => {
                     &quot;Install app&quot;
                   </span>
                   or
-                  <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                  <span className="font-bold text-content">
                     &quot;Add to Home screen&quot;
                   </span>.
                 </li>
@@ -189,7 +189,7 @@ export const PwaInstallModal: React.FC = () => {
         </div>
 
         {/* Footer actions */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={closeInstallGuide}>
             Close
           </Button>

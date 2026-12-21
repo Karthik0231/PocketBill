@@ -87,7 +87,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
     >
       <div className="space-y-4">
         {/* Step indicator pills */}
-        <div className="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-1.5">
             {TOUR_STEPS.map((s, idx) => (
               <button
@@ -99,7 +99,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                     ? 'bg-brand-700 text-white shadow-xs'
                     : idx < currentStepIndex
                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500'
+                    : 'bg-surface-subtle text-neutral-500'
                 }`}
               >
                 {s.step}
@@ -112,13 +112,13 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         </div>
 
         {/* Card Body */}
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-850/40 space-y-3">
+        <div className="p-4 rounded-xl border border-border bg-neutral-50/60 dark:bg-neutral-850/40 space-y-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-100 dark:bg-brand-950 text-brand-700 dark:text-brand-300 flex items-center justify-center shrink-0">
               <StepIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+              <h3 className="font-bold text-sm text-content">
                 {current.title}
               </h3>
               <p className="text-xs text-neutral-500">{current.summary}</p>
@@ -136,7 +136,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
         </div>
 
         {/* Footer actions */}
-        <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-between pt-2 border-t border-border">
           <Button
             variant="outline"
             size="sm"

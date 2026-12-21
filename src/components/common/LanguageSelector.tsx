@@ -61,12 +61,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             className="fixed inset-0 z-40 bg-neutral-950/20 backdrop-blur-2xs"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl z-50 overflow-hidden text-neutral-800 dark:text-neutral-100 animate-in fade-in zoom-in-95 duration-100 py-1.5">
-            <div className="px-3 py-1.5 border-b border-neutral-200 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          <div className="absolute right-0 top-full mt-1.5 w-56 bg-surface-raised border border-border rounded-xl shadow-xl z-50 overflow-hidden text-content animate-in fade-in zoom-in-95 duration-100 py-1.5">
+            <div className="px-3 py-1.5 border-b border-border text-[10px] font-bold uppercase tracking-wider text-content-muted">
               Select Language
             </div>
 
-            <div className="max-h-72 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800/60">
+            <div className="max-h-72 overflow-y-auto divide-y divide-border/60">
               {/* Primary Complete Locales */}
               <div className="py-1">
                 {supportedLocales
@@ -84,7 +84,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                         className={`w-full flex items-center justify-between px-3 py-2 text-xs text-left transition-colors ${
                           isSelected
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold'
-                            : 'hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                            : 'hover:bg-surface-subtle text-neutral-700 dark:text-neutral-300'
                         }`}
                       >
                         <div className="flex flex-col">
@@ -117,7 +117,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                         className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors ${
                           isSelected
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold'
-                            : 'hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                            : 'hover:bg-surface-subtle text-content-muted'
                         }`}
                       >
                         <div className="flex items-center gap-2">

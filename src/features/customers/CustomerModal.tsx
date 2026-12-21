@@ -112,15 +112,15 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         </div>
 
         {/* Optional Collapsible Details */}
-        <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           <button
             type="button"
             onClick={() => setShowBillingDetails(!showBillingDetails)}
-            className="w-full p-3.5 bg-neutral-50 dark:bg-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-between text-left transition-colors"
+            className="w-full p-3.5 bg-surface-subtle hover:bg-surface-subtle flex items-center justify-between text-left transition-colors"
           >
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-              <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">
+              <span className="font-bold text-xs text-content">
                 {tLang('customer.gstin')}, {tLang('customer.address')} & {tLang('settings.email')} ({tLang('common.optional')})
               </span>
             </div>
@@ -132,7 +132,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           </button>
 
           {showBillingDetails && (
-            <div className="p-4 space-y-3.5 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
+            <div className="p-4 space-y-3.5 bg-surface-raised border-t border-border">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
                   label={tLang('customer.gstin')}
@@ -147,7 +147,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                     {tLang('settings.state')}
                   </label>
                   <select
-                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
+                    className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
                     value={formData.state || 'Maharashtra'}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                   >
@@ -203,7 +203,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
         {/* Pack-Specific Customer Fields */}
         {activePack.customerFields && activePack.customerFields.length > 0 && (
-          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2.5">
+          <div className="border-t border-border pt-3 space-y-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
               {activePack.name} Details
             </span>
@@ -224,7 +224,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                             domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
                           })
                         }
-                        className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                        className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
                       >
                         <option value="">Select...</option>
                         {field.options.map((opt) => (
@@ -254,7 +254,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {tLang('btn.cancel')}
           </Button>

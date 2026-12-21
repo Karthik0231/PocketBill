@@ -111,7 +111,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       render: (c) => (
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+            <span className="font-semibold text-content">
               {c.name}
             </span>
             {c.gstin && (
@@ -143,7 +143,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       sortable: true,
       accessor: (c) => c.gstin || '',
       render: (c) => (
-        <span className="text-xs text-neutral-600 dark:text-neutral-400">
+        <span className="text-xs text-content-muted">
           {c.gstin ? c.gstin : <span className="text-neutral-300 dark:text-neutral-600">—</span>}
         </span>
       ),
@@ -154,7 +154,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       sortable: true,
       accessor: (c) => `${c.city || ''} ${c.state || ''}`,
       render: (c) => (
-        <div className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-1">
+        <div className="text-xs text-content-muted flex items-center gap-1">
           {c.city || c.state ? (
             <>
               <MapPin className="w-3 h-3 text-neutral-400 shrink-0" />
@@ -209,7 +209,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           ? c.totalPurchasesPaise
           : toPaise(c.totalPurchases || 0);
         return (
-          <span className="font-semibold text-xs text-neutral-800 dark:text-neutral-200 tabular-nums">
+          <span className="font-semibold text-xs text-content tabular-nums">
             ₹{formatPaiseToRupeeString(purchasesPaise)}
           </span>
         );
@@ -252,7 +252,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               setEditingCustomer(c);
               setIsModalOpen(true);
             }}
-            className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-surface-subtle transition-colors"
             title={tLang('btn.edit')}
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -261,7 +261,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           <button
             type="button"
             onClick={() => handleDeleteCustomer(c)}
-            className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-surface-subtle transition-colors"
             title={tLang('btn.delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -274,7 +274,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Top Filter & View Toggle Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-xs">
         {/* Balance Status Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
@@ -283,7 +283,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'all'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
             }`}
           >
             {tLang('customers.all_balances')} ({customers.length})
@@ -310,7 +310,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'zero_balance'
                 ? 'bg-emerald-700 text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
             }`}
           >
             {tLang('customers.cleared')}
@@ -319,13 +319,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
 
         {/* View Mode Toggle: Table vs Cards */}
         <div className="flex items-center gap-2 justify-end">
-          <div className="flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-800 text-xs">
+          <div className="flex items-center border border-border-strong rounded-lg p-0.5 bg-surface-subtle text-xs">
             <button
               type="button"
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-md ${
                 viewMode === 'table'
-                  ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
+                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
               title={tLang('customers.table_view')}
@@ -337,7 +337,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               onClick={() => setViewMode('cards')}
               className={`p-1.5 rounded-md ${
                 viewMode === 'cards'
-                  ? 'bg-white dark:bg-neutral-900 text-brand-700 dark:text-brand-300 shadow-xs'
+                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
               title={tLang('customers.card_view')}
@@ -406,7 +406,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
         /* CARDS GRID VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredCustomers.length === 0 ? (
-            <div className="col-span-full p-12 text-center bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+            <div className="col-span-full p-12 text-center bg-surface-raised rounded-xl border border-border">
               <Users className="w-10 h-10 text-neutral-300 dark:text-neutral-700 mx-auto mb-2" />
               <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
                 No customers found matching filter
@@ -416,12 +416,12 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             filteredCustomers.map((c) => (
               <div
                 key={c.id}
-                className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-3 flex flex-col justify-between"
+                className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                      <h4 className="font-bold text-sm text-content">
                         {c.name}
                       </h4>
                       {c.gstin && (
@@ -471,7 +471,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+                <div className="pt-2 border-t border-border flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-medium">
                       Outstanding

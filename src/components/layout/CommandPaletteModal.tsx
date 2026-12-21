@@ -385,14 +385,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         className="fixed inset-0 -z-10"
         onClick={onClose}
       />
-      <div className="w-full max-w-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-150">
+      <div className="w-full max-w-xl bg-surface-raised border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-150">
         {/* Search Input Bar */}
-        <div className="flex items-center px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850/50">
+        <div className="flex items-center px-4 py-3 border-b border-border bg-neutral-50/50 dark:bg-neutral-850/50">
           <Search className="w-5 h-5 text-neutral-400 shrink-0" />
           <input
             ref={inputRef}
             type="text"
-            className="w-full ml-3 bg-transparent text-sm sm:text-base text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-hidden"
+            className="w-full ml-3 bg-transparent text-sm sm:text-base text-content placeholder-neutral-400 focus:outline-hidden"
             placeholder="Search commands, screens, or products... (Esc to close)"
             value={query}
             onChange={(e) => {
@@ -401,15 +401,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             }}
             onKeyDown={handleKeyDown}
           />
-          <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold text-neutral-400 bg-neutral-200 dark:bg-neutral-800 rounded border border-neutral-300 dark:border-neutral-700">
+          <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold text-neutral-400 bg-neutral-200 dark:bg-neutral-800 rounded border border-border-strong">
             ESC
           </kbd>
         </div>
 
         {/* Results List */}
-        <div className="overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800/60 p-2 space-y-1">
+        <div className="overflow-y-auto divide-y divide-border/60 p-2 space-y-1">
           {allItems.length === 0 ? (
-            <div className="p-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="p-8 text-center text-xs text-content-muted">
               No matching actions or products found.
             </div>
           ) : (
@@ -430,7 +430,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors ${
                       isSelected
                         ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
-                        : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/70 text-neutral-700 dark:text-neutral-300'
+                        : 'hover:bg-surface-subtle/70 text-neutral-700 dark:text-neutral-300'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -438,7 +438,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                           isSelected
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                            : 'bg-surface-subtle text-content-muted'
                         }`}
                       >
                         <IconComponent className="w-4 h-4" />
@@ -451,7 +451,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       </div>
                     </div>
                     {act.shortcut && (
-                      <kbd className="text-[10px] px-2 py-0.5 rounded font-mono bg-neutral-200/70 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-300 dark:border-neutral-700">
+                      <kbd className="text-[10px] px-2 py-0.5 rounded font-mono bg-neutral-200/70 dark:bg-neutral-800 text-content-muted border border-border-strong">
                         {act.shortcut}
                       </kbd>
                     )}
@@ -474,7 +474,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors ${
                     isSelected
                       ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
-                      : 'hover:bg-neutral-100 dark:hover:bg-neutral-800/70 text-neutral-700 dark:text-neutral-300'
+                      : 'hover:bg-surface-subtle/70 text-neutral-700 dark:text-neutral-300'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -499,7 +499,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Footer Hints */}
-        <div className="px-4 py-2 bg-neutral-50 dark:bg-neutral-850 border-t border-neutral-200 dark:border-neutral-800 text-[10px] text-neutral-400 flex items-center justify-between">
+        <div className="px-4 py-2 bg-surface-subtle border-t border-border text-[10px] text-neutral-400 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span>
               <kbd className="font-semibold text-neutral-600 dark:text-neutral-300">↑↓</kbd> Navigate

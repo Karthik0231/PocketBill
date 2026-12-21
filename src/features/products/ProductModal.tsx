@@ -196,7 +196,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 {tLang('product.unit')}
               </label>
               <select
-                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
+                className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
                 value={formData.unit || 'pcs'}
                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
               >
@@ -217,7 +217,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <input
                 type="text"
                 list="categories-list"
-                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 value={formData.category || ''}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 placeholder="e.g. Grocery, Snacks, Dairy"
@@ -245,15 +245,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         {/* 2. Expandable Advanced / GST Details */}
-        <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           <button
             type="button"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="w-full p-3.5 bg-neutral-50 dark:bg-neutral-850 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-between text-left transition-colors"
+            className="w-full p-3.5 bg-surface-subtle hover:bg-surface-subtle flex items-center justify-between text-left transition-colors"
           >
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-              <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">
+              <span className="font-bold text-xs text-content">
                 GST, MRP, Cost Price & Barcode (Optional)
               </span>
             </div>
@@ -265,7 +265,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </button>
 
           {showAdvanced && (
-            <div className="p-4 space-y-3.5 bg-white dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
+            <div className="p-4 space-y-3.5 bg-surface-raised border-t border-border">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
                   label="MRP (₹)"
@@ -298,7 +298,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     GST Tax Rate
                   </label>
                   <select
-                    className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
+                    className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
                     value={formData.gstRate ?? 0}
                     onChange={(e) => setFormData({ ...formData, gstRate: parseFloat(e.target.value) as TaxRate })}
                   >
@@ -314,13 +314,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                     Tax Calculation
                   </label>
-                  <div className="flex rounded-lg border border-neutral-300 dark:border-neutral-700 p-0.5 bg-neutral-100 dark:bg-neutral-800 h-10 items-center">
+                  <div className="flex rounded-lg border border-border-strong p-0.5 bg-surface-subtle h-10 items-center">
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, pricingType: 'inclusive' })}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${
                         formData.pricingType === 'inclusive'
-                          ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs font-bold'
+                          ? 'bg-surface-raised text-content shadow-xs font-bold'
                           : 'text-neutral-500'
                       }`}
                     >
@@ -331,7 +331,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       onClick={() => setFormData({ ...formData, pricingType: 'exclusive' })}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${
                         formData.pricingType === 'exclusive'
-                          ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs font-bold'
+                          ? 'bg-surface-raised text-content shadow-xs font-bold'
                           : 'text-neutral-500'
                       }`}
                     >
@@ -397,7 +397,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
         {/* Pack-Specific Fields (Batch/Expiry, Size/Color, IMEI, etc.) */}
         {activePack.productFields && activePack.productFields.length > 0 && (
-          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2.5">
+          <div className="border-t border-border pt-3 space-y-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
               {activePack.name} Fields
             </span>
@@ -436,7 +436,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
                           })
                         }
-                        className="w-full h-9 px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs text-neutral-900 dark:text-neutral-100"
+                        className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
                       >
                         <option value="">Select...</option>
                         {field.options.map((opt) => (
@@ -493,7 +493,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {tLang('btn.cancel')}
           </Button>

@@ -57,7 +57,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search shortcuts (e.g. payment, undo, language)..."
             autoFocus
-            className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-border-strong bg-surface-raised text-content focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -72,11 +72,11 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
                 <h4 className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">
                   {grp.group}
                 </h4>
-                <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg px-3">
+                <div className="divide-y divide-border border border-border rounded-lg px-3">
                   {filtered.map((s) => (
                     <div key={s.key} className="py-2 flex items-center justify-between text-xs gap-3">
                       <span className="text-neutral-700 dark:text-neutral-300 font-medium">{s.desc}</span>
-                      <kbd className="px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-700 rounded font-semibold text-[11px] shadow-2xs shrink-0 whitespace-nowrap">
+                      <kbd className="px-2 py-0.5 bg-surface-subtle text-content border border-border-strong rounded font-semibold text-[11px] shadow-2xs shrink-0 whitespace-nowrap">
                         {s.key}
                       </kbd>
                     </div>

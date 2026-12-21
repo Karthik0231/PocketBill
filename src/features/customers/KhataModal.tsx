@@ -309,7 +309,7 @@ Phone: ${settings.business.phone}`;
                       className={`flex-1 py-1.5 text-xs font-semibold rounded-lg border uppercase transition-colors ${
                         collectMethod === mode
                           ? 'bg-brand-700 text-white border-brand-700'
-                          : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                          : 'bg-surface-raised border-border text-neutral-700 dark:text-neutral-300'
                       }`}
                     >
                       {mode === 'bank_transfer' ? 'Bank' : mode}
@@ -373,7 +373,7 @@ Phone: ${settings.business.phone}`;
               {transactions.map((tx) => (
                 <div
                   key={tx.id}
-                  className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 flex items-center justify-between gap-3 text-xs"
+                  className="p-3 rounded-lg border border-border bg-surface-raised/50 flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
                     <div
@@ -390,7 +390,7 @@ Phone: ${settings.business.phone}`;
                       )}
                     </div>
                     <div className="space-y-0.5">
-                      <p className="font-semibold text-neutral-800 dark:text-neutral-200">
+                      <p className="font-semibold text-content">
                         {tx.type === 'debit' ? 'Credit Purchase (Udhar)' : 'Payment Received'}
                         {tx.invoiceNumber ? ` • Invoice #${tx.invoiceNumber}` : ''}
                       </p>
@@ -423,7 +423,7 @@ Phone: ${settings.business.phone}`;
           )}
         </div>
 
-        <div className="pt-2 flex justify-end border-t border-neutral-100 dark:border-neutral-800">
+        <div className="pt-2 flex justify-end border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
             Close
           </Button>

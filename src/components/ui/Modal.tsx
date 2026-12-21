@@ -45,25 +45,25 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/55 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-surface-raised dark:bg-neutral-900 rounded-2xl shadow-2xl border border-border z-10 overflow-hidden flex flex-col max-h-[92vh]`}
+        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-surface-raised rounded-xl shadow-2xl border border-border z-10 overflow-hidden flex flex-col max-h-[92vh]`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle dark:bg-neutral-850">
-          <h3 className="text-base sm:text-lg font-bold text-content">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-border bg-surface-subtle/70">
+          <h3 className="text-sm sm:text-base font-bold text-content tracking-tight">
             {title}
           </h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
+            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -75,4 +75,3 @@ export const Modal: React.FC<ModalProps> = ({
     </div>
   );
 };
-

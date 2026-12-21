@@ -242,26 +242,26 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
   }, [slots, stylists, commissionPct]);
 
   return (
-    <div className="h-full overflow-y-auto bg-neutral-50 dark:bg-neutral-950 p-4 md:p-6 space-y-6">
+    <div className="h-full overflow-y-auto bg-surface p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 flex items-center gap-2">
+          <h1 className="text-xl font-bold text-content flex items-center gap-2">
             <Scissors className="w-5 h-5 text-brand-600" />
             <span>{tLang('salon.title')}</span>
           </h1>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-content-muted">
             {tLang('salon.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2.5 py-1.5">
+          <div className="flex items-center gap-1.5 bg-surface-raised border border-border rounded-lg px-2.5 py-1.5">
             <Calendar className="w-4 h-4 text-neutral-500" />
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="text-xs bg-transparent text-neutral-900 dark:text-neutral-100 outline-none"
+              className="text-xs bg-transparent text-content outline-none"
             />
           </div>
           <form onSubmit={handleAddStylist} className="flex items-center gap-1.5">
@@ -284,12 +284,12 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         {commissionSummary.map(([stylistName, stat]) => (
           <div
             key={stylistName}
-            className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 flex items-center justify-between"
+            className="bg-surface-raised border border-border rounded-xl p-3.5 flex items-center justify-between"
           >
             <div>
               <div className="flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-brand-600" />
-                <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100">{stylistName}</span>
+                <span className="font-bold text-sm text-content">{stylistName}</span>
               </div>
               <div className="text-[11px] text-neutral-500 mt-1">
                 {stat.completedCount} completed | Rev {formatCurrency(stat.revenuePaise)}
@@ -312,8 +312,8 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             )}
           </div>
         ))}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 flex items-center justify-between">
-          <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+        <div className="bg-surface-raised border border-border rounded-xl p-3.5 flex items-center justify-between">
+          <span className="text-xs font-semibold text-content-muted">
             {tLang('salon.commission_pct')}
           </span>
           <input
@@ -322,7 +322,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             max={100}
             value={commissionPct}
             onChange={(e) => setCommissionPct(Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0)))}
-            className="w-16 px-2 py-1 text-xs font-bold text-center border border-neutral-300 dark:border-neutral-700 rounded bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100"
+            className="w-16 px-2 py-1 text-xs font-bold text-center border border-border-strong rounded bg-surface text-content"
           />
         </div>
       </div>
@@ -331,10 +331,10 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       {bookingTarget && (
         <form
           onSubmit={handleBookSlot}
-          className="bg-white dark:bg-neutral-900 border-2 border-brand-500 rounded-xl p-4 space-y-3"
+          className="bg-surface-raised border-2 border-brand-500 rounded-xl p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+            <span className="text-sm font-bold text-content">
               {bookingTarget.slotTime} — {bookingTarget.stylistName}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setBookingTarget(null)}>
@@ -356,7 +356,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <select
               value={selectedServiceId}
               onChange={(e) => setSelectedServiceId(e.target.value)}
-              className="px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100"
+              className="px-3 py-2 text-xs rounded-lg border border-border-strong bg-white dark:bg-neutral-950 text-content"
             >
               <option value="">General Service</option>
               {services.map((s) => (
@@ -375,13 +375,13 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       )}
 
       {/* Appointment Grid */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-x-auto">
+      <div className="bg-surface-raised border border-border rounded-xl overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
-              <th className="p-3 text-xs font-bold text-neutral-600 dark:text-neutral-400 w-28">Time</th>
+            <tr className="border-b border-border bg-surface">
+              <th className="p-3 text-xs font-bold text-content-muted w-28">Time</th>
               {stylists.map((st) => (
-                <th key={st} className="p-3 text-xs font-bold text-neutral-800 dark:text-neutral-200 min-w-[180px]">
+                <th key={st} className="p-3 text-xs font-bold text-content min-w-[180px]">
                   {st}
                 </th>
               ))}
@@ -389,8 +389,8 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
           </thead>
           <tbody>
             {Array.from(new Set(slots.map((s) => s.slotTime))).map((time) => (
-              <tr key={time} className="border-b border-neutral-100 dark:border-neutral-800/60">
-                <td className="p-3 text-xs font-semibold text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+              <tr key={time} className="border-b border-border/60">
+                <td className="p-3 text-xs font-semibold text-content-muted whitespace-nowrap">
                   <span className="flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" />
                     {time}
@@ -415,30 +415,30 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                           <button
                             type="button"
                             onClick={() => setBookingTarget({ slotTime: slot.slotTime, stylistName: slot.stylistName })}
-                            className="w-full text-left text-neutral-500 dark:text-neutral-400 hover:text-brand-600 font-medium"
+                            className="w-full text-left text-content-muted hover:text-brand-600 font-medium"
                           >
                             {tLang('salon.book_slot')}
                           </button>
                         ) : (
                           <>
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-bold text-neutral-900 dark:text-neutral-100 truncate">
+                              <span className="font-bold text-content truncate">
                                 {slot.clientName}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => cycleStatus(slot)}
-                                className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/80 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
+                                className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/80 dark:bg-neutral-900 border border-border-strong"
                                 title="Click to advance status"
                               >
                                 {slot.status}
                               </button>
                             </div>
-                            <div className="text-[11px] text-neutral-600 dark:text-neutral-400 truncate">
+                            <div className="text-[11px] text-content-muted truncate">
                               {slot.serviceName}
                             </div>
                             <div className="flex items-center justify-between pt-1">
-                              <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                              <span className="font-semibold text-content">
                                 {slot.servicePricePaise ? formatCurrency(slot.servicePricePaise) : ''}
                               </span>
                               <Button

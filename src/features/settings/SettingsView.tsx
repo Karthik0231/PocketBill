@@ -366,9 +366,9 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-12">
       {/* Top Banner with Preset Wizard */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+          <h2 className="font-bold text-sm sm:text-base text-content flex items-center gap-1.5">
             <Store className="w-4 h-4 text-brand-700 dark:text-brand-400" />
             <span>Store Configuration & Preferences</span>
           </h2>
@@ -418,7 +418,7 @@ export const SettingsView: React.FC = () => {
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition-all shrink-0 ${activeTab === tab.id
                   ? 'bg-[#162d24] text-white shadow-xs font-semibold'
-                  : 'bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100'
+                  : 'bg-surface-raised border border-border text-content-muted hover:bg-neutral-100'
                 }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -439,7 +439,7 @@ export const SettingsView: React.FC = () => {
           }}
         />
       ) : (
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
           {/* Tab 1: Business Profile */}
         {activeTab === 'business' && (
           <div className="space-y-4">
@@ -447,7 +447,7 @@ export const SettingsView: React.FC = () => {
             <div className="p-4 rounded-xl border border-brand-200 dark:border-brand-900/60 bg-brand-50/40 dark:bg-brand-950/20 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                  <h4 className="font-bold text-sm text-content flex items-center gap-1.5">
                     <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
                     <span>Business Domain & Industry Pack</span>
                   </h4>
@@ -459,7 +459,7 @@ export const SettingsView: React.FC = () => {
                   size="sm"
                   variant="outline"
                   onClick={() => setIsFirstRunWizardOpen(true)}
-                  className="shrink-0 text-xs gap-1 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-white dark:bg-neutral-900"
+                  className="shrink-0 text-xs gap-1 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-surface-raised"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-brand-600" />
                   <span>Setup Wizard</span>
@@ -484,11 +484,11 @@ export const SettingsView: React.FC = () => {
                       className={`p-2.5 rounded-lg border text-left flex flex-col justify-between transition-all ${
                         isCurrent
                           ? 'border-brand-600 dark:border-brand-500 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500 shadow-xs'
-                          : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-brand-400'
+                          : 'border-border bg-surface-raised hover:border-brand-400'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 line-clamp-1">
+                        <span className="font-bold text-xs text-content line-clamp-1">
                           {pack.name}
                         </span>
                         {isCurrent && (
@@ -504,7 +504,7 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+            <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
               {tLang('settings.tab_business')}
             </h3>
 
@@ -584,7 +584,7 @@ export const SettingsView: React.FC = () => {
                   {tLang('settings.state')}
                 </label>
                 <select
-                  className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+                  className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
                   value={formData.business.state}
                   onChange={(e) =>
                     setFormData({
@@ -603,7 +603,7 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+            <h4 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 pt-3 border-t border-border">
               {tLang('settings.bank_details')}
             </h4>
 
@@ -706,7 +706,7 @@ export const SettingsView: React.FC = () => {
         {/* Tab 2: Invoice & Print Settings */}
         {activeTab === 'invoice' && (
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+            <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
               Invoice Formatting & Numbering
             </h3>
 
@@ -740,7 +740,7 @@ export const SettingsView: React.FC = () => {
                   Default Receipt Format
                 </label>
                 <select
-                  className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+                  className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
                   value={formData.invoice.receiptSize}
                   onChange={(e) =>
                     setFormData({
@@ -773,7 +773,7 @@ export const SettingsView: React.FC = () => {
               </label>
               <textarea
                 rows={3}
-                className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs p-3"
+                className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs p-3"
                 value={formData.invoice.termsAndConditions}
                 onChange={(e) =>
                   setFormData({
@@ -836,7 +836,7 @@ export const SettingsView: React.FC = () => {
         {/* Tab 3: GST Settings */}
         {activeTab === 'tax' && (
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+            <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
               Goods and Services Tax (GST) Engine Settings
             </h3>
 
@@ -844,14 +844,14 @@ export const SettingsView: React.FC = () => {
               <span className="font-semibold text-brand-900 dark:text-brand-300 block">
                 Statutory Notice:
               </span>
-              <p className="text-neutral-600 dark:text-neutral-400">
+              <p className="text-content-muted">
                 Tax calculation rules are configurable. Please verify applicable GST rates, invoice numbering rules, and thresholds with your tax advisor.
               </p>
             </div>
 
-            <div className="flex items-center justify-between py-2 border-b border-neutral-100 dark:border-neutral-800">
+            <div className="flex items-center justify-between py-2 border-b border-border">
               <div>
-                <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                <span className="text-xs font-semibold text-content">
                   Enable GST Calculations
                 </span>
                 <p className="text-[11px] text-neutral-500">
@@ -877,7 +877,7 @@ export const SettingsView: React.FC = () => {
                   Default Product Pricing Mode
                 </label>
                 <select
-                  className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+                  className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
                   value={formData.tax.defaultPricingType}
                   onChange={(e) =>
                     setFormData({
@@ -896,7 +896,7 @@ export const SettingsView: React.FC = () => {
                   Default GST Slab
                 </label>
                 <select
-                  className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-sm h-9 px-3"
+                  className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
                   value={formData.tax.defaultGstRate}
                   onChange={(e) =>
                     setFormData({
@@ -920,7 +920,7 @@ export const SettingsView: React.FC = () => {
         {activeTab === 'billing' && (
           <div className="space-y-5">
             <div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-1">
+              <h3 className="text-sm font-semibold text-content pb-1">
                 Point of Sale Experience Level
               </h3>
               <p className="text-xs text-neutral-500 mb-3">
@@ -948,12 +948,12 @@ export const SettingsView: React.FC = () => {
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       (formData.billing.experienceMode || 'standard') === m.id
                         ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 ring-1 ring-brand-500'
-                        : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                        : 'border-border hover:border-neutral-300'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100">{m.title}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-semibold">{m.badge}</span>
+                      <span className="font-bold text-xs text-content">{m.title}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-subtle text-neutral-600 dark:text-neutral-300 font-semibold">{m.badge}</span>
                     </div>
                     <p className="text-[11px] text-neutral-500 leading-relaxed mt-1">{m.desc}</p>
                   </button>
@@ -961,14 +961,14 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 pb-2 border-b border-neutral-100 dark:border-neutral-800 pt-2">
+            <h3 className="text-sm font-semibold text-content pb-2 border-b border-border pt-2">
               Point of Sale Operation Controls
             </h3>
 
-            <div className="space-y-3 divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+            <div className="space-y-3 divide-y divide-border text-xs">
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Track Inventory Automatically
                   </span>
                   <p className="text-neutral-500">Auto-deduct stock when invoice is finalized</p>
@@ -988,7 +988,7 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Allow Negative Stock
                   </span>
                   <p className="text-neutral-500">Allow billing even when stock reaches 0</p>
@@ -1008,7 +1008,7 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Allow Price Editing in POS
                   </span>
                   <p className="text-neutral-500">Cashier can edit unit prices during billing</p>
@@ -1028,7 +1028,7 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                  <span className="font-semibold text-content flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4 text-brand-600" />
                     <span>Virtual Digital Voice Soundbox</span>
                   </span>
@@ -1050,13 +1050,13 @@ export const SettingsView: React.FC = () => {
               {formData.billing.voiceAnnounce !== false && (
                 <div className="flex items-center justify-between py-2 pl-6">
                   <div>
-                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    <span className="font-semibold text-content">
                       Soundbox Voice Language
                     </span>
                     <p className="text-neutral-500">Language for spoken payment announcements</p>
                   </div>
                   <select
-                    className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-8 px-2.5"
+                    className="rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-8 px-2.5"
                     value={formData.billing.voiceLanguage || 'en-IN'}
                     onChange={(e) =>
                       setFormData({
@@ -1076,7 +1076,7 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Display MRP & Customer Savings on Bill
                   </span>
                   <p className="text-neutral-500">Prints "You Saved ₹XX (X%)" prominently on receipts</p>
@@ -1100,7 +1100,7 @@ export const SettingsView: React.FC = () => {
 
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Audio Feedback
                   </span>
                   <p className="text-neutral-500">Chime on bill checkout and item add</p>
@@ -1118,15 +1118,15 @@ export const SettingsView: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between py-2 border-t border-neutral-100 dark:border-neutral-800">
+              <div className="flex items-center justify-between py-2 border-t border-border">
                 <div>
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span className="font-semibold text-content">
                     Application Text Size (Accessibility)
                   </span>
                   <p className="text-neutral-500">Increase font sizes across POS and forms for easier counter viewing</p>
                 </div>
                 <select
-                  className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 text-xs h-8 px-2.5 font-medium"
+                  className="rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-8 px-2.5 font-medium"
                   value={formData.ui.textSize || 'normal'}
                   onChange={(e) =>
                     setFormData({
@@ -1146,9 +1146,9 @@ export const SettingsView: React.FC = () => {
         {/* Tab 5: Storage Intelligence, Data Management & Backup */}
         {activeTab === 'data' && (
           <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-neutral-100 dark:border-neutral-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border">
               <div>
-                <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                <h3 className="text-sm font-semibold text-content">
                   Storage Intelligence & Data Management
                 </h3>
                 <p className="text-xs text-neutral-500">
@@ -1187,7 +1187,7 @@ export const SettingsView: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                    <h4 className="font-bold text-sm text-content">
                       PocketBill Offline App (PWA)
                     </h4>
                     {isInstalled ? (
@@ -1201,7 +1201,7 @@ export const SettingsView: React.FC = () => {
                       </Pill>
                     )}
                   </div>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                  <p className="text-xs text-content-muted mt-0.5">
                     {isInstalled
                       ? 'PocketBill is running as an installed standalone app with direct hardware and offline storage access.'
                       : 'Install PocketBill to launch full-screen directly from your desktop or phone home screen without internet.'}
@@ -1233,9 +1233,9 @@ export const SettingsView: React.FC = () => {
 
             {/* Storage Usage Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+              <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Product Catalog</p>
-                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                <p className="text-lg font-bold text-content">
                   {storageMetrics?.productsCount || 0} items
                 </p>
                 <p className="text-[10px] text-neutral-400">
@@ -1243,9 +1243,9 @@ export const SettingsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+              <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Invoices & Bills</p>
-                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                <p className="text-lg font-bold text-content">
                   {storageMetrics?.invoicesCount || 0} bills
                 </p>
                 <p className="text-[10px] text-neutral-400">
@@ -1253,9 +1253,9 @@ export const SettingsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+              <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Customers & Khata</p>
-                <p className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+                <p className="text-lg font-bold text-content">
                   {storageMetrics?.customersCount || 0} customers
                 </p>
                 <p className="text-[10px] text-neutral-400">
@@ -1263,7 +1263,7 @@ export const SettingsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+              <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Est. PocketBill Footprint</p>
                 <p className="text-lg font-bold text-brand-700 dark:text-brand-400">
                   ~{storageMetrics?.totalAppSizeKB || 0} KB
@@ -1276,7 +1276,7 @@ export const SettingsView: React.FC = () => {
 
             {/* Browser Storage Quota Bar */}
             {storageEstimate && (
-              <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-2">
+              <div className="p-3.5 rounded-xl border border-border bg-surface-raised space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                     <HardDrive className="w-4 h-4 text-emerald-600" />
@@ -1287,7 +1287,7 @@ export const SettingsView: React.FC = () => {
                     {Math.max(0.01, (storageEstimate.usageMB / storageEstimate.quotaMB) * 100).toFixed(2)}%)
                   </span>
                 </div>
-                <div className="w-full bg-neutral-100 dark:bg-neutral-800 h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-surface-subtle h-2 rounded-full overflow-hidden">
                   <div
                     className="bg-emerald-500 h-full rounded-full transition-all"
                     style={{
@@ -1331,10 +1331,10 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {/* iOS Safari Storage Purge Notice */}
-            <div className="p-3 bg-neutral-50 dark:bg-neutral-850 border border-neutral-200 dark:border-neutral-800 rounded-xl flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300">
+            <div className="p-3 bg-surface-subtle border border-border rounded-xl flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300">
               <ShieldAlert className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-semibold text-neutral-900 dark:text-neutral-100">iOS / Mobile Safari Storage Notice:</span>
+                <span className="font-semibold text-content">iOS / Mobile Safari Storage Notice:</span>
                 <p className="text-neutral-500">
                   Apple WebKit may automatically purge IndexedDB data after 7 days without user interaction. To ensure permanent data safety, enable Persistent Storage above, add PocketBill to your Home Screen, and export regular offline backups.
                 </p>
@@ -1348,9 +1348,9 @@ export const SettingsView: React.FC = () => {
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                    <span className="text-xs font-bold text-content">
                       Full System JSON Backup
                     </span>
                     <span className="text-[10px] text-neutral-400">v2.0 Compatible</span>
@@ -1370,9 +1370,9 @@ export const SettingsView: React.FC = () => {
                   </Button>
                 </div>
 
-                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                    <span className="text-xs font-bold text-content">
                       Restore System from Backup
                     </span>
                     <span className="text-[10px] text-neutral-400">Safe Merge</span>
@@ -1399,9 +1399,9 @@ export const SettingsView: React.FC = () => {
                   </Button>
                 </div>
 
-                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
+                <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-content flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-brand-600" />
                       <span>AES-256 Encrypted Backup</span>
                     </span>
@@ -1418,7 +1418,7 @@ export const SettingsView: React.FC = () => {
                       setEncryptedModalMode('export');
                       setIsEncryptedModalOpen(true);
                     }}
-                    className="gap-1.5 bg-[#162d24] hover:bg-[#1f3f33] text-white"
+                    className="gap-1.5 bg-accent hover:bg-accent-hover text-white"
                   >
                     <Lock className="w-4 h-4 text-gold-300" />
                     <span>Export Encrypted (.pbenc)</span>
@@ -1445,8 +1445,8 @@ export const SettingsView: React.FC = () => {
                   </Button>
                 </div>
 
-                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
-                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 block">
+                <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
+                  <span className="text-xs font-bold text-content block">
                     Export Invoices to CSV
                   </span>
                   <p className="text-[11px] text-neutral-500">
@@ -1464,8 +1464,8 @@ export const SettingsView: React.FC = () => {
                   </Button>
                 </div>
 
-                <div className="p-3.5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 space-y-2">
-                  <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 block">
+                <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
+                  <span className="text-xs font-bold text-content block">
                     Export Products to CSV
                   </span>
                   <p className="text-[11px] text-neutral-500">
@@ -1486,14 +1486,14 @@ export const SettingsView: React.FC = () => {
             </div>
 
             {/* Clear Data & Reset */}
-            <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2.5">
+            <div className="pt-3 border-t border-border space-y-2.5">
               <span className="text-xs font-bold text-rose-600 block">Danger Zone</span>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleClearDemoData}
-                  className="text-neutral-600 dark:text-neutral-400 text-xs"
+                  className="text-content-muted text-xs"
                 >
                   <Trash2 className="w-3.5 h-3.5 mr-1" />
                   <span>Clear Demo Products & Customers</span>
@@ -1517,7 +1517,7 @@ export const SettingsView: React.FC = () => {
 
         {/* Global Save Button */}
         {activeTab !== 'data' && activeTab !== 'security' && (
-          <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
+          <div className="pt-4 border-t border-border flex justify-end">
             <Button
               type="button"
               variant="primary"

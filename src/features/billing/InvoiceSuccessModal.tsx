@@ -91,7 +91,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
           <h3 className="text-xl font-bold tracking-tight text-[#162d24] dark:text-emerald-400">
             {invoice.invoiceNumber}
           </h3>
-          <div className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 mt-1">
+          <div className="text-2xl font-bold tracking-tight text-content mt-1">
             {formatCurrency(invoice.grandTotalPaise)}
           </div>
           <p className="text-xs text-neutral-500 mt-1">
@@ -129,7 +129,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
         </div>
 
         {/* Alternative Size Options */}
-        <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-1.5">
+        <div className="border-t border-border pt-3 space-y-1.5">
           <span className="text-[11px] font-medium text-neutral-500 block text-left">
             Other Print Formats:
           </span>
@@ -137,7 +137,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
             <button
               onClick={() => handlePrint('80mm')}
               disabled={isPrinting}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
               <span className="text-xs font-semibold">80mm POS</span>
               <span className="text-[9px] text-neutral-400">Counter</span>
@@ -146,7 +146,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
             <button
               onClick={() => handlePrint('58mm')}
               disabled={isPrinting}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
               <span className="text-xs font-semibold">58mm Pocket</span>
               <span className="text-[9px] text-neutral-400">Mobile</span>
@@ -155,7 +155,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
             <button
               onClick={() => handlePrint('a4')}
               disabled={isPrinting}
-              className="flex flex-col items-center justify-center p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50"
+              className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
               <span className="text-xs font-semibold">A4 Full Bill</span>
               <span className="text-[9px] text-neutral-400">Tax Invoice</span>
@@ -201,7 +201,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="pt-2 border-t border-border">
           <Button variant="primary" size="md" fullWidth onClick={onNewBill}>
             <PlusCircle className="w-4 h-4 mr-2" />
             <span>Start Next Bill</span>

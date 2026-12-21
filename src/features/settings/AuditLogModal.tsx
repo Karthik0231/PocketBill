@@ -84,7 +84,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
               placeholder="Search actions, staff or details..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-neutral-100 dark:bg-neutral-800 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 focus:outline-hidden"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-subtle rounded-lg border border-border-strong text-content focus:outline-hidden"
             />
           </div>
 
@@ -92,7 +92,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
             <select
               value={selectedSeverity}
               onChange={(e) => setSelectedSeverity(e.target.value)}
-              className="text-xs px-2.5 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 focus:outline-hidden"
+              className="text-xs px-2.5 py-1.5 rounded-lg bg-surface-subtle border border-border-strong text-neutral-700 dark:text-neutral-300 focus:outline-hidden"
             >
               <option value="all">All Severities</option>
               <option value="critical">Critical</option>
@@ -114,14 +114,14 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Audit Log Table */}
-        <div className="border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden max-h-96 overflow-y-auto">
+        <div className="border border-border rounded-xl overflow-hidden max-h-96 overflow-y-auto">
           {filteredLogs.length === 0 ? (
-            <div className="p-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="p-8 text-center text-xs text-content-muted">
               No audit log entries recorded matching current criteria.
             </div>
           ) : (
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-neutral-50 dark:bg-neutral-850 sticky top-0 border-b border-neutral-200 dark:border-neutral-800 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+              <thead className="bg-surface-subtle sticky top-0 border-b border-border text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-3">Timestamp</th>
                   <th className="py-2.5 px-3">Actor</th>
@@ -130,22 +130,22 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
                   <th className="py-2.5 px-3">Severity</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800/60 font-mono">
+              <tbody className="divide-y divide-border/60 font-mono">
                 {filteredLogs.map((log, idx) => (
                   <tr
                     key={log.id || idx}
-                    className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors"
+                    className="hover:bg-surface-subtle/40 transition-colors"
                   >
                     <td className="py-2.5 px-3 text-neutral-500 text-[11px] whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 font-sans font-medium text-neutral-900 dark:text-neutral-100 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-sans font-medium text-content whitespace-nowrap">
                       {log.actorName} ({log.actorRole})
                     </td>
-                    <td className="py-2.5 px-3 font-sans font-semibold text-neutral-800 dark:text-neutral-200">
+                    <td className="py-2.5 px-3 font-sans font-semibold text-content">
                       {log.action}
                     </td>
-                    <td className="py-2.5 px-3 font-sans text-neutral-600 dark:text-neutral-400 text-[11px]">
+                    <td className="py-2.5 px-3 font-sans text-content-muted text-[11px]">
                       {log.details}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">{getSeverityBadge(log.severity)}</td>

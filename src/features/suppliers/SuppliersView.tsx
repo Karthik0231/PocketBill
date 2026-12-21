@@ -126,14 +126,14 @@ export const SuppliersView: React.FC = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-neutral-50 dark:bg-neutral-950 p-4 md:p-6 space-y-6">
+    <div className="h-full overflow-y-auto bg-surface p-4 md:p-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 flex items-center gap-2">
+          <h1 className="text-xl font-bold text-content flex items-center gap-2">
             <Truck className="w-5 h-5 text-brand-600" />
             <span>{tLang('suppliers.title')}</span>
           </h1>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-content-muted">
             {tLang('suppliers.subtitle')}
           </p>
         </div>
@@ -146,27 +146,27 @@ export const SuppliersView: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{tLang('suppliers.total_purchases')}</span>
-          <div className="text-lg font-bold text-neutral-900 dark:text-neutral-50 mt-1">
+        <div className="bg-surface-raised border border-border rounded-xl p-4">
+          <span className="text-xs text-content-muted">{tLang('suppliers.total_purchases')}</span>
+          <div className="text-lg font-bold text-content mt-1">
             {formatCurrency(totals.totalPurchasesPaise)}
           </div>
         </div>
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{tLang('suppliers.total_payable')}</span>
+        <div className="bg-surface-raised border border-border rounded-xl p-4">
+          <span className="text-xs text-content-muted">{tLang('suppliers.total_payable')}</span>
           <div className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-1">
             {formatCurrency(totals.totalPayablePaise)}
           </div>
         </div>
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{tLang('suppliers.input_gst_itc')}</span>
+        <div className="bg-surface-raised border border-border rounded-xl p-4">
+          <span className="text-xs text-content-muted">{tLang('suppliers.input_gst_itc')}</span>
           <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {formatCurrency(totals.inputItcPaise)}
           </div>
         </div>
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">Net Est. GST Payable</span>
-          <div className="text-lg font-bold text-neutral-900 dark:text-neutral-50 mt-1">
+        <div className="bg-surface-raised border border-border rounded-xl p-4">
+          <span className="text-xs text-content-muted">Net Est. GST Payable</span>
+          <div className="text-lg font-bold text-content mt-1">
             {formatCurrency(totals.netGstPayablePaise)}
           </div>
           <div className="text-[10px] text-neutral-500 mt-0.5">
@@ -185,7 +185,7 @@ export const SuppliersView: React.FC = () => {
       {payingSupplier && (
         <form
           onSubmit={handleRecordPayment}
-          className="bg-white dark:bg-neutral-900 border-2 border-brand-500 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3"
+          className="bg-surface-raised border-2 border-brand-500 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3"
         >
           <div className="flex-1 w-full">
             <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 mb-1">
@@ -217,10 +217,10 @@ export const SuppliersView: React.FC = () => {
       {returnSupplier && (
         <form
           onSubmit={handleIssueDebitNote}
-          className="bg-white dark:bg-neutral-900 border-2 border-amber-500 rounded-xl p-4 space-y-3"
+          className="bg-surface-raised border-2 border-amber-500 rounded-xl p-4 space-y-3"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+            <span className="text-xs font-bold text-content">
               Purchase Return / Debit Note — {returnSupplier.name}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setReturnSupplier(null)}>
@@ -231,7 +231,7 @@ export const SuppliersView: React.FC = () => {
             <select
               value={returnProductId}
               onChange={(e) => setReturnProductId(e.target.value)}
-              className="px-2.5 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100"
+              className="px-2.5 py-2 text-xs rounded-lg border border-border-strong bg-white dark:bg-neutral-950 text-content"
             >
               <option value="">Other / Non-tracked item</option>
               {products.map((p) => (
@@ -261,7 +261,7 @@ export const SuppliersView: React.FC = () => {
             <select
               value={returnGst}
               onChange={(e) => setReturnGst(Number(e.target.value) as TaxRate)}
-              className="px-2.5 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100"
+              className="px-2.5 py-2 text-xs rounded-lg border border-border-strong bg-white dark:bg-neutral-950 text-content"
             >
               {[0, 5, 12, 18, 28].map((r) => (
                 <option key={r} value={r}>
@@ -287,9 +287,9 @@ export const SuppliersView: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Suppliers Directory */}
-        <div className="lg:col-span-6 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-3">
+        <div className="lg:col-span-6 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+            <h2 className="font-bold text-sm text-content">
               Suppliers ({filteredSuppliers.length})
             </h2>
             <div className="relative w-52">
@@ -312,10 +312,10 @@ export const SuppliersView: React.FC = () => {
               filteredSuppliers.map((sup) => (
                 <div
                   key={sup.id}
-                  className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-between gap-3"
+                  className="p-3 rounded-lg border border-border bg-surface flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-xs text-neutral-900 dark:text-neutral-100 truncate">
+                    <div className="font-bold text-xs text-content truncate">
                       {sup.name}
                     </div>
                     <div className="text-[11px] text-neutral-500 truncate">
@@ -324,7 +324,7 @@ export const SuppliersView: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <div className="text-right">
-                      <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                      <div className="text-xs font-bold text-content">
                         {formatCurrency(sup.outstandingPayablePaise || 0)}
                       </div>
                       <div className="text-[10px] text-neutral-500">Payable</div>
@@ -361,8 +361,8 @@ export const SuppliersView: React.FC = () => {
         </div>
 
         {/* Purchase Bills History */}
-        <div className="lg:col-span-6 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 space-y-3">
-          <h2 className="font-bold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+        <div className="lg:col-span-6 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
+          <h2 className="font-bold text-sm text-content flex items-center gap-1.5">
             <FileSpreadsheet className="w-4 h-4 text-brand-600" />
             <span>Purchase Bills ({purchases.length})</span>
           </h2>
@@ -375,10 +375,10 @@ export const SuppliersView: React.FC = () => {
               purchases.map((p) => (
                 <div
                   key={p.id}
-                  className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-between gap-2"
+                  className="p-3 rounded-lg border border-border bg-surface flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
+                    <div className="text-xs font-bold text-content truncate">
                       {p.billNumber} — {p.supplierName}
                     </div>
                     <div className="text-[11px] text-neutral-500">
@@ -386,7 +386,7 @@ export const SuppliersView: React.FC = () => {
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                    <div className="text-xs font-bold text-content">
                       {formatCurrency(p.grandTotalPaise || 0)}
                     </div>
                     <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">

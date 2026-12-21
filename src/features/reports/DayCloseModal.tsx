@@ -215,19 +215,19 @@ PocketBill POS Report`;
       <div className="space-y-5">
         {/* Top Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+          <div className="p-3 bg-surface-subtle rounded-xl border border-border">
             <p className="text-[11px] text-neutral-500 font-medium">{tLang('nav.invoices')}</p>
-            <p className="text-xl font-bold text-neutral-900 dark:text-neutral-100">{invoicesCount}</p>
+            <p className="text-xl font-bold text-content">{invoicesCount}</p>
           </div>
-          <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+          <div className="p-3 bg-surface-subtle rounded-xl border border-border">
             <p className="text-[11px] text-neutral-500 font-medium">{tLang('reports.net_revenue')}</p>
             <p className="text-xl font-bold text-brand-700 dark:text-brand-400">{formatCurrency(totalSalesPaise)}</p>
           </div>
-          <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+          <div className="p-3 bg-surface-subtle rounded-xl border border-border">
             <p className="text-[11px] text-neutral-500 font-medium">{tLang('reports.cash_collected')}</p>
             <p className="text-xl font-bold text-amber-700 dark:text-amber-400">{formatCurrency(cashSalesPaise)}</p>
           </div>
-          <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
+          <div className="p-3 bg-surface-subtle rounded-xl border border-border">
             <p className="text-[11px] text-neutral-500 font-medium">{tLang('pay.upi')}</p>
             <p className="text-xl font-bold text-sky-700 dark:text-sky-400">{formatCurrency(upiSalesPaise)}</p>
           </div>
@@ -247,7 +247,7 @@ PocketBill POS Report`;
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-neutral-50/60 dark:bg-neutral-900/40 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-neutral-50/60 dark:bg-neutral-900/40 p-3 rounded-xl border border-border">
               {[
                 { label: '₹500', key: 'c500', mul: 500 },
                 { label: '₹200', key: 'c200', mul: 200 },
@@ -259,7 +259,7 @@ PocketBill POS Report`;
                 { label: '₹2', key: 'c2', mul: 2 },
                 { label: '₹1', key: 'c1', mul: 1 },
               ].map((item) => (
-                <div key={item.key} className="bg-white dark:bg-neutral-900 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800">
+                <div key={item.key} className="bg-surface-raised p-2 rounded-lg border border-border">
                   <div className="flex justify-between text-[11px] text-neutral-500 font-semibold mb-1">
                     <span>{item.label}</span>
                     <span>= ₹{denoms[item.key as keyof CashDenomination] * item.mul}</span>
@@ -275,7 +275,7 @@ PocketBill POS Report`;
                 </div>
               ))}
 
-              <div className="bg-white dark:bg-neutral-900 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800">
+              <div className="bg-surface-raised p-2 rounded-lg border border-border">
                 <div className="flex justify-between text-[11px] text-neutral-500 font-semibold mb-1">
                   <span>Coins (₹)</span>
                   <span>= ₹{denoms.coins}</span>
@@ -294,14 +294,14 @@ PocketBill POS Report`;
 
           {/* Drawer Reconciliation & Petty Cash */}
           <div className="lg:col-span-5 space-y-3">
-            <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 space-y-3">
+            <div className="p-4 rounded-xl border border-border bg-surface-raised/60 space-y-3">
               <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 block">
                 Drawer Reconciliation
               </span>
 
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-neutral-600 dark:text-neutral-400">Opening Cash (morning)</span>
+                  <span className="text-content-muted">Opening Cash (morning)</span>
                   <div className="w-24">
                     <Input
                       type="number"
@@ -314,28 +314,28 @@ PocketBill POS Report`;
                   </div>
                 </div>
 
-                <div className="flex justify-between py-1 border-t border-neutral-100 dark:border-neutral-800">
-                  <span className="text-neutral-600 dark:text-neutral-400">+ Cash Sales Today</span>
-                  <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                <div className="flex justify-between py-1 border-t border-border">
+                  <span className="text-content-muted">+ Cash Sales Today</span>
+                  <span className="font-semibold text-content">
                     +{formatCurrency(cashSalesPaise)}
                   </span>
                 </div>
 
-                <div className="flex justify-between py-1 border-t border-neutral-100 dark:border-neutral-800">
-                  <span className="text-neutral-600 dark:text-neutral-400">+ Cash In (Recoveries/Deposit)</span>
+                <div className="flex justify-between py-1 border-t border-border">
+                  <span className="text-content-muted">+ Cash In (Recoveries/Deposit)</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     +{formatCurrency(cashInPaise)}
                   </span>
                 </div>
 
-                <div className="flex justify-between py-1 border-t border-neutral-100 dark:border-neutral-800">
-                  <span className="text-neutral-600 dark:text-neutral-400">- Cash Out (Petty Expenses)</span>
+                <div className="flex justify-between py-1 border-t border-border">
+                  <span className="text-content-muted">- Cash Out (Petty Expenses)</span>
                   <span className="font-semibold text-rose-700 dark:text-rose-400">
                     -{formatCurrency(cashOutPaise)}
                   </span>
                 </div>
 
-                <div className="flex justify-between py-1.5 border-t border-neutral-200 dark:border-neutral-700 font-bold">
+                <div className="flex justify-between py-1.5 border-t border-border font-bold">
                   <span>Expected Drawer Cash:</span>
                   <span className="text-brand-700 dark:text-brand-400">{formatCurrency(expectedCashPaise)}</span>
                 </div>
@@ -372,7 +372,7 @@ PocketBill POS Report`;
             </div>
 
             {/* Quick Petty Cash Logger */}
-            <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-2">
+            <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
                   Petty Cash & Expenses
@@ -388,13 +388,13 @@ PocketBill POS Report`;
               </div>
 
               {showPettyForm && (
-                <form onSubmit={handleAddPettyMovement} className="space-y-2 pt-2 border-t border-neutral-200 dark:border-neutral-700">
+                <form onSubmit={handleAddPettyMovement} className="space-y-2 pt-2 border-t border-border">
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setPettyType('out')}
                       className={`flex-1 py-1 text-xs font-semibold rounded-md border ${
-                        pettyType === 'out' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white dark:bg-neutral-800'
+                        pettyType === 'out' ? 'bg-rose-600 text-white border-rose-600' : 'bg-surface-raised'
                       }`}
                     >
                       Cash Out (Expense)
@@ -403,7 +403,7 @@ PocketBill POS Report`;
                       type="button"
                       onClick={() => setPettyType('in')}
                       className={`flex-1 py-1 text-xs font-semibold rounded-md border ${
-                        pettyType === 'in' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-neutral-800'
+                        pettyType === 'in' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-surface-raised'
                       }`}
                     >
                       Cash In (Added)
@@ -437,8 +437,8 @@ PocketBill POS Report`;
               {pettyMovements.length > 0 && (
                 <div className="space-y-1 max-h-24 overflow-y-auto pr-1">
                   {pettyMovements.map((m) => (
-                    <div key={m.id} className="flex justify-between items-center text-[11px] py-1 border-b border-neutral-100 dark:border-neutral-800">
-                      <span className="text-neutral-600 dark:text-neutral-400">{m.reason}</span>
+                    <div key={m.id} className="flex justify-between items-center text-[11px] py-1 border-b border-border">
+                      <span className="text-content-muted">{m.reason}</span>
                       <span className={m.type === 'in' ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold'}>
                         {m.type === 'in' ? '+' : '-'}{formatCurrency(m.amountPaise)}
                       </span>
@@ -451,7 +451,7 @@ PocketBill POS Report`;
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
           <Button
             variant="outline"
             size="sm"

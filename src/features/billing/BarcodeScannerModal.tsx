@@ -202,7 +202,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
           </div>
         </form>
 
-        <div className="flex justify-between items-center pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex justify-between items-center pt-2 border-t border-border">
           <Button
             type="button"
             variant="outline"

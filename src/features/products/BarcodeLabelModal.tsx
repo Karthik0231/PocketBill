@@ -77,8 +77,8 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
             const sellPaise = p.sellingPricePaise ?? toPaise(p.sellingPrice || 0);
             const mrpPaise = p.mrpPaise ?? (p.mrp ? toPaise(p.mrp) : undefined);
             return (
-              <div key={p.id} className="p-3 rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900">
-                <div className="font-bold text-neutral-900 dark:text-neutral-100 truncate">{p.name}</div>
+              <div key={p.id} className="p-3 rounded-lg border border-dashed border-border-strong bg-surface-raised">
+                <div className="font-bold text-content truncate">{p.name}</div>
                 <div className="text-[10px] text-neutral-500 mt-0.5">
                   {[p.domainFields?.size, p.domainFields?.color, p.unit].filter(Boolean).join(' • ')}
                 </div>
@@ -90,7 +90,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="mt-1.5 pt-1 border-t border-neutral-200 dark:border-neutral-800 font-mono text-[10px] text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
+                <div className="mt-1.5 pt-1 border-t border-border font-mono text-[10px] text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
                   <Tag className="w-3 h-3" />
                   <span>{p.barcode || p.sku || `PB-${p.id || '000'}`}</span>
                 </div>
@@ -99,7 +99,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
           })}
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
           <Button variant="primary" size="sm" onClick={handlePrintLabels} className="gap-1.5">
             <Printer className="w-3.5 h-3.5" />

@@ -265,13 +265,13 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                   className="fixed inset-0 z-40 bg-neutral-950/20 backdrop-blur-2xs"
                   onClick={() => setIsMenuOpen(false)}
                 />
-                <div className="absolute right-0 top-full mt-1.5 w-72 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl z-50 overflow-hidden text-neutral-800 dark:text-neutral-100 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="p-3 bg-neutral-50 dark:bg-neutral-850 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                <div className="absolute right-0 top-full mt-1.5 w-72 bg-surface-raised border border-border rounded-xl shadow-xl z-50 overflow-hidden text-content animate-in fade-in zoom-in-95 duration-100">
+                  <div className="p-3 bg-surface-subtle border-b border-border flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 block">
+                      <span className="font-bold text-xs text-content block">
                         Management Workspace
                       </span>
-                      <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                      <span className="text-[10px] text-content-muted">
                         Active bill stays preserved in POS
                       </span>
                     </div>
@@ -313,13 +313,13 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                             setIsMenuOpen(false);
                             onSelectView(item.id);
                           }}
-                          className="w-full flex items-center gap-2.5 p-2 rounded-lg text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors group"
+                          className="w-full flex items-center gap-2.5 p-2 rounded-lg text-left hover:bg-surface-subtle transition-colors group"
                         >
-                          <div className="w-8 h-8 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center shrink-0 group-hover:bg-[#162d24] group-hover:text-gold-300 transition-colors">
+                          <div className="w-8 h-8 rounded-md bg-surface-subtle text-neutral-700 dark:text-neutral-300 flex items-center justify-center shrink-0 group-hover:bg-[#162d24] group-hover:text-gold-300 transition-colors">
                             <Icon className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <span className="font-semibold text-xs text-neutral-900 dark:text-neutral-100 block leading-tight">
+                            <span className="font-semibold text-xs text-content block leading-tight">
                               {item.label}
                             </span>
                             <span className="text-[10px] text-neutral-400 block truncate">
@@ -331,7 +331,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                     })}
                   </div>
 
-                  <div className="p-2 bg-neutral-50 dark:bg-neutral-850/60 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                  <div className="p-2 bg-surface-subtle/60 border-t border-border flex items-center justify-between">
                     <button
                       onClick={handleQuickBackup}
                       className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium py-1 px-2 rounded hover:bg-neutral-200/50 dark:hover:bg-neutral-800 transition-colors"

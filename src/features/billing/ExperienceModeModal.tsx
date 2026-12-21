@@ -84,12 +84,12 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
                 className={`w-full p-4 rounded-xl border text-left transition-all ${
                   isSelected
                     ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 ring-1 ring-brand-500'
-                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900'
+                    : 'border-border hover:border-neutral-300 dark:hover:border-neutral-700 bg-surface-raised'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                    <span className="font-bold text-sm text-content">
                       {m.title}
                     </span>
                     <Badge variant={isSelected ? 'brand' : 'neutral'} size="xs">
@@ -99,11 +99,11 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
                   {isSelected && <CheckCircle2 className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
                 </div>
 
-                <p className="text-neutral-600 dark:text-neutral-400 mb-2.5">
+                <p className="text-content-muted mb-2.5">
                   {m.desc}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-neutral-500 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-neutral-500 pt-2 border-t border-border">
                   {m.features.map((f, i) => (
                     <div key={i} className="flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />

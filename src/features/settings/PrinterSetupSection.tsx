@@ -125,7 +125,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Hardware Status Card */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 shadow-xs">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-950 flex items-center justify-center text-brand-600 dark:text-brand-400 shrink-0">
@@ -139,7 +139,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+                <h3 className="text-sm font-bold text-content">
                   {printerService.getActiveDeviceName() || formData.printerName || 'Default Printer'}
                 </h3>
                 {connectionStatus === 'connected' ? (
@@ -178,7 +178,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               variant="outline"
               onClick={handlePrinterDoctor}
               disabled={isTestPrinting}
-              className="border-neutral-300 dark:border-neutral-700"
+              className="border-border-strong"
               title="Print self-test diagnostics barcode, alignment check, and hardware verification"
             >
               <Activity className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
@@ -190,7 +190,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               variant="outline"
               onClick={handleTestPrint}
               disabled={isTestPrinting}
-              className="border-neutral-300 dark:border-neutral-700"
+              className="border-border-strong"
             >
               {isTestPrinting ? (
                 <>
@@ -218,9 +218,9 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       </div>
 
       {/* 2. Paper Width & Layout Preferences */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 shadow-xs space-y-5">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-5">
         <div>
-          <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+          <h4 className="text-sm font-bold text-content flex items-center gap-2">
             <FileText className="w-4 h-4 text-brand-600" />
             Receipt Paper Size & Layout
           </h4>
@@ -243,17 +243,17 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               className={`p-3.5 rounded-xl border text-left transition-all ${
                 formData.paperWidth === w.id
                   ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/30 ring-1 ring-brand-500 font-semibold'
-                  : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300'
+                  : 'border-border hover:border-neutral-300'
               }`}
             >
-              <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">{w.title}</div>
+              <div className="text-xs font-bold text-content">{w.title}</div>
               <div className="text-[11px] text-neutral-500 mt-1 font-normal leading-relaxed">{w.desc}</div>
             </button>
           ))}
         </div>
 
         {/* Layout Density & Font Size */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
           <div>
             <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block mb-1.5">
               Receipt Content Density:
@@ -271,7 +271,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                   className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
                     formData.layout === l.id
                       ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 font-semibold'
-                      : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                      : 'border-border text-content-muted'
                   }`}
                 >
                   {l.label}
@@ -297,7 +297,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                   className={`py-1.5 px-2 rounded-lg text-xs font-medium border text-center transition-all ${
                     formData.fontSize === f.id
                       ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 font-semibold'
-                      : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                      : 'border-border text-content-muted'
                   }`}
                 >
                   {f.label}
@@ -309,10 +309,10 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       </div>
 
       {/* 3. Receipt Information Visibility Toggles */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100">
+            <h4 className="text-sm font-bold text-content">
               Receipt Header & Field Toggles
             </h4>
             <p className="text-xs text-neutral-500 mt-0.5">
@@ -344,7 +344,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
           ].map((item) => (
             <label
               key={item.key}
-              className="flex items-center justify-between p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-850 cursor-pointer"
+              className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-neutral-50 dark:hover:bg-neutral-850 cursor-pointer"
             >
               <span className="font-medium text-neutral-700 dark:text-neutral-300">{item.label}</span>
               <input
@@ -367,15 +367,15 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
             value={formData.footerMessage}
             onChange={(e) => handleChange('footerMessage', e.target.value)}
             placeholder="Thank you for your business! Please visit again."
-            className="w-full text-xs h-9 px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900"
+            className="w-full text-xs h-9 px-3 rounded-lg border border-border-strong bg-surface-raised"
           />
         </div>
       </div>
 
       {/* Live Preview Box (Optional Toggle) */}
       {showLivePreview && (
-        <div className="bg-neutral-100 dark:bg-neutral-850 border border-neutral-300 dark:border-neutral-700 rounded-xl p-4 space-y-2">
-          <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+        <div className="bg-neutral-100 dark:bg-neutral-850 border border-border-strong rounded-xl p-4 space-y-2">
+          <div className="flex items-center justify-between pb-2 border-b border-border text-xs font-semibold text-neutral-700 dark:text-neutral-300">
             <span>Simulated Output ({formData.paperWidth}):</span>
             <Badge variant="neutral" size="xs">Live Mockup</Badge>
           </div>
@@ -469,8 +469,8 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
           </Button>
         </div>
       )}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
-        <h4 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+        <h4 className="text-sm font-bold text-content flex items-center gap-1.5">
           <HelpCircle className="w-4 h-4 text-brand-600" />
           Printer Troubleshooting & Practical Help
         </h4>
@@ -478,7 +478,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
           Click any common issue below for immediate 10-second solutions:
         </p>
 
-        <div className="divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+        <div className="divide-y divide-border text-xs">
           {[
             {
               id: 'not_appearing',
@@ -525,7 +525,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setExpandedFaq(expandedFaq === faq.id ? null : faq.id)}
-                className="w-full flex items-center justify-between text-left font-semibold text-neutral-800 dark:text-neutral-200 hover:text-brand-600"
+                className="w-full flex items-center justify-between text-left font-semibold text-content hover:text-brand-600"
               >
                 <span>{faq.q}</span>
                 {expandedFaq === faq.id ? (
@@ -535,7 +535,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                 )}
               </button>
               {expandedFaq === faq.id && (
-                <p className="mt-1.5 text-neutral-600 dark:text-neutral-400 leading-relaxed pl-2 border-l-2 border-brand-500 text-[11px]">
+                <p className="mt-1.5 text-content-muted leading-relaxed pl-2 border-l-2 border-brand-500 text-[11px]">
                   {faq.a}
                 </p>
               )}

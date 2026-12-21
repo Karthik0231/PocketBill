@@ -534,7 +534,7 @@ export const HelpView: React.FC = () => {
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
                   selectedCategory === cat
                     ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                    : 'bg-white dark:bg-neutral-850 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100'
+                    : 'bg-white dark:bg-neutral-850 text-content-muted border border-border hover:bg-neutral-100'
                 }`}
               >
                 {getCategoryLabel(cat)}
@@ -543,7 +543,7 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Topics List */}
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl divide-y divide-neutral-100 dark:divide-neutral-800 shadow-xs max-h-[640px] overflow-y-auto">
+          <div className="bg-surface-raised border border-border rounded-xl divide-y divide-border shadow-xs max-h-[640px] overflow-y-auto">
             {filteredTopics.length === 0 ? (
               <div className="p-6 text-center text-xs text-neutral-500">
                 No guides matching "{searchQuery}"
@@ -568,7 +568,7 @@ export const HelpView: React.FC = () => {
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
                         isSelected
                           ? 'bg-brand-700 text-white'
-                          : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                          : 'bg-surface-subtle text-content-muted'
                       }`}
                     >
                       <TopicIcon className="w-4 h-4" />
@@ -576,7 +576,7 @@ export const HelpView: React.FC = () => {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
+                        <span className="text-xs font-bold text-content truncate">
                           {topic.title}
                         </span>
                         <span className="text-[10px] text-neutral-400 shrink-0 font-medium">
@@ -594,18 +594,18 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Quick Keyboard Shortcuts Widget */}
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
+          <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-content">
               <Keyboard className="w-4 h-4 text-brand-700" />
               <span>Keyboard POS Shortcuts</span>
             </div>
-            <div className="divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+            <div className="divide-y divide-border text-xs">
               {KEYBOARD_SHORTCUTS.map((sc, i) => (
                 <div key={i} className="py-1.5 flex items-center justify-between">
-                  <kbd className="px-2 py-0.5 bg-neutral-100 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded text-[11px] font-bold text-neutral-800 dark:text-neutral-200">
+                  <kbd className="px-2 py-0.5 bg-surface-subtle border border-border-strong rounded text-[11px] font-bold text-content">
                     {sc.key}
                   </kbd>
-                  <span className="text-neutral-600 dark:text-neutral-400 text-[11px]">{sc.action}</span>
+                  <span className="text-content-muted text-[11px]">{sc.action}</span>
                 </div>
               ))}
             </div>
@@ -614,9 +614,9 @@ export const HelpView: React.FC = () => {
 
         {/* RIGHT COLUMN: ACTIVE GUIDE DETAILS (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="bg-surface-raised border border-border rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
             {/* Guide Header */}
-            <div className="flex items-start gap-4 pb-4 border-b border-neutral-100 dark:border-neutral-800">
+            <div className="flex items-start gap-4 pb-4 border-b border-border">
               <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 flex items-center justify-center text-brand-800 dark:text-brand-300 shrink-0">
                 <IconComponent className="w-6 h-6" />
               </div>
@@ -624,10 +624,10 @@ export const HelpView: React.FC = () => {
                 <span className="text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-400">
                   {activeTopic.category}
                 </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100">
+                <h2 className="text-xl sm:text-2xl font-bold text-content">
                   {activeTopic.title}
                 </h2>
-                <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                <p className="text-sm text-content-muted">
                   {activeTopic.summary}
                 </p>
               </div>
@@ -635,7 +635,7 @@ export const HelpView: React.FC = () => {
 
             {/* Step-by-Step Instructions */}
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 uppercase tracking-wide">
+              <h3 className="text-sm font-bold text-content uppercase tracking-wide">
                 Action Steps:
               </h3>
 
@@ -643,16 +643,16 @@ export const HelpView: React.FC = () => {
                 {activeTopic.steps.map((step, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-[#FAF8F5]/60 dark:bg-neutral-850/50 flex items-start gap-3.5"
+                    className="p-3.5 rounded-xl border border-border bg-[#FAF8F5]/60 dark:bg-neutral-850/50 flex items-start gap-3.5"
                   >
                     <span className="w-6 h-6 rounded-full bg-[#162d24] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                       {idx + 1}
                     </span>
                     <div className="space-y-1">
-                      <h4 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                      <h4 className="text-sm font-semibold text-content">
                         {step.title}
                       </h4>
-                      <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-content-muted leading-relaxed">
                         {step.description}
                       </p>
                     </div>
@@ -678,19 +678,19 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Frequently Asked Questions Accordion */}
-          <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 shadow-xs space-y-3">
-            <h3 className="text-sm font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+          <div className="bg-surface-raised border border-border rounded-xl p-5 shadow-xs space-y-3">
+            <h3 className="text-sm font-bold text-content flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-brand-700" />
               <span>Frequently Asked Questions (FAQ)</span>
             </h3>
 
-            <div className="divide-y divide-neutral-100 dark:divide-neutral-800 text-xs">
+            <div className="divide-y divide-border text-xs">
               {FAQS.map((faq, i) => (
                 <div key={i} className="py-3 space-y-1">
-                  <h4 className="font-semibold text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm">
+                  <h4 className="font-semibold text-content text-xs sm:text-sm">
                     {faq.q}
                   </h4>
-                  <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  <p className="text-content-muted leading-relaxed">
                     {faq.a}
                   </p>
                 </div>

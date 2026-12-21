@@ -85,8 +85,8 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           <button
             onClick={handleSelectWalkIn}
             className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors ${!selectedCustomer
-                ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 text-neutral-900 dark:text-neutral-100'
-                : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-850'
+                ? 'border-brand-600 bg-brand-50/60 dark:bg-brand-950/40 text-content'
+                : 'border-border hover:bg-neutral-50 dark:hover:bg-neutral-850'
               }`}
           >
             <div>
@@ -97,7 +97,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           </button>
 
           {/* List of existing customers */}
-          <div className="max-h-64 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-800 rounded-lg">
+          <div className="max-h-64 overflow-y-auto divide-y divide-border border border-border rounded-lg">
             {filtered.length === 0 ? (
               <div className="p-4 text-center text-xs text-neutral-500">
                 {tLang('common.no_results')}
@@ -115,7 +115,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                       }`}
                   >
                     <div>
-                      <div className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
+                      <div className="font-semibold text-xs sm:text-sm text-content">
                         {c.name}
                       </div>
                       <div className="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
@@ -145,7 +145,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                             }
                           }}
                           title="Repeat last bill for this customer"
-                          className="px-2 py-1 rounded border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
+                          className="px-2 py-1 rounded border border-border hover:bg-surface-subtle text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Repeat</span>

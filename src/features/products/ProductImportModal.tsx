@@ -109,7 +109,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Bulk Product CSV Import" size="lg">
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-surface-subtle rounded-xl border border-border text-xs text-content-muted">
           <span>Upload an existing inventory spreadsheet or use our sample template.</span>
           <Button
             size="sm"
@@ -123,9 +123,9 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
         </div>
 
         {/* Upload box */}
-        <label className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-brand-500 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-white dark:bg-neutral-900/40">
+        <label className="border-2 border-dashed border-border-strong hover:border-brand-500 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-surface-raised/40">
           <Upload className="w-8 h-8 text-neutral-400 mb-2" />
-          <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+          <span className="text-xs font-semibold text-content">
             Click to choose CSV file or drag and drop
           </span>
           <span className="text-[11px] text-neutral-500 mt-1">.csv format only</span>
@@ -150,7 +150,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
             }}
             placeholder="Name,Category,Unit,SellingPrice,MRP,CostPrice,GSTRate,Barcode,Stock..."
             rows={3}
-            className="w-full text-xs p-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 resize-none focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="w-full text-xs p-2.5 rounded-lg border border-border-strong bg-surface-raised text-content resize-none focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
         </div>
 
@@ -163,9 +163,9 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
               </span>
             </div>
 
-            <div className="max-h-52 overflow-y-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
+            <div className="max-h-52 overflow-y-auto border border-border rounded-lg">
               <table className="w-full text-left text-xs">
-                <thead className="bg-neutral-100 dark:bg-neutral-800 sticky top-0 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                <thead className="bg-surface-subtle sticky top-0 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
                   <tr>
                     <th className="p-2">Status</th>
                     <th className="p-2">Name</th>
@@ -175,11 +175,11 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
                     <th className="p-2 text-right">Stock</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                <tbody className="divide-y divide-border">
                   {parsedRows.map((r, i) => (
                     <tr
                       key={i}
-                      className={r.isValid ? 'bg-white dark:bg-neutral-900' : 'bg-rose-50/50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-300'}
+                      className={r.isValid ? 'bg-surface-raised' : 'bg-rose-50/50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-300'}
                     >
                       <td className="p-2">
                         {r.isValid ? (
@@ -204,7 +204,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+        <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

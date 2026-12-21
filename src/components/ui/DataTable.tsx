@@ -310,13 +310,13 @@ export function DataTable<T extends Record<string, any>>({
           {/* Right: Actions, Column Picker, Density, Export & Primary CTA */}
           <div className="flex flex-wrap items-center gap-2 justify-end">
             {/* Density Selector */}
-            <div className="hidden md:flex items-center border border-neutral-300 dark:border-neutral-700 rounded-lg p-0.5 bg-neutral-50 dark:bg-neutral-800 text-xs">
+            <div className="hidden md:flex items-center border border-border-strong rounded-lg p-0.5 bg-surface-subtle text-xs">
               <button
                 type="button"
                 onClick={() => setDensity('compact')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'compact'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Compact density"
@@ -328,7 +328,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => setDensity('normal')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'normal'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Normal density"
@@ -340,7 +340,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => setDensity('spacious')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'spacious'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Spacious density"
@@ -363,8 +363,8 @@ export function DataTable<T extends Record<string, any>>({
               </Button>
 
               {isColumnPickerOpen && (
-                <div className="absolute right-0 mt-1 w-56 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-lg p-2.5 z-30 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300 pb-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                <div className="absolute right-0 mt-1 w-56 bg-surface-raised border border-border rounded-xl shadow-lg p-2.5 z-30 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300 pb-1.5 border-b border-border">
                     <span>Display Columns</span>
                     <button
                       onClick={resetColumns}
@@ -377,7 +377,7 @@ export function DataTable<T extends Record<string, any>>({
                     {columns.map((col) => (
                       <label
                         key={col.key}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer text-neutral-700 dark:text-neutral-300"
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-subtle cursor-pointer text-neutral-700 dark:text-neutral-300"
                       >
                         <input
                           type="checkbox"
@@ -420,7 +420,7 @@ export function DataTable<T extends Record<string, any>>({
             {activeFilterBadges.map((badge, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs border border-neutral-200 dark:border-neutral-700 font-medium"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-subtle text-content text-xs border border-border font-medium"
               >
                 <span>{badge.label}</span>
                 <button
@@ -485,11 +485,11 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* 2. MAIN DATA TABLE */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xs overflow-hidden">
+      <div className="bg-surface-raised border border-border rounded-xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse" role="table">
             <thead>
-              <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-800/50 text-xs font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider">
+              <tr className="border-b border-border bg-neutral-50/80 dark:bg-neutral-800/50 text-xs font-semibold text-content-muted uppercase tracking-wider">
                 {/* Select All Checkbox */}
                 {selectable && (
                   <th scope="col" className="w-10 px-3 py-3 text-center">
@@ -522,7 +522,7 @@ export function DataTable<T extends Record<string, any>>({
                         style={{ width: col.width }}
                         className={`px-3.5 py-3 select-none ${alignClass} ${
                           col.sortable
-                            ? 'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors'
+                            ? 'cursor-pointer hover:bg-surface-subtle transition-colors'
                             : ''
                         }`}
                         onClick={() => col.sortable && handleSortHeader(col.key)}
@@ -553,7 +553,7 @@ export function DataTable<T extends Record<string, any>>({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-border">
               {paginatedData.length === 0 ? (
                 <tr>
                   <td
@@ -566,11 +566,11 @@ export function DataTable<T extends Record<string, any>>({
                     {emptyState ? (
                       <div className="max-w-sm mx-auto space-y-3">
                         {emptyState.icon && (
-                          <div className="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto text-neutral-400">
+                          <div className="w-12 h-12 rounded-full bg-surface-subtle flex items-center justify-center mx-auto text-neutral-400">
                             <emptyState.icon className="w-6 h-6" />
                           </div>
                         )}
-                        <h4 className="text-base font-semibold text-neutral-800 dark:text-neutral-200">
+                        <h4 className="text-base font-semibold text-content">
                           {emptyState.title}
                         </h4>
                         <p className="text-xs text-neutral-500">{emptyState.description}</p>
@@ -628,7 +628,7 @@ export function DataTable<T extends Record<string, any>>({
                           return (
                             <td
                               key={col.key}
-                              className={`${rowPaddingClass} ${alignClass} text-neutral-800 dark:text-neutral-200`}
+                              className={`${rowPaddingClass} ${alignClass} text-content`}
                             >
                               {content}
                             </td>
@@ -643,7 +643,7 @@ export function DataTable<T extends Record<string, any>>({
         </div>
 
         {/* 3. PAGINATION & RECORD COUNTER FOOTER */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-neutral-50/60 dark:bg-neutral-800/30 border-t border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-neutral-50/60 dark:bg-neutral-800/30 border-t border-border text-xs text-content-muted">
           {/* Record range */}
           <div className="flex items-center gap-3">
             <span>
@@ -659,7 +659,7 @@ export function DataTable<T extends Record<string, any>>({
             </span>
 
             {/* Page size dropdown */}
-            <div className="flex items-center gap-1.5 pl-3 border-l border-neutral-300 dark:border-neutral-700">
+            <div className="flex items-center gap-1.5 pl-3 border-l border-border-strong">
               <span className="text-neutral-500">Rows per page:</span>
               <select
                 value={pageSize}
@@ -667,7 +667,7 @@ export function DataTable<T extends Record<string, any>>({
                   setPageSize(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md py-1 px-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 focus:ring-1 focus:ring-brand-500"
+                className="bg-surface-raised border border-border-strong rounded-md py-1 px-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 focus:ring-1 focus:ring-brand-500"
               >
                 {pageSizeOptions.map((opt) => (
                   <option key={opt} value={opt}>
@@ -684,7 +684,7 @@ export function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage(1)}
               disabled={safeCurrentPage === 1}
-              className="p-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
               title="First page"
             >
               <ChevronsLeft className="w-3.5 h-3.5" />
@@ -693,7 +693,7 @@ export function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={safeCurrentPage === 1}
-              className="p-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
               title="Previous page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -707,7 +707,7 @@ export function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={safeCurrentPage === totalPages}
-              className="p-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
               title="Next page"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -716,7 +716,7 @@ export function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage(totalPages)}
               disabled={safeCurrentPage === totalPages}
-              className="p-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
               title="Last page"
             >
               <ChevronsRight className="w-3.5 h-3.5" />

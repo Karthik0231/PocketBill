@@ -199,7 +199,7 @@ export const ProductsView: React.FC = () => {
       accessor: (p) => p.name,
       render: (p) => (
         <div className="space-y-0.5">
-          <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
+          <span className="font-semibold text-content block">
             {p.name}
           </span>
           <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
@@ -216,7 +216,7 @@ export const ProductsView: React.FC = () => {
       sortable: true,
       accessor: (p) => p.category,
       render: (p) => (
-        <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 uppercase">
+        <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-surface-subtle text-neutral-700 dark:text-neutral-300 uppercase">
           {p.category || 'General'}
         </span>
       ),
@@ -231,7 +231,7 @@ export const ProductsView: React.FC = () => {
         const paise = p.sellingPricePaise ?? Math.round(p.sellingPrice * 100);
         return (
           <div className="text-right">
-            <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums block">
+            <span className="font-bold text-content tabular-nums block">
               ₹{formatPaiseToRupeeString(paise)}
             </span>
             <span className="text-[10px] text-neutral-400">
@@ -253,7 +253,7 @@ export const ProductsView: React.FC = () => {
         return (
           <div className="text-right tabular-nums">
             {mPaise !== undefined ? (
-              <span className={mPaise > sPaise ? 'text-neutral-500 dark:text-neutral-400' : 'text-neutral-800 dark:text-neutral-200'}>
+              <span className={mPaise > sPaise ? 'text-content-muted' : 'text-content'}>
                 ₹{formatPaiseToRupeeString(mPaise)}
               </span>
             ) : (
@@ -276,7 +276,7 @@ export const ProductsView: React.FC = () => {
         }
         const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
         return (
-          <div className="text-right tabular-nums text-neutral-600 dark:text-neutral-400">
+          <div className="text-right tabular-nums text-content-muted">
             {cPaise !== undefined ? `₹${formatPaiseToRupeeString(cPaise)}` : '—'}
           </div>
         );
@@ -289,7 +289,7 @@ export const ProductsView: React.FC = () => {
       align: 'center',
       accessor: (p) => p.gstRate,
       render: (p) => (
-        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200">
+        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-surface-subtle text-content">
           {p.gstRate}%
         </span>
       ),
@@ -359,7 +359,7 @@ export const ProductsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setAdjustingProduct(p)}
-              className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-surface-subtle transition-colors"
               title={tLang('products.adjust_stock')}
             >
               <Sliders className="w-3.5 h-3.5" />
@@ -372,7 +372,7 @@ export const ProductsView: React.FC = () => {
               setEditingProduct(p);
               setIsModalOpen(true);
             }}
-            className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-md text-neutral-500 hover:text-brand-700 hover:bg-surface-subtle transition-colors"
             title={tLang('btn.edit')}
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -381,7 +381,7 @@ export const ProductsView: React.FC = () => {
           <button
             type="button"
             onClick={() => handleDeleteProduct(p)}
-            className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-surface-subtle transition-colors"
             title={tLang('btn.delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -394,7 +394,7 @@ export const ProductsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Category & Stock Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-xs">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           {categories.map((cat) => (
             <button
@@ -403,7 +403,7 @@ export const ProductsView: React.FC = () => {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${selectedCategory === cat
                   ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                  : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
             >
               {cat === 'all' ? tLang('products.all_categories') : cat}
@@ -419,7 +419,7 @@ export const ProductsView: React.FC = () => {
             }
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'low_stock'
                 ? 'bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 shadow-xs'
-                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
@@ -433,7 +433,7 @@ export const ProductsView: React.FC = () => {
             }
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'out_of_stock'
                 ? 'bg-rose-500/20 border-rose-500 text-rose-900 dark:text-rose-200 shadow-xs'
-                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
             <XCircle className="w-3.5 h-3.5 text-rose-500" />

@@ -26,7 +26,6 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { exportDatabaseToJson, downloadFile } from '@/lib/export/json-backup';
 import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
-import { Pill } from '@/components/ui/Pill';
 
 interface ManagementSidebarProps {
   currentView: string;
@@ -110,31 +109,29 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   return (
     <aside
       className={`hidden sm:flex flex-col bg-surface-raised border-r border-border shrink-0 select-none justify-between transition-all duration-200 ${
-        isCollapsed ? 'w-16' : 'w-56 lg:w-60'
+        isCollapsed ? 'w-16' : 'w-60'
       }`}
     >
-      <div>
-        {/* Brand Header & Collapse Toggle */}
-        <div className="h-14 flex items-center justify-between px-3 border-b border-border bg-surface-subtle/40">
+      <div className="flex flex-col min-h-0 flex-1">
+        {/* Clean Brand Header & Collapse Toggle */}
+        <div className="h-14 flex items-center gap-2 px-3 border-b border-border bg-surface-raised">
           {!isCollapsed ? (
             <button
               type="button"
               onClick={() => onSelectView('settings')}
-              className="flex items-center gap-2.5 overflow-hidden text-left hover:bg-surface-raised p-1.5 -ml-1 rounded-lg transition-all border border-transparent hover:border-border group"
+              className="flex items-center gap-2.5 flex-1 min-w-0 text-left px-1.5 py-1 rounded-lg hover:bg-surface-subtle transition-colors group"
               title="Click to change business name, logo, or industry pack in Settings"
             >
-              <div className="w-8 h-8 rounded-lg bg-emerald-800 dark:bg-emerald-900 border border-emerald-600/40 text-emerald-100 flex items-center justify-center font-black text-xs shadow-2xs shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-lg bg-accent text-accent-text flex items-center justify-center font-bold text-xs shrink-0">
                 {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
               </div>
-              <div className="overflow-hidden min-w-0">
-                <span className="font-bold text-xs text-content tracking-tight block truncate group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+              <div className="min-w-0 flex-1">
+                <span className="font-bold text-[13px] text-content leading-tight block truncate">
                   {settings.business.name || tLang('pos.management_hub')}
                 </span>
-                <span className="text-[10px] text-content-muted font-medium flex items-center gap-1 block truncate">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span className="uppercase tracking-wider font-semibold">
-                    {settings.billing?.industry ? settings.billing.industry : 'Store'}
-                  </span>
+                <span className="text-[10px] text-content-muted font-medium uppercase tracking-wider flex items-center gap-1.5 truncate mt-0.5">
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="truncate">{settings.billing?.industry || 'Store'}</span>
                 </span>
               </div>
             </button>
@@ -142,44 +139,46 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectView('settings')}
-              className="w-8 h-8 mx-auto rounded-lg bg-emerald-800 dark:bg-emerald-900 border border-emerald-600/40 text-emerald-100 flex items-center justify-center font-black text-xs shadow-2xs hover:scale-105 transition-transform"
+              className="w-8 h-8 mx-auto rounded-lg bg-accent text-accent-text flex items-center justify-center font-bold text-xs shrink-0"
               title="Click to change business in Settings"
             >
               {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
             </button>
           )}
 
-          <button
-            onClick={onToggleCollapse}
-            className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-subtle text-content-muted hover:text-content transition-colors shrink-0 shadow-2xs"
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-          </button>
+          {!isCollapsed && (
+            <button
+              onClick={onToggleCollapse}
+              className="p-1.5 rounded-md text-content-muted hover:text-content hover:bg-surface-subtle transition-colors shrink-0"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* RETURN TO POS TERMINAL ACTION BUTTON */}
-        <div className="p-2 border-b border-border">
+        <div className="p-2.5 border-b border-border">
           <button
             onClick={() => onSelectView('billing')}
-            className={`w-full flex items-center justify-center gap-2 rounded-lg font-bold text-xs transition-all shadow-xs ${
-              isCollapsed ? 'h-10 px-0' : 'h-10 px-3'
-            } bg-emerald-700 hover:bg-emerald-600 text-white active:scale-[0.98]`}
+            className={`w-full flex items-center justify-center gap-2 rounded-lg font-semibold text-xs transition-colors ${
+              isCollapsed ? 'h-9.5 px-0' : 'h-9.5 px-3'
+            } bg-accent hover:bg-accent-hover text-accent-text active:scale-[0.985]`}
             title="Open Dedicated POS Billing Terminal [F1]"
           >
-            <ShoppingCart className="w-4 h-4 text-emerald-100 shrink-0" />
+            <ShoppingCart className="w-4 h-4 shrink-0" />
             {!isCollapsed && (
-              <div className="flex items-center justify-between flex-1">
-                <span>{tLang('nav.billing')}</span>
+              <div className="flex items-center justify-between flex-1 min-w-0">
+                <span className="truncate">{tLang('nav.billing')}</span>
                 {activeItemCount > 0 ? (
-                  <Pill variant="warning" size="sm" tabular className="font-bold">
+                  <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-400 text-neutral-950 text-[10px] font-bold tabular-nums">
                     {activeItemCount}
-                  </Pill>
+                  </span>
                 ) : (
-                  <Pill variant="neutral" size="sm" className="bg-emerald-800 text-emerald-100 border-emerald-600 text-[11px] font-semibold">
-                    POS
-                  </Pill>
+                  <span className="ml-2 px-1.5 py-0.5 rounded bg-white/15 text-white text-[10px] font-semibold">
+                    F1
+                  </span>
                 )}
               </div>
             )}
@@ -187,7 +186,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
         </div>
 
         {/* Management Nav Items */}
-        <nav className="p-2 space-y-1">
+        <nav className="p-2 space-y-0.5 overflow-y-auto flex-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
@@ -197,17 +196,20 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 key={item.id}
                 onClick={() => onSelectView(item.id)}
                 title={isCollapsed ? item.label : undefined}
-                className={`w-full flex items-center ${
-                  isCollapsed ? 'justify-center px-0 h-10' : 'justify-between px-3 h-10'
-                } rounded-lg text-xs font-medium transition-all ${
+                className={`relative w-full flex items-center ${
+                  isCollapsed ? 'justify-center px-0 h-9.5' : 'px-3 h-9.5'
+                } rounded-lg text-[13px] transition-colors ${
                   isActive
-                    ? 'bg-accent text-accent-text shadow-xs font-semibold'
-                    : 'text-content hover:bg-surface-subtle hover:text-content'
+                    ? 'bg-surface-subtle text-content font-semibold'
+                    : 'text-content-muted hover:bg-surface-subtle/60 hover:text-content font-medium'
                 }`}
               >
-                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent-text' : 'text-content-muted'}`} />
-                  {!isCollapsed && <span>{item.label}</span>}
+                {isActive && !isCollapsed && (
+                  <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-accent" />
+                )}
+                <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent' : 'text-content-muted'}`} />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
                 </div>
               </button>
             );
@@ -215,8 +217,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
         </nav>
       </div>
 
-      {/* Bottom Footer Info & Expand Button if collapsed */}
-      <div className="p-2.5 border-t border-border bg-surface-subtle">
+      {/* Bottom Footer Info */}
+      <div className="p-2.5 border-t border-border bg-surface-subtle/40">
         {isCollapsed ? (
           <div className="flex flex-col items-center gap-2">
             <button

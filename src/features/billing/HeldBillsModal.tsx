@@ -87,7 +87,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
         ) : heldBills.length === 0 ? (
           <div className="py-12 text-center space-y-2">
             <PauseCircle className="w-10 h-10 mx-auto text-neutral-300 dark:text-neutral-600" />
-            <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+            <p className="text-sm font-medium text-content-muted">
               No bills currently parked
             </p>
             <p className="text-xs text-neutral-400">
@@ -99,11 +99,11 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
             {heldBills.map((bill) => (
               <div
                 key={bill.id}
-                className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 hover:border-brand-300 dark:hover:border-brand-800 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                className="p-3.5 rounded-xl border border-border bg-surface-raised/60 hover:border-brand-300 dark:hover:border-brand-800 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                    <span className="font-semibold text-sm text-content flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-neutral-400" />
                       {bill.customerName || 'Walk-in Customer'}
                     </span>
@@ -127,7 +127,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-100 dark:border-neutral-800">
+                <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                   <div className="text-left sm:text-right">
                     <p className="text-[11px] text-neutral-400">Est. Total</p>
                     <p className="text-sm font-bold text-brand-700 dark:text-brand-400">

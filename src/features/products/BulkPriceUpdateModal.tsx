@@ -98,7 +98,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
               direction === 'increase'
                 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-500 ring-1 ring-emerald-500'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300'
+                : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
             + Increase Prices
@@ -109,7 +109,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             className={`py-2 px-3 rounded-lg text-xs font-semibold border transition-all ${
               direction === 'decrease'
                 ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-500 ring-1 ring-rose-500'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300'
+                : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
             - Discount / Decrease Prices
@@ -124,7 +124,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium border transition-all ${
               mode === 'percent'
                 ? 'bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border-brand-500 font-bold'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300'
+                : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
@@ -136,7 +136,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium border transition-all ${
               mode === 'fixed'
                 ? 'bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border-brand-500 font-bold'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300'
+                : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
             <IndianRupee className="w-3.5 h-3.5" />
@@ -166,11 +166,11 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
         )}
 
         {/* Sample Preview */}
-        <div className="p-3 bg-neutral-50 dark:bg-neutral-850 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1 text-xs">
+        <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1 text-xs">
           <span className="font-semibold text-neutral-700 dark:text-neutral-300">Sample Effect:</span>
           <div className="text-neutral-500">
             A product currently at Rs 100.00 will become{' '}
-            <span className="font-bold text-neutral-900 dark:text-neutral-100">
+            <span className="font-bold text-content">
               Rs{' '}
               {mode === 'percent'
                 ? (
@@ -187,7 +187,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
             Cancel
           </Button>

@@ -215,7 +215,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <span
             className={`font-bold px-2 py-0.5 rounded-md text-xs border ${inv.status === 'cancelled'
                 ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-900 text-rose-700 dark:text-rose-300 line-through'
-                : 'bg-neutral-100 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
+                : 'bg-surface-subtle border-border text-content'
               }`}
           >
             #{inv.invoiceNumber}
@@ -233,7 +233,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       accessor: (inv) => `${inv.date} ${inv.time || ''}`,
       render: (inv) => (
         <div className="text-xs space-y-0.5">
-          <span className="text-neutral-900 dark:text-neutral-100 font-medium block">
+          <span className="text-content font-medium block">
             {inv.date}
           </span>
           <span className="text-[11px] text-neutral-400 block">{inv.time || '—'}</span>
@@ -247,7 +247,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       accessor: (inv) => inv.customerName || tLang('pos.walk_in'),
       render: (inv) => (
         <div className="text-xs space-y-0.5">
-          <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
+          <span className="font-semibold text-content block">
             {inv.customerName || tLang('pos.walk_in')}
           </span>
           {inv.customerPhone && (
@@ -300,7 +300,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       defaultVisible: false,
       accessor: (inv) => inv.taxableTotalPaise,
       render: (inv) => (
-        <span className="text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
+        <span className="text-xs tabular-nums text-content-muted">
           {formatCurrency(inv.taxableTotalPaise)}
         </span>
       ),
@@ -312,7 +312,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       align: 'right',
       accessor: (inv) => inv.taxTotalPaise,
       render: (inv) => (
-        <span className="text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
+        <span className="text-xs tabular-nums text-content-muted">
           {formatCurrency(inv.taxTotalPaise)}
         </span>
       ),
@@ -328,7 +328,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <span
             className={`font-bold text-sm tabular-nums block ${inv.status === 'cancelled'
                 ? 'text-neutral-400 line-through'
-                : 'text-neutral-900 dark:text-neutral-100'
+                : 'text-content'
               }`}
           >
             {formatCurrency(inv.grandTotalPaise)}
@@ -364,7 +364,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Date & Status Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-white dark:bg-neutral-900 p-2.5 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-xs">
         {/* Date Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
@@ -372,7 +372,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setDateFilter('all')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'all'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
               }`}
           >
             {tLang('invoices.all_dates')} ({invoices.length})
@@ -382,7 +382,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setDateFilter('today')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'today'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
               }`}
           >
             {tLang('invoices.today')}
@@ -392,7 +392,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setDateFilter('7days')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '7days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
               }`}
           >
             {tLang('invoices.last_7_days')}
@@ -402,7 +402,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setDateFilter('30days')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '30days'
                 ? 'bg-[#162d24] text-white font-semibold shadow-xs'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
               }`}
           >
             {tLang('invoices.last_30_days')}
@@ -416,7 +416,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
             className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'paid'
                 ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs'
-                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
             {tLang('invoices.paid')}
@@ -426,7 +426,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setStatusFilter(statusFilter === 'unpaid' ? 'all' : 'unpaid')}
             className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'unpaid'
                 ? 'bg-amber-700 text-white border-amber-800 shadow-xs'
-                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
             {tLang('invoices.unpaid')}
@@ -436,7 +436,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick={() => setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled')}
             className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'cancelled'
                 ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
-                : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
             {tLang('invoices.cancelled')}

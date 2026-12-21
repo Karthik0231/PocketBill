@@ -52,10 +52,10 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="₹ to Quantity Calculator" size="sm">
       <div className="space-y-4">
-        <div className="p-3 bg-neutral-50 dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-1">
+        <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
           <p className="text-xs text-neutral-500 font-medium">Selected Product</p>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-sm text-neutral-800 dark:text-neutral-100">
+            <span className="font-semibold text-sm text-content">
               {productName}
             </span>
             <span className="text-xs font-semibold text-brand-700 dark:text-brand-400">
@@ -95,7 +95,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
                 className={`px-2.5 py-1 text-xs rounded-lg border font-medium transition-colors ${
                   targetRupees === val
                     ? 'bg-brand-700 text-white border-brand-700'
-                    : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:border-brand-500 text-neutral-700 dark:text-neutral-300'
+                    : 'bg-surface-raised border-border hover:border-brand-500 text-neutral-700 dark:text-neutral-300'
                 }`}
               >
                 ₹{val}
@@ -117,7 +117,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
           </p>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+        <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
             {tLang('common.cancel')}
           </Button>

@@ -149,7 +149,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-20 sm:pb-8">
       {/* Date Filter & CTA Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900 p-3 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-raised p-3 sm:p-4 rounded-xl border border-border shadow-xs">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs no-scrollbar">
           <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
           {[
@@ -163,7 +163,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               onClick={() => setFilter(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 ${filter === tab.id
                 ? 'bg-[#162d24] text-white shadow-xs font-semibold'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
                 }`}
             >
               {tab.label}
@@ -185,8 +185,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
 
       {/* Temple Pack Today Highlights */}
       {isTemple && (
-        <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 space-y-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+        <div className="bg-surface-raised rounded-xl border border-border p-4 sm:p-5 space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
             <div>
               <div className="flex items-center gap-2">
                 <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -249,7 +249,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700">
+            <div className="p-3.5 rounded-lg bg-surface-subtle/50 border border-border">
               <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block">
                 Combined Temple Inflow
               </span>
@@ -279,10 +279,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                 {upcomingSevas.map((b) => (
                   <div
                     key={b.id}
-                    className="p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex items-center justify-between text-xs"
+                    className="p-2.5 rounded-lg border border-border bg-surface-raised flex items-center justify-between text-xs"
                   >
                     <div className="min-w-0 pr-2">
-                      <div className="font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                      <div className="font-semibold text-content truncate">
                         #{b.tokenNo} - {b.sevaName}
                       </div>
                       <div className="text-[11px] text-neutral-500 truncate">
@@ -307,20 +307,20 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
             <Sparkles className="w-4 h-4 text-brand-600" />
             <span>Welcome to PocketBill! Ready to create your first bill?</span>
           </div>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl">
+          <p className="text-xs text-content-muted leading-relaxed max-w-2xl">
             PocketBill is 100% offline-first. Your data lives securely in your local browser storage.
             Follow these 3 quick steps to get your store billing in under 1 minute:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-            <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <div className="p-3 bg-surface-raised rounded-lg border border-border">
               <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">1. Check Products</span>
               <span className="text-neutral-500">You currently have {productsCount} products in catalogue. Add your store items in Products & Stock.</span>
             </div>
-            <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <div className="p-3 bg-surface-raised rounded-lg border border-border">
               <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">2. Start New Bill</span>
               <span className="text-neutral-500">Tap product cards on the left or scan barcodes to build your cart instantly.</span>
             </div>
-            <div className="p-3 bg-white dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <div className="p-3 bg-surface-raised rounded-lg border border-border">
               <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">3. Collect & Print</span>
               <span className="text-neutral-500">Choose Cash, UPI or Credit (Udhar) and print a clean 58mm/80mm thermal receipt.</span>
             </div>
@@ -331,7 +331,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
       {/* Primary KPI Metrics Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Sales */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('reports.net_revenue')}</span>
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -345,12 +345,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Avg Bill Value */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">Avg Bill Value</span>
             <Receipt className="w-4 h-4 text-brand-600 dark:text-brand-400" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
             {formatCurrency(avgBillValuePaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">
@@ -359,24 +359,24 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Cash Collected */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('reports.cash_collected')}</span>
             <Banknote className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
             {formatCurrency(cashCollectedPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">Physical cash collected</span>
         </div>
 
         {/* Digital Collected (UPI + Card) */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('pay.upi')} &amp; {tLang('pay.card')}</span>
             <QrCode className="w-4 h-4 text-sky-500" />
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
+          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
             {formatCurrency(upiCollectedPaise + cardCollectedPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 mt-0.5 block">
@@ -403,9 +403,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
       {/* Split Grids: Top Products & Recent Invoices */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Top Selling Products (5 cols) */}
-        <div className="lg:col-span-5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-3">
-            <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+        <div className="lg:col-span-5 bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+            <span className="font-semibold text-xs sm:text-sm text-content flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-gold-400" />
               Top Selling Items
             </span>
@@ -421,15 +421,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               {topProducts.map((p, idx) => (
                 <div key={idx} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 max-w-[200px]">
-                    <span className="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-[10px] font-bold flex items-center justify-center text-neutral-500">
+                    <span className="w-5 h-5 rounded-full bg-surface-subtle text-[10px] font-bold flex items-center justify-center text-neutral-500">
                       {idx + 1}
                     </span>
-                    <span className="truncate font-medium text-neutral-800 dark:text-neutral-200">
+                    <span className="truncate font-medium text-content">
                       {p.name}
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
+                    <span className="font-bold text-content tabular-nums">
                       {formatCurrency(p.revenuePaise)}
                     </span>
                     <span className="text-[10px] text-neutral-400 block">{p.quantity} units</span>
@@ -441,9 +441,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Recent Invoices (7 cols) */}
-        <div className="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800 mb-3">
-            <span className="font-semibold text-xs sm:text-sm text-neutral-900 dark:text-neutral-100">
+        <div className="lg:col-span-7 bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+          <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
+            <span className="font-semibold text-xs sm:text-sm text-content">
               Recent Transactions
             </span>
             <span className="text-[11px] text-neutral-400">Last 5 Invoices</span>
@@ -454,7 +454,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               No bills recorded yet
             </div>
           ) : (
-            <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+            <div className="divide-y divide-border">
               {recentInvoices.map((inv) => (
                 <div
                   key={inv.id}
@@ -463,7 +463,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-neutral-900 dark:text-neutral-100">
+                      <span className="font-bold text-content">
                         {inv.invoiceNumber}
                       </span>
                       {inv.paymentStatus === 'paid' ? (
@@ -480,7 +480,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
                   </div>
 
                   <div className="text-right">
-                    <span className="font-bold text-neutral-900 dark:text-neutral-100 tabular-nums">
+                    <span className="font-bold text-content tabular-nums">
                       {formatCurrency(inv.grandTotalPaise)}
                     </span>
                     <span className="text-[10px] text-neutral-400 block">
