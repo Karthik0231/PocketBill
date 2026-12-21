@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { formatCurrency } from '@/lib/calculations/money';
@@ -12,8 +12,6 @@ import {
   QrCode,
   Clock,
   ArrowRight,
-  Calendar,
-  Sparkles,
   ShoppingBag,
   Package,
   Users,
@@ -24,9 +22,14 @@ import {
   Truck,
   UtensilsCrossed,
   Scissors,
+  BarChart3,
+  CreditCard,
+  Wallet,
 } from 'lucide-react';
 import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
+import { useSettings } from '@/context/SettingsContext';
+import { playUiTick } from '@/lib/utils/sound';
 
 interface OverviewViewProps {
   onGoToBilling: () => void;
@@ -34,46 +37,59 @@ interface OverviewViewProps {
   onSelectView?: (view: string) => void;
 }
 
-export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onViewInvoice, onSelectView }) => {
+export const OverviewView: React.FC<OverviewViewProps> = ({
+  onGoToBilling,
+  onViewInvoice,
+  onSelectView,
+}) => {
   const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
   const { activePack } = useDomain();
   const { t: tLang } = useTranslation();
+  const { settings } = useSettings();
+  const soundEnabled = settings.ui.soundEffects !== false;
   const isTemple = activePack.id === 'temple-trust';
   const isRestaurant = activePack.id === 'restaurant-qsr';
   const isSalon = activePack.id === 'salon-spa';
 
-  const invoices = useLiveQuery(async () => {
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-    if (filter === 'today') {
-      return db.invoices.where('date').equals(todayStr).toArray();
-    } else if (filter === 'yesterday') {
-      const y = new Date();
-      y.setDate(y.getDate() - 1);
-      return db.invoices.where('date').equals(y.toISOString().split('T')[0]).toArray();
-    }
-    const days = filter === '7days' ? 7 : 30;
-    const start = new Date();
-    start.setDate(start.getDate() - days);
-    return db.invoices.where('date').between(start.toISOString().split('T')[0], todayStr, true, true).toArray();
-  }, [filter]) || [];
+  const invoices =
+    useLiveQuery(async () => {
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      if (filter === 'today') {
+        return db.invoices.where('date').equals(todayStr).toArray();
+      } else if (filter === 'yesterday') {
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        return db.invoices.where('date').equals(y.toISOString().split('T')[0]).toArray();
+      }
+      const days = filter === '7days' ? 7 : 30;
+      const start = new Date();
+      start.setDate(start.getDate() - days);
+      return db.invoices
+        .where('date')
+        .between(start.toISOString().split('T')[0], todayStr, true, true)
+        .toArray();
+    }, [filter]) || [];
 
-  const recentInvoices = useLiveQuery(() => db.invoices.orderBy('id').reverse().limit(5).toArray(), []) || [];
+  const recentInvoices =
+    useLiveQuery(() => db.invoices.orderBy('id').reverse().limit(6).toArray(), []) || [];
   const productsCount = useLiveQuery(() => db.products.count(), []) || 0;
+  const customersCount = useLiveQuery(() => db.customers.count(), []) || 0;
 
-  // Date filtering logic
   const now = new Date();
   const todayStr = now.toISOString().split('T')[0];
 
-  const templeBookings = useLiveQuery(async () => {
-    if (!isTemple) return [];
-    return db.sevaBookings.where('date').equals(todayStr).toArray();
-  }, [isTemple, todayStr]) || [];
+  const templeBookings =
+    useLiveQuery(async () => {
+      if (!isTemple) return [];
+      return db.sevaBookings.where('date').equals(todayStr).toArray();
+    }, [isTemple, todayStr]) || [];
 
-  const templeDonations = useLiveQuery(async () => {
-    if (!isTemple) return [];
-    return db.donations.where('date').equals(todayStr).toArray();
-  }, [isTemple, todayStr]) || [];
+  const templeDonations =
+    useLiveQuery(async () => {
+      if (!isTemple) return [];
+      return db.donations.where('date').equals(todayStr).toArray();
+    }, [isTemple, todayStr]) || [];
 
   const todayActiveBookings = templeBookings.filter((b) => b.status === 'booked');
   const todaySevaTotalPaise = todayActiveBookings.reduce((sum, b) => sum + b.amountPaise, 0);
@@ -93,203 +109,201 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   const d30Str = d30.toISOString().split('T')[0];
 
   const targetDateStr =
-    filter === 'today'
-      ? todayStr
-      : filter === 'yesterday'
-        ? yestStr
-        : filter === '7days'
-          ? d7Str
-          : d30Str;
+    filter === 'today' ? todayStr : filter === 'yesterday' ? yestStr : filter === '7days' ? d7Str : d30Str;
 
-  const validInvoices = invoices.filter((inv) => {
-    if (inv.status === 'cancelled') return false;
-    if (filter === 'today') return inv.date === todayStr;
-    if (filter === 'yesterday') return inv.date === yestStr;
-    return inv.date >= targetDateStr;
-  });
-
-  // Calculate actual statistics from stored records
-  const totalSalesPaise = validInvoices.reduce((acc, inv) => acc + inv.grandTotalPaise, 0);
-  const totalBillsCount = validInvoices.length;
-  const avgBillValuePaise = totalBillsCount > 0 ? Math.round(totalSalesPaise / totalBillsCount) : 0;
-
-  let cashCollectedPaise = 0;
-  let upiCollectedPaise = 0;
-  let cardCollectedPaise = 0;
-  let otherCollectedPaise = 0;
-  let pendingPaymentsPaise = 0;
-  let totalItemsCount = 0;
-
-  const productSalesMap = new Map<string, { name: string; quantity: number; revenuePaise: number }>();
-
-  validInvoices.forEach((inv) => {
-    pendingPaymentsPaise += inv.balanceDuePaise;
-
-    inv.payments.forEach((p) => {
-      if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
-      else if (p.method === 'upi') upiCollectedPaise += p.amountPaise;
-      else if (p.method === 'card') cardCollectedPaise += p.amountPaise;
-      else otherCollectedPaise += p.amountPaise;
+  const metrics = useMemo(() => {
+    const validInvoices = invoices.filter((inv) => {
+      if (inv.status === 'cancelled') return false;
+      if (filter === 'today') return inv.date === todayStr;
+      if (filter === 'yesterday') return inv.date === yestStr;
+      return inv.date >= targetDateStr;
     });
 
-    inv.items.forEach((it) => {
-      totalItemsCount += it.quantity;
-      const key = it.productId ? String(it.productId) : it.name;
-      const exist = productSalesMap.get(key) || { name: it.name, quantity: 0, revenuePaise: 0 };
-      exist.quantity += it.quantity;
-      exist.revenuePaise += it.lineTotalPaise;
-      productSalesMap.set(key, exist);
-    });
-  });
+    const totalSalesPaise = validInvoices.reduce((acc, inv) => acc + inv.grandTotalPaise, 0);
+    const totalBillsCount = validInvoices.length;
+    const avgBillValuePaise = totalBillsCount > 0 ? Math.round(totalSalesPaise / totalBillsCount) : 0;
 
-  const topProducts = Array.from(productSalesMap.values())
-    .sort((a, b) => b.revenuePaise - a.revenuePaise)
-    .slice(0, 5);
+    let cashCollectedPaise = 0;
+    let upiCollectedPaise = 0;
+    let cardCollectedPaise = 0;
+    let otherCollectedPaise = 0;
+    let pendingPaymentsPaise = 0;
+    let totalItemsCount = 0;
+
+    const productSalesMap = new Map<string, { name: string; quantity: number; revenuePaise: number }>();
+
+    validInvoices.forEach((inv) => {
+      pendingPaymentsPaise += inv.balanceDuePaise;
+      inv.payments.forEach((p) => {
+        if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
+        else if (p.method === 'upi') upiCollectedPaise += p.amountPaise;
+        else if (p.method === 'card') cardCollectedPaise += p.amountPaise;
+        else otherCollectedPaise += p.amountPaise;
+      });
+      inv.items.forEach((it) => {
+        totalItemsCount += it.quantity;
+        const key = it.productId ? String(it.productId) : it.name;
+        const exist = productSalesMap.get(key) || { name: it.name, quantity: 0, revenuePaise: 0 };
+        exist.quantity += it.quantity;
+        exist.revenuePaise += it.lineTotalPaise;
+        productSalesMap.set(key, exist);
+      });
+    });
+
+    const topProducts = Array.from(productSalesMap.values())
+      .sort((a, b) => b.revenuePaise - a.revenuePaise)
+      .slice(0, 5);
+
+    const collectedTotal = cashCollectedPaise + upiCollectedPaise + cardCollectedPaise + otherCollectedPaise;
+
+    return {
+      totalSalesPaise,
+      totalBillsCount,
+      avgBillValuePaise,
+      cashCollectedPaise,
+      upiCollectedPaise,
+      cardCollectedPaise,
+      otherCollectedPaise,
+      pendingPaymentsPaise,
+      totalItemsCount,
+      topProducts,
+      collectedTotal,
+    };
+  }, [invoices, filter, todayStr, yestStr, targetDateStr]);
+
+  const pct = (part: number) =>
+    metrics.collectedTotal > 0 ? Math.round((part / metrics.collectedTotal) * 100) : 0;
+
+  const periodLabels: Array<{ id: 'today' | 'yesterday' | '7days' | '30days'; label: string }> = [
+    { id: 'today', label: 'Today' },
+    { id: 'yesterday', label: 'Yesterday' },
+    { id: '7days', label: '7 Days' },
+    { id: '30days', label: '30 Days' },
+  ];
+
+  const handleNavigate = (view: string) => {
+    playUiTick(soundEnabled);
+    onSelectView?.(view);
+  };
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto pb-20 sm:pb-8">
-      {/* Date Filter & CTA Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-raised p-3 sm:p-4 rounded-xl border border-border shadow-sm">
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs no-scrollbar">
-          <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
-          {[
-            { id: 'today', label: tLang('common.today') },
-            { id: 'yesterday', label: tLang('common.yesterday') },
-            { id: '7days', label: tLang('invoices.last_7_days') },
-            { id: '30days', label: tLang('invoices.last_30_days') },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilter(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 ${filter === tab.id
-                ? 'bg-[#162d24] text-white shadow-sm font-semibold'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
-                }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+    <div className="pb-page">
+      {/* Executive Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-content tracking-tight">
+            {settings.business.name || 'Business Overview'}
+          </h2>
+          <p className="text-xs text-content-muted mt-0.5">
+            Live revenue, collections, top performers, and daily activity — {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
+          </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onGoToBilling}
-          className="flex items-center gap-1.5 shadow-sm"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>{tLang('nav.new_bill')}</span>
-          <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex p-1 rounded-xl bg-surface-subtle border border-border">
+            {periodLabels.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  playUiTick(soundEnabled);
+                  setFilter(item.id);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  filter === item.id
+                    ? 'bg-surface-raised text-content shadow-sm border border-border'
+                    : 'text-content-muted hover:text-content border border-transparent'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            size="sm"
+            onClick={() => {
+              playUiTick(soundEnabled);
+              onGoToBilling();
+            }}
+            className="gap-1.5 h-9"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>New Bill</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Button>
+        </div>
       </div>
 
-      {/* Temple Pack Today Highlights */}
+      {/* Temple Pack Live Summary */}
       {isTemple && (
-        <div className="bg-surface-raised rounded-xl border border-border p-4 sm:p-5 space-y-4 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="pb-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="flex items-center gap-2">
-                <CalendarCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white">
-                  Temple Seva & Donation Operations (Today)
-                </h2>
-              </div>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Real-time seva bookings, daily tokens, and hundi/trust donations
-              </p>
+              <h3 className="text-sm font-bold text-content">{tLang('temple.today_summary')}</h3>
+              <p className="text-xs text-content-muted">Sevas, donations, and daily sankalpa schedule</p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onSelectView?.('temple_booking')}
-                className="flex items-center gap-1.5"
-              >
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => handleNavigate('temple_booking')}>
                 <CalendarCheck className="w-3.5 h-3.5" />
                 <span>{tLang('temple.book_seva')}</span>
               </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => onSelectView?.('temple_donations')}
-                className="flex items-center gap-1.5"
-              >
-                <Heart className="w-3.5 h-3.5 text-rose-500" />
+              <Button size="sm" variant="outline" onClick={() => handleNavigate('temple_donations')}>
+                <Heart className="w-3.5 h-3.5" />
                 <span>{tLang('temple.record_donation')}</span>
               </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
-              <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
-                {tLang('temple.today_bookings')}
-              </span>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-emerald-950 dark:text-emerald-100">
-                  {formatCurrency(todaySevaTotalPaise)}
-                </span>
-                <span className="text-xs text-emerald-700 dark:text-emerald-400">
-                  ({todayActiveBookings.length} {tLang('temple.sevas')})
-                </span>
+            <div className="pb-inset p-3.5">
+              <span className="pb-label">Seva Collections</span>
+              <div className="mt-1 text-xl font-bold font-mono text-content tabular-nums">
+                {formatCurrency(todaySevaTotalPaise)}
               </div>
+              <span className="text-[11px] text-content-muted">{todayActiveBookings.length} bookings</span>
             </div>
-
-            <div className="p-3.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40">
-              <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 block">
-                Today&apos;s Donations (80G & General)
-              </span>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-amber-950 dark:text-amber-100">
-                  {formatCurrency(todayDonationsTotalPaise)}
-                </span>
-                <span className="text-xs text-amber-700 dark:text-amber-400">
-                  ({templeDonations.length} receipts)
-                </span>
+            <div className="pb-inset p-3.5">
+              <span className="pb-label">80G &amp; General Donations</span>
+              <div className="mt-1 text-xl font-bold font-mono text-content tabular-nums">
+                {formatCurrency(todayDonationsTotalPaise)}
               </div>
+              <span className="text-[11px] text-content-muted">{templeDonations.length} receipts</span>
             </div>
-
-            <div className="p-3.5 rounded-lg bg-surface-subtle/50 border border-border">
-              <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block">
-                Combined Temple Inflow
-              </span>
-              <div className="mt-1">
-                <span className="text-xl font-bold font-mono text-neutral-900 dark:text-white">
-                  {formatCurrency(todaySevaTotalPaise + todayDonationsTotalPaise)}
-                </span>
+            <div className="pb-inset p-3.5">
+              <span className="pb-label">Combined Inflow</span>
+              <div className="mt-1 text-xl font-bold font-mono text-accent tabular-nums">
+                {formatCurrency(todaySevaTotalPaise + todayDonationsTotalPaise)}
               </div>
+              <span className="text-[11px] text-content-muted">Today&apos;s total</span>
             </div>
           </div>
 
           {upcomingSevas.length > 0 && (
-            <div className="pt-2">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wide">
-                  {tLang('temple.upcoming_sevas')}
-                </span>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="pb-label">{tLang('temple.upcoming_sevas')}</span>
                 <button
-                  onClick={() => onSelectView?.('temple_priests_list')}
-                  className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:underline flex items-center gap-1"
+                  type="button"
+                  onClick={() => handleNavigate('temple_priests_list')}
+                  className="text-xs text-accent font-semibold hover:underline flex items-center gap-1"
                 >
-                  <ScrollText className="w-3 h-3" />
+                  <ScrollText className="w-3.5 h-3.5" />
                   <span>{tLang('temple.daily_list')}</span>
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {upcomingSevas.map((b) => (
-                  <div
-                    key={b.id}
-                    className="p-2.5 rounded-lg border border-border bg-surface-raised flex items-center justify-between text-xs"
-                  >
+                  <div key={b.id} className="pb-inset p-3 flex items-center justify-between text-xs">
                     <div className="min-w-0 pr-2">
                       <div className="font-semibold text-content truncate">
-                        #{b.tokenNo} - {b.sevaName}
+                        #{b.tokenNo} {b.sevaName}
                       </div>
-                      <div className="text-[11px] text-neutral-500 truncate">
-                        {b.devoteeName} ({b.slot})
+                      <div className="text-[11px] text-content-muted truncate">
+                        {b.devoteeName} • {b.slot}
                       </div>
                     </div>
-                    <Badge variant="neutral" size="sm" className="shrink-0 font-mono">
+                    <Badge variant="success" size="xs">
                       {formatCurrency(b.amountPaise)}
                     </Badge>
                   </div>
@@ -300,221 +314,307 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
       )}
 
-      {/* New Business Welcome & Launchpad (if 0 bills recorded) */}
-      {recentInvoices.length === 0 && (
-        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-brand-50 to-emerald-50 dark:from-brand-950/40 dark:to-neutral-900 border border-brand-200 dark:border-brand-800 space-y-3">
-          <div className="flex items-center gap-2 text-brand-900 dark:text-brand-300 font-bold text-sm">
-            <Sparkles className="w-4 h-4 text-brand-600" />
-            <span>Welcome to PocketBill! Ready to create your first bill?</span>
-          </div>
-          <p className="text-xs text-content-muted leading-relaxed max-w-2xl">
-            PocketBill is 100% offline-first. Your data lives securely in your local browser storage.
-            Follow these 3 quick steps to get your store billing in under 1 minute:
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-            <div className="p-3 bg-surface-raised rounded-lg border border-border">
-              <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">1. Check Products</span>
-              <span className="text-neutral-500">You currently have {productsCount} products in catalogue. Add your store items in Products & Stock.</span>
-            </div>
-            <div className="p-3 bg-surface-raised rounded-lg border border-border">
-              <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">2. Start New Bill</span>
-              <span className="text-neutral-500">Tap product cards on the left or scan barcodes to build your cart instantly.</span>
-            </div>
-            <div className="p-3 bg-surface-raised rounded-lg border border-border">
-              <span className="font-bold text-brand-800 dark:text-brand-300 block mb-1">3. Collect & Print</span>
-              <span className="text-neutral-500">Choose Cash, UPI or Credit (Udhar) and print a clean 58mm/80mm thermal receipt.</span>
+      {/* Executive 4-Card KPI Bento Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="pb-kpi gap-3">
+          <div className="flex items-center justify-between">
+            <span className="pb-label">Total Revenue</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Primary KPI Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* Total Sales */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">{tLang('reports.net_revenue')}</span>
-            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          <div>
+            <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
+              {formatCurrency(metrics.totalSalesPaise)}
+            </div>
+            <p className="text-[11px] text-content-muted mt-1">
+              {metrics.totalItemsCount} units sold across {metrics.totalBillsCount} bills
+            </p>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 tabular-nums">
-            {formatCurrency(totalSalesPaise)}
-          </div>
-          <span className="text-[11px] text-neutral-400 mt-0.5 block">
-            {totalBillsCount} {totalBillsCount === 1 ? 'bill generated' : 'bills generated'}
-          </span>
         </div>
 
-        {/* Avg Bill Value */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">Avg Bill Value</span>
-            <Receipt className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+        <div className="pb-kpi gap-3">
+          <div className="flex items-center justify-between">
+            <span className="pb-label">Invoices Issued</span>
+            <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
+              <Receipt className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
-            {formatCurrency(avgBillValuePaise)}
+          <div>
+            <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
+              {metrics.totalBillsCount}
+            </div>
+            <p className="text-[11px] text-content-muted mt-1">
+              Avg bill: <span className="font-semibold text-content tabular-nums">{formatCurrency(metrics.avgBillValuePaise)}</span>
+            </p>
           </div>
-          <span className="text-[11px] text-neutral-400 mt-0.5 block">
-            {totalItemsCount} total items sold
-          </span>
         </div>
 
-        {/* Cash Collected */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">{tLang('reports.cash_collected')}</span>
-            <Banknote className="w-4 h-4 text-emerald-500" />
+        <div className="pb-kpi gap-3">
+          <div className="flex items-center justify-between">
+            <span className="pb-label">Collected</span>
+            <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
-            {formatCurrency(cashCollectedPaise)}
+          <div>
+            <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
+              {formatCurrency(metrics.collectedTotal)}
+            </div>
+            <p className="text-[11px] text-content-muted mt-1">
+              Cash {pct(metrics.cashCollectedPaise)}% • UPI {pct(metrics.upiCollectedPaise)}%
+            </p>
           </div>
-          <span className="text-[11px] text-neutral-400 mt-0.5 block">Physical cash collected</span>
         </div>
 
-        {/* Digital Collected (UPI + Card) */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-neutral-500 mb-1">
-            <span className="text-xs font-medium">{tLang('pay.upi')} &amp; {tLang('pay.card')}</span>
-            <QrCode className="w-4 h-4 text-sky-500" />
+        <div className="pb-kpi gap-3">
+          <div className="flex items-center justify-between">
+            <span className="pb-label">Pending Udhar</span>
+            <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-content tabular-nums">
-            {formatCurrency(upiCollectedPaise + cardCollectedPaise)}
+          <div>
+            <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
+              {formatCurrency(metrics.pendingPaymentsPaise)}
+            </div>
+            <p className="text-[11px] text-content-muted mt-1">
+              {productsCount} SKUs • {customersCount} customers
+            </p>
           </div>
-          <span className="text-[11px] text-neutral-400 mt-0.5 block">
-            UPI: {formatCurrency(upiCollectedPaise)} • Card: {formatCurrency(cardCollectedPaise)}
-          </span>
         </div>
       </div>
 
-      {/* Secondary Metrics / Pending Balance Alert */}
-      {pendingPaymentsPaise > 0 && (
-        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span className="text-xs font-semibold text-amber-900 dark:text-amber-200">
-              {tLang('reports.credit_issued')}:
-            </span>
+      {/* Payment Mix Stacked Bar */}
+      <div className="pb-card p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="pb-section-title">Payment Mode Breakdown</h3>
+            <p className="text-[11px] text-content-muted">Distribution of settled collections</p>
           </div>
-          <span className="text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
-            {formatCurrency(pendingPaymentsPaise)}
+          <span className="text-xs font-bold text-content tabular-nums">
+            {formatCurrency(metrics.collectedTotal)}
           </span>
+        </div>
+
+        <div className="h-3 w-full rounded-full bg-surface-subtle overflow-hidden flex border border-border">
+          {metrics.cashCollectedPaise > 0 && (
+            <div
+              className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all"
+              style={{ width: `${pct(metrics.cashCollectedPaise)}%` }}
+              title={`Cash: ${formatCurrency(metrics.cashCollectedPaise)}`}
+            />
+          )}
+          {metrics.upiCollectedPaise > 0 && (
+            <div
+              className="h-full bg-sky-600 dark:bg-sky-400 transition-all"
+              style={{ width: `${pct(metrics.upiCollectedPaise)}%` }}
+              title={`UPI: ${formatCurrency(metrics.upiCollectedPaise)}`}
+            />
+          )}
+          {metrics.cardCollectedPaise > 0 && (
+            <div
+              className="h-full bg-amber-500 transition-all"
+              style={{ width: `${pct(metrics.cardCollectedPaise)}%` }}
+              title={`Card: ${formatCurrency(metrics.cardCollectedPaise)}`}
+            />
+          )}
+          {metrics.otherCollectedPaise > 0 && (
+            <div
+              className="h-full bg-neutral-400 transition-all"
+              style={{ width: `${pct(metrics.otherCollectedPaise)}%` }}
+              title={`Other: ${formatCurrency(metrics.otherCollectedPaise)}`}
+            />
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div className="flex items-center gap-2 text-xs">
+            <Banknote className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div>
+              <div className="text-content-muted text-[11px]">Cash ({pct(metrics.cashCollectedPaise)}%)</div>
+              <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.cashCollectedPaise)}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <QrCode className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+            <div>
+              <div className="text-content-muted text-[11px]">UPI ({pct(metrics.upiCollectedPaise)}%)</div>
+              <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.upiCollectedPaise)}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <CreditCard className="w-4 h-4 text-amber-500 shrink-0" />
+            <div>
+              <div className="text-content-muted text-[11px]">Card ({pct(metrics.cardCollectedPaise)}%)</div>
+              <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.cardCollectedPaise)}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <CheckCircle2 className="w-4 h-4 text-content-muted shrink-0" />
+            <div>
+              <div className="text-content-muted text-[11px]">Other ({pct(metrics.otherCollectedPaise)}%)</div>
+              <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.otherCollectedPaise)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions Grid */}
+      {onSelectView && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            { id: 'products', label: tLang('nav.products'), icon: Package },
+            { id: 'customers', label: tLang('nav.customers'), icon: Users },
+            { id: 'suppliers', label: tLang('nav.suppliers'), icon: Truck },
+            { id: 'reports', label: tLang('nav.reports'), icon: BarChart3 },
+            ...(isRestaurant
+              ? [{ id: 'restaurant_floor', label: tLang('nav.restaurant_floor'), icon: UtensilsCrossed }]
+              : []),
+            ...(isSalon
+              ? [{ id: 'salon_appointments', label: tLang('nav.salon_appointments'), icon: Scissors }]
+              : []),
+          ].map((action) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={action.id}
+                type="button"
+                onClick={() => handleNavigate(action.id)}
+                className="pb-card p-3.5 flex items-center gap-3 text-left hover:border-accent/50 transition-colors group"
+              >
+                <div className="w-9 h-9 rounded-lg bg-surface-subtle group-hover:bg-accent/10 flex items-center justify-center shrink-0 transition-colors">
+                  <Icon className="w-4 h-4 text-content-muted group-hover:text-accent transition-colors" />
+                </div>
+                <span className="text-xs font-semibold text-content truncate">{action.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Split Grids: Top Products & Recent Invoices */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Top Selling Products (5 cols) */}
-        <div className="lg:col-span-5 bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
-            <span className="font-semibold text-xs sm:text-sm text-content flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-gold-400" />
-              Top Selling Items
-            </span>
-            <span className="text-[11px] text-neutral-400">By Revenue</span>
+      {/* Split Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Top Selling Products */}
+        <div className="lg:col-span-5 pb-card p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h3 className="pb-section-title">Top Selling Items</h3>
+            <span className="pb-label">By Revenue</span>
           </div>
 
-          {topProducts.length === 0 ? (
-            <div className="p-8 text-center text-xs text-neutral-400">
-              {tLang('common.no_records')}
+          {metrics.topProducts.length === 0 ? (
+            <div className="py-10 text-center text-xs text-content-muted">
+              No sales recorded in this period
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {topProducts.map((p, idx) => (
-                <div key={idx} className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 max-w-[200px]">
-                    <span className="w-5 h-5 rounded-full bg-surface-subtle text-[10px] font-bold flex items-center justify-center text-neutral-500">
-                      {idx + 1}
-                    </span>
-                    <span className="truncate font-medium text-content">
-                      {p.name}
-                    </span>
+            <div className="space-y-3.5">
+              {metrics.topProducts.map((p, idx) => {
+                const maxRev = metrics.topProducts[0]?.revenuePaise || 1;
+                const widthPct = Math.max(6, Math.round((p.revenuePaise / maxRev) * 100));
+                return (
+                  <div key={p.name + idx} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-5 h-5 rounded-md bg-surface-subtle border border-border text-[10px] font-bold flex items-center justify-center text-content-muted shrink-0">
+                          {idx + 1}
+                        </span>
+                        <span className="font-semibold text-content truncate">{p.name}</span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="font-bold text-content tabular-nums">
+                          {formatCurrency(p.revenuePaise)}
+                        </span>
+                        <span className="text-[10px] text-content-muted ml-1.5">
+                          ({p.quantity})
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-surface-subtle overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-accent transition-all"
+                        style={{ width: `${widthPct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <span className="font-bold text-content tabular-nums">
-                      {formatCurrency(p.revenuePaise)}
-                    </span>
-                    <span className="text-[10px] text-neutral-400 block">{p.quantity} units</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Recent Invoices (7 cols) */}
-        <div className="lg:col-span-7 bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
-            <span className="font-semibold text-xs sm:text-sm text-content">
-              Recent Transactions
-            </span>
-            <span className="text-[11px] text-neutral-400">Last 5 Invoices</span>
+        {/* Recent Transactions */}
+        <div className="lg:col-span-7 pb-card p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <h3 className="pb-section-title">Recent Transactions</h3>
+            {onSelectView && (
+              <button
+                type="button"
+                onClick={() => handleNavigate('invoices')}
+                className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
+              >
+                <span>View all</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            )}
           </div>
 
           {recentInvoices.length === 0 ? (
-            <div className="p-8 text-center text-xs text-neutral-400">
-              No bills recorded yet
+            <div className="py-10 text-center text-xs text-content-muted">
+              No invoices created yet
             </div>
           ) : (
-            <div className="divide-y divide-border">
-              {recentInvoices.map((inv) => (
-                <div
-                  key={inv.id}
-                  onClick={() => onViewInvoice(inv)}
-                  className="py-2.5 flex items-center justify-between text-xs hover:bg-neutral-50/60 dark:hover:bg-neutral-850 cursor-pointer rounded px-1 transition-colors"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-content">
-                        {inv.invoiceNumber}
-                      </span>
-                      {inv.paymentStatus === 'paid' ? (
-                        <Badge variant="success" size="xs">Paid</Badge>
-                      ) : inv.paymentStatus === 'partially_paid' ? (
-                        <Badge variant="warning" size="xs">Partial</Badge>
-                      ) : (
-                        <Badge variant="danger" size="xs">Unpaid</Badge>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-neutral-500">
-                      {inv.customerName || 'Walk-in'} • {inv.time}
-                    </span>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="font-bold text-content tabular-nums">
-                      {formatCurrency(inv.grandTotalPaise)}
-                    </span>
-                    <span className="text-[10px] text-neutral-400 block">
-                      {inv.payments.map((p) => p.method).join(', ')}
-                    </span>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-border text-content-muted">
+                    <th className="py-2 pr-3 font-semibold">Invoice</th>
+                    <th className="py-2 px-3 font-semibold">Customer</th>
+                    <th className="py-2 px-3 font-semibold">Status</th>
+                    <th className="py-2 pl-3 font-semibold text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {recentInvoices.map((inv) => (
+                    <tr
+                      key={inv.id}
+                      onClick={() => {
+                        playUiTick(soundEnabled);
+                        onViewInvoice(inv);
+                      }}
+                      className="hover:bg-surface-subtle/70 cursor-pointer transition-colors"
+                    >
+                      <td className="py-2.5 pr-3">
+                        <div className="font-bold text-content">{inv.invoiceNumber}</div>
+                        <div className="text-[10px] text-content-muted">{inv.date} • {inv.time}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-content truncate max-w-[160px]">
+                        {inv.customerName || 'Walk-in'}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        {inv.paymentStatus === 'paid' ? (
+                          <Badge variant="success" size="xs">Paid</Badge>
+                        ) : inv.paymentStatus === 'partially_paid' ? (
+                          <Badge variant="warning" size="xs">Partial</Badge>
+                        ) : (
+                          <Badge variant="danger" size="xs">Unpaid</Badge>
+                        )}
+                      </td>
+                      <td className="py-2.5 pl-3 text-right">
+                        <div className="font-bold text-content tabular-nums">
+                          {formatCurrency(inv.grandTotalPaise)}
+                        </div>
+                        <div className="text-[10px] text-content-muted uppercase">
+                          {inv.payments.map((p) => p.method).join(', ') || 'due'}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
       </div>
-
-      {/* Quick Actions Strip */}
-      {onSelectView && (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button variant="outline" size="sm" onClick={() => onSelectView('suppliers')} className="gap-1.5">
-            <Truck className="w-4 h-4 text-brand-600" />
-            <span>{tLang('nav.suppliers')}</span>
-          </Button>
-          {isRestaurant && (
-            <Button variant="outline" size="sm" onClick={() => onSelectView('restaurant_floor')} className="gap-1.5">
-              <UtensilsCrossed className="w-4 h-4 text-brand-600" />
-              <span>{tLang('nav.restaurant_floor')}</span>
-            </Button>
-          )}
-          {isSalon && (
-            <Button variant="outline" size="sm" onClick={() => onSelectView('salon_appointments')} className="gap-1.5">
-              <Scissors className="w-4 h-4 text-brand-600" />
-              <span>{tLang('nav.salon_appointments')}</span>
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 };

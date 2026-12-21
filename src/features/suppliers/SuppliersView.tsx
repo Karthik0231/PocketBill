@@ -126,14 +126,16 @@ export const SuppliersView: React.FC = () => {
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-surface p-4 md:p-6 space-y-6">
+    <div className="pb-page">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-content flex items-center gap-2">
-            <Truck className="w-5 h-5 text-brand-600" />
+          <h1 className="text-xl sm:text-2xl font-bold text-content tracking-tight flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
             <span>{tLang('suppliers.title')}</span>
           </h1>
-          <p className="text-xs text-content-muted">
+          <p className="text-xs text-content-muted mt-1">
             {tLang('suppliers.subtitle')}
           </p>
         </div>

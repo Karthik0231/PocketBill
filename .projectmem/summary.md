@@ -1,6 +1,6 @@
 # projectmem - billibob
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-21_
 
 ## Project purpose
 **PocketBill** is a compact, high-speed, mobile-first Point of Sale and Billing application built for retailers, traders, and small businesses. It operates **100% offline**, stores all business data locally in the browser using **IndexedDB (Dexie.js)**, and requires **zero backend servers, zero…

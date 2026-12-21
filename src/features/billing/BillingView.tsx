@@ -9,7 +9,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useToast } from '@/context/ToastContext';
-import { playSuccessChime, playBeep } from '@/lib/utils/sound';
+import { playCartAdd, playHoldBill, playPaymentSuccess, playCashDrawer } from '@/lib/utils/sound';
 import { matchesTransliterated } from '@/lib/utils/transliteration';
 import { CustomerSelectModal } from './CustomerSelectModal';
 import { CustomItemModal } from './CustomItemModal';
@@ -493,7 +493,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       return;
     }
 
-    playBeep(settings.ui.soundEffects);
+    playCartAdd(settings.ui.soundEffects);
     pushUndoSnapshot(billItems);
 
     setBillItems((prev) => {
@@ -568,7 +568,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     gstRate: TaxRate;
     hsnSac?: string;
   }) => {
-    playBeep(settings.ui.soundEffects);
+    playCartAdd(settings.ui.soundEffects);
     const pricePaise = itemData.unitPricePaise !== undefined ? itemData.unitPricePaise : toPaise(itemData.unitPrice);
     const priceRupees = toRupees(pricePaise);
     setBillItems((prev) => [
@@ -678,7 +678,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setLoyaltyPointsRedeemed(0);
       await db.drafts.delete('current_draft');
 
-      playBeep(settings.ui.soundEffects);
+      playHoldBill(settings.ui.soundEffects);
       showToast('Bill safely parked. Serving next customer.', 'info');
     } catch (e: any) {
       showToast('Failed to park bill: ' + e.message, 'error');
@@ -1049,7 +1049,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
         },
       });
 
-      playSuccessChime(settings.ui.soundEffects);
+      playPaymentSuccess(settings.ui.soundEffects);
+      playCashDrawer(settings.ui.soundEffects);
       showToast(`Invoice #${invoiceNumber} finalized successfully!`, 'success');
 
       setBillItems([]);
