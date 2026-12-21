@@ -259,7 +259,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={tLang('pay.title')} maxWidth="lg">
       <div className="space-y-4">
         {/* Payable Header Card */}
-        <div className="bg-[#162d24] text-white p-4 rounded-xl flex items-center justify-between shadow-xs">
+        <div className="bg-[#162d24] text-white p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
             <span className="text-xs uppercase tracking-wider text-brand-300 font-semibold">
               {tLang('pos.total_payable')}
@@ -386,7 +386,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {upiQrUrl ? (
               <div className="flex flex-col sm:flex-row items-center gap-3 bg-surface-raised p-3 rounded-lg border border-sky-100 dark:border-sky-950">
-                <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-xs shrink-0">
+                <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-sm shrink-0">
                   <img
                     src={upiQrUrl}
                     alt="UPI Payment QR Code"
@@ -438,7 +438,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       }}
                       className={`px-3 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 ${
                         upiConfirmed
-                          ? 'bg-emerald-700 text-white shadow-xs'
+                          ? 'bg-emerald-700 text-white shadow-sm'
                           : 'bg-surface-subtle border border-border text-content hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                       }`}
                     >

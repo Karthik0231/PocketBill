@@ -533,7 +533,7 @@ export const HelpView: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
                   selectedCategory === cat
-                    ? 'bg-[#162d24] text-white font-semibold shadow-xs'
+                    ? 'bg-[#162d24] text-white font-semibold shadow-sm'
                     : 'bg-white dark:bg-neutral-850 text-content-muted border border-border hover:bg-neutral-100'
                 }`}
               >
@@ -543,7 +543,7 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Topics List */}
-          <div className="bg-surface-raised border border-border rounded-xl divide-y divide-border shadow-xs max-h-[640px] overflow-y-auto">
+          <div className="bg-surface-raised border border-border rounded-xl divide-y divide-border shadow-sm max-h-[640px] overflow-y-auto">
             {filteredTopics.length === 0 ? (
               <div className="p-6 text-center text-xs text-neutral-500">
                 No guides matching "{searchQuery}"
@@ -594,7 +594,7 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Quick Keyboard Shortcuts Widget */}
-          <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-2.5">
+          <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-content">
               <Keyboard className="w-4 h-4 text-brand-700" />
               <span>Keyboard POS Shortcuts</span>
@@ -614,7 +614,7 @@ export const HelpView: React.FC = () => {
 
         {/* RIGHT COLUMN: ACTIVE GUIDE DETAILS (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="bg-surface-raised border border-border rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="bg-surface-raised border border-border rounded-xl p-5 sm:p-6 shadow-sm space-y-5">
             {/* Guide Header */}
             <div className="flex items-start gap-4 pb-4 border-b border-border">
               <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 flex items-center justify-center text-brand-800 dark:text-brand-300 shrink-0">
@@ -678,7 +678,7 @@ export const HelpView: React.FC = () => {
           </div>
 
           {/* Frequently Asked Questions Accordion */}
-          <div className="bg-surface-raised border border-border rounded-xl p-5 shadow-xs space-y-3">
+          <div className="bg-surface-raised border border-border rounded-xl p-5 shadow-sm space-y-3">
             <h3 className="text-sm font-bold text-content flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-brand-700" />
               <span>Frequently Asked Questions (FAQ)</span>

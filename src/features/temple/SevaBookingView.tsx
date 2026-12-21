@@ -560,7 +560,7 @@ export const SevaBookingView: React.FC = () => {
           <button
             onClick={handleSave}
             disabled={saving || capacity?.isFull}
-            className="w-full py-3 rounded-xl bg-accent text-accent-text font-bold text-sm hover:opacity-90 disabled:opacity-50 transition-all shadow-xs"
+            className="w-full py-3 rounded-xl bg-accent text-accent-text font-bold text-sm hover:opacity-90 disabled:opacity-50 transition-all shadow-sm"
           >
             {saving ? 'Saving...' : `${tLang('temple.book_seva')} [F8]`}
           </button>

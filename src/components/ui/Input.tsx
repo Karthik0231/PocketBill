@@ -31,7 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <input
             id={inputId}
             ref={ref}
-            className={`w-full rounded-lg border bg-surface-raised text-content placeholder:text-content-muted/70 text-sm h-9.5 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent disabled:opacity-60 disabled:bg-surface-subtle ${
+            className={`w-full rounded-lg border bg-surface-raised text-content placeholder:text-content-muted/70 text-sm h-10 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent disabled:opacity-60 disabled:bg-surface-subtle ${
               prefixText ? 'pl-8' : ''
             } ${suffixText ? 'pr-8' : ''} ${
               error

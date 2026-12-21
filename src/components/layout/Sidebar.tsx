@@ -63,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div>
         {/* Brand Header */}
         <div className="h-14 flex items-center px-4 border-b border-border">
-          <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-xs border border-brand-800 mr-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-sm border border-brand-800 mr-2.5">
             PB
           </div>
           <div className="overflow-hidden">
@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onToggleQuickBill}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold border transition-all ${
               isQuickBill
-                ? 'bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300 shadow-xs'
+                ? 'bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300 shadow-sm'
                 : 'bg-amber-50/50 dark:bg-neutral-800/80 border-amber-200/60 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-amber-100/60 dark:hover:bg-neutral-800'
             }`}
           >
@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectView(item.id)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs lg:text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                    ? 'bg-[#162d24] text-white shadow-sm font-semibold'
                     : isBill
                     ? 'text-brand-900 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-neutral-800/80'
                     : 'text-content-muted hover:bg-surface-subtle hover:text-neutral-900 dark:hover:text-neutral-100'

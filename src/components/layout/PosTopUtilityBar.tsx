@@ -94,7 +94,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
 
   return (
     <>
-      <header className="h-12 bg-[#162d24] text-white px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-xs border-b border-emerald-950">
+      <header className="h-12 bg-[#162d24] text-white px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-sm border-b border-emerald-950">
         {/* Left: Terminal Brand & Store Info (Clickable to jump directly to Settings) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -103,7 +103,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             className="flex items-center gap-2 min-w-0 text-left hover:bg-emerald-900/60 p-1 -ml-1 rounded-lg transition-colors cursor-pointer group"
             title="Click to change store name, logo, or domain pack in Settings"
           >
-            <div className="w-7 h-7 rounded-md bg-emerald-800 border border-emerald-600/60 flex items-center justify-center font-bold text-xs text-white shadow-2xs shrink-0 group-hover:border-emerald-400">
+            <div className="w-7 h-7 rounded-md bg-emerald-800 border border-emerald-600/60 flex items-center justify-center font-bold text-xs text-white shadow-sm shrink-0 group-hover:border-emerald-400">
               {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
             </div>
             <div className="hidden sm:block leading-tight min-w-0">
@@ -137,7 +137,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
             <button
               onClick={onToggleQuickBill}
               className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-all border ${isQuickBill
-                ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-xs ring-1 ring-amber-300'
+                ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-sm ring-1 ring-amber-300'
                 : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800/80'
                 }`}
               title="Toggle Quick Bill mode for high-speed barcode and keyboard checkout"
@@ -251,7 +251,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           <div className="relative">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-gold-400 text-neutral-950 font-bold text-xs hover:bg-gold-300 transition-all shadow-xs border border-gold-300"
+              className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-gold-400 text-neutral-950 font-bold text-xs hover:bg-gold-300 transition-all shadow-sm border border-gold-300"
               title="Access Management Workspace (Inventory, Customers, Invoices, Reports)"
             >
               <span>{tLang('pos.management_hub')}</span>

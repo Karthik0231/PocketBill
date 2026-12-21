@@ -320,7 +320,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       onClick={() => setFormData({ ...formData, pricingType: 'inclusive' })}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${
                         formData.pricingType === 'inclusive'
-                          ? 'bg-surface-raised text-content shadow-xs font-bold'
+                          ? 'bg-surface-raised text-content shadow-sm font-bold'
                           : 'text-neutral-500'
                       }`}
                     >
@@ -331,7 +331,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       onClick={() => setFormData({ ...formData, pricingType: 'exclusive' })}
                       className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-all ${
                         formData.pricingType === 'exclusive'
-                          ? 'bg-surface-raised text-content shadow-xs font-bold'
+                          ? 'bg-surface-raised text-content shadow-sm font-bold'
                           : 'text-neutral-500'
                       }`}
                     >

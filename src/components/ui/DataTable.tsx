@@ -316,7 +316,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => setDensity('compact')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'compact'
-                    ? 'bg-surface-raised text-content shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Compact density"
@@ -328,7 +328,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => setDensity('normal')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'normal'
-                    ? 'bg-surface-raised text-content shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Normal density"
@@ -340,7 +340,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={() => setDensity('spacious')}
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'spacious'
-                    ? 'bg-surface-raised text-content shadow-xs'
+                    ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800'
                 }`}
                 title="Spacious density"
@@ -485,7 +485,7 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* 2. MAIN DATA TABLE */}
-      <div className="bg-surface-raised border border-border rounded-xl shadow-xs overflow-hidden">
+      <div className="bg-surface-raised border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse" role="table">
             <thead>

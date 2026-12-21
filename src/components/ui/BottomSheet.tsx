@@ -27,7 +27,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
       <div className="relative w-full sm:max-w-xl bg-surface-raised rounded-t-2xl sm:rounded-xl shadow-2xl border-t sm:border border-border z-10 max-h-[85vh] flex flex-col animate-in slide-in-from-bottom duration-200">

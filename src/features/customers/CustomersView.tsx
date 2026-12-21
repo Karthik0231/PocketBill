@@ -274,7 +274,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Top Filter & View Toggle Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-sm">
         {/* Balance Status Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
@@ -282,7 +282,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             onClick={() => setBalanceFilter('all')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'all'
-                ? 'bg-[#162d24] text-white font-semibold shadow-xs'
+                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
                 : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
             }`}
           >
@@ -294,7 +294,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             onClick={() => setBalanceFilter('has_balance')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'has_balance'
-                ? 'bg-rose-700 text-white font-semibold shadow-xs'
+                ? 'bg-rose-700 text-white font-semibold shadow-sm'
                 : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100'
             }`}
           >
@@ -309,7 +309,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             onClick={() => setBalanceFilter('zero_balance')}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'zero_balance'
-                ? 'bg-emerald-700 text-white font-semibold shadow-xs'
+                ? 'bg-emerald-700 text-white font-semibold shadow-sm'
                 : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
             }`}
           >
@@ -325,7 +325,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-md ${
                 viewMode === 'table'
-                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
+                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
               title={tLang('customers.table_view')}
@@ -337,7 +337,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               onClick={() => setViewMode('cards')}
               className={`p-1.5 rounded-md ${
                 viewMode === 'cards'
-                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
+                  ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800'
               }`}
               title={tLang('customers.card_view')}
@@ -416,7 +416,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             filteredCustomers.map((c) => (
               <div
                 key={c.id}
-                className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-3 flex flex-col justify-between"
+                className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between">

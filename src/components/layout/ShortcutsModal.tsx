@@ -76,7 +76,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
                   {filtered.map((s) => (
                     <div key={s.key} className="py-2 flex items-center justify-between text-xs gap-3">
                       <span className="text-neutral-700 dark:text-neutral-300 font-medium">{s.desc}</span>
-                      <kbd className="px-2 py-0.5 bg-surface-subtle text-content border border-border-strong rounded font-semibold text-[11px] shadow-2xs shrink-0 whitespace-nowrap">
+                      <kbd className="px-2 py-0.5 bg-surface-subtle text-content border border-border-strong rounded font-semibold text-[11px] shadow-sm shrink-0 whitespace-nowrap">
                         {s.key}
                       </kbd>
                     </div>

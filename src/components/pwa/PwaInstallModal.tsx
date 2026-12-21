@@ -31,7 +31,7 @@ export const PwaInstallModal: React.FC = () => {
       <div className="space-y-4">
         {/* Banner summary */}
         <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-3.5 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center text-white font-bold shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center text-white font-bold shrink-0 shadow-sm">
             PB
           </div>
           <div className="min-w-0 flex-1">
@@ -90,7 +90,7 @@ export const PwaInstallModal: React.FC = () => {
               onClick={() => setActiveTab('android')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'android'
-                  ? 'bg-surface-raised text-content shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -102,7 +102,7 @@ export const PwaInstallModal: React.FC = () => {
               onClick={() => setActiveTab('ios')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'ios'
-                  ? 'bg-surface-raised text-content shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -114,7 +114,7 @@ export const PwaInstallModal: React.FC = () => {
               onClick={() => setActiveTab('desktop')}
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'desktop'
-                  ? 'bg-surface-raised text-content shadow-xs'
+                  ? 'bg-surface-raised text-content shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >

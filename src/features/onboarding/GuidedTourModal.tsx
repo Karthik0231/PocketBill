@@ -96,7 +96,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
                 onClick={() => setCurrentStepIndex(idx)}
                 className={`w-7 h-7 rounded-full text-xs font-bold transition-all flex items-center justify-center ${
                   idx === currentStepIndex
-                    ? 'bg-brand-700 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white shadow-sm'
                     : idx < currentStepIndex
                     ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
                     : 'bg-surface-subtle text-neutral-500'

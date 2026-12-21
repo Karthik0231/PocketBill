@@ -506,7 +506,7 @@ export const DonationView: React.FC = () => {
             key={t.id}
             onClick={() => setTab(t.id)}
             className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              tab === t.id ? 'bg-surface shadow-xs text-content' : 'text-content-muted hover:text-content'
+              tab === t.id ? 'bg-surface shadow-sm text-content' : 'text-content-muted hover:text-content'
             }`}
           >
             {t.label}

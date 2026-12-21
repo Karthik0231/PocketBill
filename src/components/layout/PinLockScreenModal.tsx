@@ -94,7 +94,7 @@ export const PinLockScreenModal: React.FC = () => {
                 key={idx}
                 className={`w-4 h-4 rounded-full border transition-all ${
                   hasDigit
-                    ? 'bg-emerald-600 border-emerald-600 scale-110 shadow-xs'
+                    ? 'bg-emerald-600 border-emerald-600 scale-110 shadow-sm'
                     : 'border-border-strong bg-surface-subtle'
                 }`}
               />
@@ -117,7 +117,7 @@ export const PinLockScreenModal: React.FC = () => {
               key={digit}
               type="button"
               onClick={() => handleDigitClick(digit)}
-              className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-xs"
+              className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
             >
               {digit}
             </button>
@@ -135,7 +135,7 @@ export const PinLockScreenModal: React.FC = () => {
           <button
             type="button"
             onClick={() => handleDigitClick('0')}
-            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-xs"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
           >
             0
           </button>

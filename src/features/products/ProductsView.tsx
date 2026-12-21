@@ -394,7 +394,7 @@ export const ProductsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* Category & Stock Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-sm">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           {categories.map((cat) => (
             <button
@@ -402,7 +402,7 @@ export const ProductsView: React.FC = () => {
               type="button"
               onClick={() => setSelectedCategory(cat)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${selectedCategory === cat
-                  ? 'bg-[#162d24] text-white font-semibold shadow-xs'
+                  ? 'bg-[#162d24] text-white font-semibold shadow-sm'
                   : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
             >
@@ -418,7 +418,7 @@ export const ProductsView: React.FC = () => {
               setStockFilter(stockFilter === 'low_stock' ? 'all' : 'low_stock')
             }
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'low_stock'
-                ? 'bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 shadow-xs'
+                ? 'bg-amber-500/20 border-amber-500 text-amber-900 dark:text-amber-200 shadow-sm'
                 : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >
@@ -432,7 +432,7 @@ export const ProductsView: React.FC = () => {
               setStockFilter(stockFilter === 'out_of_stock' ? 'all' : 'out_of_stock')
             }
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 whitespace-nowrap ${stockFilter === 'out_of_stock'
-                ? 'bg-rose-500/20 border-rose-500 text-rose-900 dark:text-rose-200 shadow-xs'
+                ? 'bg-rose-500/20 border-rose-500 text-rose-900 dark:text-rose-200 shadow-sm'
                 : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
               }`}
           >

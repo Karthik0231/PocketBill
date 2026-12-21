@@ -366,7 +366,7 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-12">
       {/* Top Banner with Preset Wizard */}
-      <div className="bg-surface-raised border border-border rounded-xl p-3 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
           <h2 className="font-bold text-sm sm:text-base text-content flex items-center gap-1.5">
             <Store className="w-4 h-4 text-brand-700 dark:text-brand-400" />
@@ -417,7 +417,7 @@ export const SettingsView: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition-all shrink-0 ${activeTab === tab.id
-                  ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                  ? 'bg-[#162d24] text-white shadow-sm font-semibold'
                   : 'bg-surface-raised border border-border text-content-muted hover:bg-neutral-100'
                 }`}
             >
@@ -439,7 +439,7 @@ export const SettingsView: React.FC = () => {
           }}
         />
       ) : (
-        <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-6 shadow-xs space-y-6">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-6 shadow-sm space-y-6">
           {/* Tab 1: Business Profile */}
         {activeTab === 'business' && (
           <div className="space-y-4">
@@ -483,7 +483,7 @@ export const SettingsView: React.FC = () => {
                       }}
                       className={`p-2.5 rounded-lg border text-left flex flex-col justify-between transition-all ${
                         isCurrent
-                          ? 'border-brand-600 dark:border-brand-500 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500 shadow-xs'
+                          ? 'border-brand-600 dark:border-brand-500 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500 shadow-sm'
                           : 'border-border bg-surface-raised hover:border-brand-400'
                       }`}
                     >
@@ -1182,7 +1182,7 @@ export const SettingsView: React.FC = () => {
             {/* PWA App Installation & Offline Status Card */}
             <div className="p-4 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
                   PB
                 </div>
                 <div>
@@ -1570,7 +1570,7 @@ export const SettingsView: React.FC = () => {
 
       {/* Restore Dry-Run Preview Modal */}
       {previewModalOpen && backupPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-surface-raised border border-border rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 text-content">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2">

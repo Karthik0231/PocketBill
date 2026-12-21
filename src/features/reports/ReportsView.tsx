@@ -294,7 +294,7 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-20 sm:pb-8">
       {/* Date Filter Bar */}
-      <div className="bg-surface-raised p-2.5 sm:p-4 rounded-xl border border-border shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-surface-raised p-2.5 sm:p-4 rounded-xl border border-border shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5 no-scrollbar">
           <Calendar className="w-4 h-4 text-neutral-400 mr-1 shrink-0" />
           {[
@@ -307,7 +307,7 @@ export const ReportsView: React.FC = () => {
               key={tab.id}
               onClick={() => setPeriod(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 whitespace-nowrap ${period === tab.id
-                  ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                  ? 'bg-[#162d24] text-white shadow-sm font-semibold'
                   : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
                 }`}
             >
@@ -370,7 +370,7 @@ export const ReportsView: React.FC = () => {
 
       {/* Revenue & Tax Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <span className="text-xs text-neutral-500 font-medium">{tLang('reports.net_revenue')}</span>
           <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 mt-1">
             {formatCurrency(grandTotalPaise)}
@@ -380,7 +380,7 @@ export const ReportsView: React.FC = () => {
           </span>
         </div>
 
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <span className="text-xs text-neutral-500 font-medium">{tLang('reports.taxable_sales')}</span>
           <div className="text-xl sm:text-2xl font-bold text-content mt-1">
             {formatCurrency(taxableSalesPaise)}
@@ -390,7 +390,7 @@ export const ReportsView: React.FC = () => {
           </span>
         </div>
 
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <span className="text-xs text-neutral-500 font-medium">{tLang('reports.total_gst')}</span>
           <div className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
             {formatCurrency(totalTaxPaise)}
@@ -401,7 +401,7 @@ export const ReportsView: React.FC = () => {
           </span>
         </div>
 
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <span className="text-xs text-neutral-500 font-medium">{tLang('reports.cash_collected')}</span>
           <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {formatCurrency(totalCollectedPaise)}
@@ -413,7 +413,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* GST Collection Breakdown by Rate */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
@@ -473,7 +473,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* HSN / SAC Wise GST Summary */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
@@ -527,7 +527,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Payment Modes Collected */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3">
         <h3 className="font-semibold text-sm text-content pb-2 border-b border-border">
           {tLang('reports.payment_breakdown')}
         </h3>
@@ -573,7 +573,7 @@ export const ReportsView: React.FC = () => {
       {/* Profit Margin & Low-Stock Reorder Intelligence */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {allowCostMargin && (
-          <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-2">
+          <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm text-content flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
@@ -653,7 +653,7 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
 
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs space-y-2.5">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-content">
               Low-Stock Reorder List ({lowStockItems.length})

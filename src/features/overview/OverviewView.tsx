@@ -149,7 +149,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-20 sm:pb-8">
       {/* Date Filter & CTA Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-raised p-3 sm:p-4 rounded-xl border border-border shadow-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-raised p-3 sm:p-4 rounded-xl border border-border shadow-sm">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs no-scrollbar">
           <Calendar className="w-4 h-4 text-neutral-400 mr-1" />
           {[
@@ -162,7 +162,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
               key={tab.id}
               onClick={() => setFilter(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 ${filter === tab.id
-                ? 'bg-[#162d24] text-white shadow-xs font-semibold'
+                ? 'bg-[#162d24] text-white shadow-sm font-semibold'
                 : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
                 }`}
             >
@@ -185,7 +185,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
 
       {/* Temple Pack Today Highlights */}
       {isTemple && (
-        <div className="bg-surface-raised rounded-xl border border-border p-4 sm:p-5 space-y-4 shadow-xs">
+        <div className="bg-surface-raised rounded-xl border border-border p-4 sm:p-5 space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
             <div>
               <div className="flex items-center gap-2">
@@ -331,7 +331,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
       {/* Primary KPI Metrics Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Sales */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('reports.net_revenue')}</span>
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -345,7 +345,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Avg Bill Value */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">Avg Bill Value</span>
             <Receipt className="w-4 h-4 text-brand-600 dark:text-brand-400" />
@@ -359,7 +359,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Cash Collected */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('reports.cash_collected')}</span>
             <Banknote className="w-4 h-4 text-emerald-500" />
@@ -371,7 +371,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Digital Collected (UPI + Card) */}
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-neutral-500 mb-1">
             <span className="text-xs font-medium">{tLang('pay.upi')} &amp; {tLang('pay.card')}</span>
             <QrCode className="w-4 h-4 text-sky-500" />
@@ -403,7 +403,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
       {/* Split Grids: Top Products & Recent Invoices */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Top Selling Products (5 cols) */}
-        <div className="lg:col-span-5 bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="lg:col-span-5 bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
             <span className="font-semibold text-xs sm:text-sm text-content flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-gold-400" />
@@ -441,7 +441,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onGoToBilling, onVie
         </div>
 
         {/* Recent Invoices (7 cols) */}
-        <div className="lg:col-span-7 bg-surface-raised border border-border rounded-xl p-4 shadow-xs">
+        <div className="lg:col-span-7 bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between pb-3 border-b border-border mb-3">
             <span className="font-semibold text-xs sm:text-sm text-content">
               Recent Transactions

@@ -42,7 +42,7 @@ export const Pill: React.FC<PillProps> = ({
   const variantClasses = {
     neutral: 'bg-surface-subtle text-content border border-border dark:bg-surface-raised dark:border-border-strong',
     brand: 'bg-accent/15 text-content dark:bg-accent/25 border border-accent/30 font-semibold',
-    accent: 'bg-accent text-accent-text border border-accent font-semibold shadow-2xs',
+    accent: 'bg-accent text-accent-text border border-accent font-semibold shadow-sm',
     success: 'bg-emerald-100 text-emerald-950 border border-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700 font-semibold',
     warning: 'bg-amber-100 text-amber-950 border border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700 font-semibold',
     danger: 'bg-rose-100 text-rose-950 border border-rose-300 dark:bg-rose-950/70 dark:text-rose-200 dark:border-rose-700 font-semibold',

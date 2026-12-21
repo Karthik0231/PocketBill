@@ -125,7 +125,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
   return (
     <div className="space-y-6">
       {/* 1. Hardware Status Card */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-950 flex items-center justify-center text-brand-600 dark:text-brand-400 shrink-0">
@@ -218,7 +218,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       </div>
 
       {/* 2. Paper Width & Layout Preferences */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-5">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-sm space-y-5">
         <div>
           <h4 className="text-sm font-bold text-content flex items-center gap-2">
             <FileText className="w-4 h-4 text-brand-600" />
@@ -309,7 +309,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       </div>
 
       {/* 3. Receipt Information Visibility Toggles */}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h4 className="text-sm font-bold text-content">
@@ -469,7 +469,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
           </Button>
         </div>
       )}
-      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+      <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
         <h4 className="text-sm font-bold text-content flex items-center gap-1.5">
           <HelpCircle className="w-4 h-4 text-brand-600" />
           Printer Troubleshooting & Practical Help

@@ -123,7 +123,7 @@ export const TempleReportsView: React.FC = () => {
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap ${
-              tab === t.id ? 'bg-surface shadow-xs text-content' : 'text-content-muted hover:text-content'
+              tab === t.id ? 'bg-surface shadow-sm text-content' : 'text-content-muted hover:text-content'
             }`}>
             {t.label}
           </button>

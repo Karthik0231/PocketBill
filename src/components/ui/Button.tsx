@@ -21,7 +21,7 @@ export const Button: React.FC<ButtonProps> = ({
   const sizeClasses = {
     xs: 'px-2.5 py-1 text-xs h-7 min-w-[28px] gap-1',
     sm: 'px-3 py-1.5 text-xs h-8 min-w-[32px] gap-1.5',
-    md: 'px-4 py-2 text-sm h-9.5 min-w-[40px] gap-2',
+    md: 'px-4 py-2 text-sm h-10 min-w-[40px] gap-2',
     lg: 'px-5 py-2.5 text-sm h-11 min-w-[48px] gap-2',
   };
 

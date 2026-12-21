@@ -15,7 +15,7 @@ export const PwaInstallBanner: React.FC = () => {
       <div className="bg-neutral-900/95 dark:bg-neutral-950/95 text-white p-3.5 sm:p-4 rounded-2xl shadow-2xl border border-emerald-500/30 backdrop-blur-md flex items-center justify-between gap-3">
         {/* App Icon & Details */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-700 border border-emerald-500/50 flex items-center justify-center font-bold text-white shadow-xs shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-emerald-700 border border-emerald-500/50 flex items-center justify-center font-bold text-white shadow-sm shrink-0">
             <span className="text-sm">PB</span>
           </div>
           <div className="min-w-0">

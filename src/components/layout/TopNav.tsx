@@ -35,10 +35,10 @@ export const TopNav: React.FC<TopNavProps> = ({
   };
 
   return (
-    <header className="h-14 bg-white/95 dark:bg-neutral-900/95 border-b border-border sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 backdrop-blur-xs">
+    <header className="h-14 bg-white/95 dark:bg-neutral-900/95 border-b border-border sticky top-0 z-30 flex items-center justify-between px-3.5 sm:px-6 backdrop-blur-sm">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-xs border border-brand-800">
+          <div className="w-8 h-8 rounded-lg bg-[#162d24] flex items-center justify-center text-gold-300 font-bold text-sm shadow-sm border border-brand-800">
             PB
           </div>
           <div>

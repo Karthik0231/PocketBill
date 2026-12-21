@@ -360,7 +360,7 @@ export const SevaView: React.FC = () => {
             key={t}
             onClick={() => setTab(t)}
             className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
-              tab === t ? 'bg-surface shadow-xs text-content' : 'text-content-muted hover:text-content'
+              tab === t ? 'bg-surface shadow-sm text-content' : 'text-content-muted hover:text-content'
             }`}
           >
             {t === 'active' ? 'Active' : 'Inactive'}

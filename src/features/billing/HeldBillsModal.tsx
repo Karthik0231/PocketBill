@@ -99,7 +99,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
             {heldBills.map((bill) => (
               <div
                 key={bill.id}
-                className="p-3.5 rounded-xl border border-border bg-surface-raised/60 hover:border-brand-300 dark:hover:border-brand-800 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                className="p-3.5 rounded-xl border border-border bg-surface-raised/60 hover:border-brand-300 dark:hover:border-brand-800 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">

@@ -1102,7 +1102,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       <div className="lg:hidden bg-surface-raised border-b border-border p-2.5 flex items-center justify-between gap-2 shrink-0">
         <button
           onClick={() => setIsCustomerModalOpen(true)}
-          className="flex-1 flex items-center gap-2 px-2.5 h-8.5 rounded-lg border border-border-strong bg-surface-subtle text-xs font-semibold truncate"
+          className="flex-1 flex items-center gap-2 px-2.5 h-9 rounded-lg border border-border-strong bg-surface-subtle text-xs font-semibold truncate"
           title="Select customer for billing [F4]"
         >
           <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
@@ -1122,7 +1122,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             variant="outline"
             onClick={handleHoldCurrentBill}
             disabled={billItems.length === 0}
-            className="h-8.5 px-2 text-xs"
+            className="h-9 px-2 text-xs"
             title="Park current bill and serve next customer [F6]"
           >
             <PauseCircle className="w-3.5 h-3.5 text-amber-600" />
@@ -1131,7 +1131,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
           <button
             onClick={() => setIsHeldBillsOpen(true)}
-            className={`flex items-center gap-1 px-2 h-8.5 rounded-lg border text-xs font-semibold ${
+            className={`flex items-center gap-1 px-2 h-9 rounded-lg border text-xs font-semibold ${
               heldBillsCount > 0
                 ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 text-amber-800 dark:text-amber-300'
                 : 'bg-surface-subtle border-border-strong text-neutral-600 dark:text-neutral-300'
@@ -1160,7 +1160,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
       {/* 2. LEFT PANE: PRODUCT DISCOVERY & CATALOGUE */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden border-r border-border bg-[#FAF8F5] dark:bg-neutral-950">
-        <div className="bg-surface-raised border-b border-border p-3 sm:p-3.5 space-y-2.5 shrink-0 shadow-2xs">
+        <div className="bg-surface-raised border-b border-border p-3 sm:p-3.5 space-y-2.5 shrink-0 shadow-sm">
             {/* Search, Scan, Custom Item & Grid/List Toggle */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -1233,7 +1233,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     onClick={() => setQuickBillMultiplier(mult)}
                     className={`px-2 py-1 text-[11px] font-bold rounded-md transition-colors ${
                       quickBillMultiplier === mult
-                        ? 'bg-brand-700 text-white shadow-xs'
+                        ? 'bg-brand-700 text-white shadow-sm'
                         : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                     }`}
                     title={`Next item add multiplier: ${mult}x`}
@@ -1274,7 +1274,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   onClick={() => setCatalogueLayout('grid')}
                   className={`p-1.5 rounded-md ${
                     catalogueLayout === 'grid'
-                      ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
+                      ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
                       : 'text-neutral-500'
                   }`}
                   title="Grid view"
@@ -1286,7 +1286,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   onClick={() => setCatalogueLayout('list')}
                   className={`p-1.5 rounded-md ${
                     catalogueLayout === 'list'
-                      ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-xs'
+                      ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
                       : 'text-neutral-500'
                   }`}
                   title="List view"
@@ -1301,7 +1301,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleScrollCategories('left')}
-                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-xs text-neutral-500 hover:text-neutral-800 shrink-0 mr-1.5 z-10"
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-neutral-800 shrink-0 mr-1.5 z-10"
                 title="Scroll categories left"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -1325,7 +1325,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       }}
                       className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
                         isSelected
-                          ? 'bg-[#162d24] text-white font-bold shadow-xs'
+                          ? 'bg-[#162d24] text-white font-bold shadow-sm'
                           : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
                       }`}
                     >
@@ -1338,7 +1338,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleScrollCategories('right')}
-                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-xs text-neutral-500 hover:text-neutral-800 shrink-0 ml-1.5 z-10"
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-neutral-800 shrink-0 ml-1.5 z-10"
                 title="Scroll categories right"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -1374,7 +1374,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     }}
                     className={`px-2 py-0.5 rounded font-medium ${
                       stockFilter === 'all'
-                        ? 'bg-surface-raised text-content shadow-xs'
+                        ? 'bg-surface-raised text-content shadow-sm'
                         : 'text-neutral-500'
                     }`}
                   >
@@ -1388,7 +1388,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     }}
                     className={`px-2 py-0.5 rounded font-medium ${
                       stockFilter === 'in_stock'
-                        ? 'bg-surface-raised text-emerald-700 dark:text-emerald-300 shadow-xs'
+                        ? 'bg-surface-raised text-emerald-700 dark:text-emerald-300 shadow-sm'
                         : 'text-neutral-500'
                     }`}
                   >
@@ -1402,7 +1402,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     }}
                     className={`px-2 py-0.5 rounded font-medium ${
                       stockFilter === 'low_stock'
-                        ? 'bg-surface-raised text-amber-700 dark:text-amber-300 shadow-xs'
+                        ? 'bg-surface-raised text-amber-700 dark:text-amber-300 shadow-sm'
                         : 'text-neutral-500'
                     }`}
                   >
@@ -1457,13 +1457,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       onClick={() => handleAddProduct(p)}
                       className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group min-w-[150px] ${
                         cartItem
-                          ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-xs'
-                          : 'border-border bg-surface-raised hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-xs'
+                          ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-sm'
+                          : 'border-border bg-surface-raised hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-sm'
                       } ${!canAdd ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'}`}
                     >
                       {/* Cart Quantity Badge if in cart */}
                       {cartItem && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-xs">
+                        <span className="absolute -top-1.5 -right-1.5 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-sm">
                           {cartItem.quantity} in bill
                         </span>
                       )}
@@ -1472,7 +1472,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         {/* Avatar & Stock Status */}
                         <div className="flex items-center justify-between">
                           <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm shadow-2xs ${glyph.bg}`}
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm shadow-sm ${glyph.bg}`}
                           >
                             {glyph.label}
                           </span>
@@ -1614,7 +1614,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <button
               onClick={() => setIsCustomerModalOpen(true)}
-              className="flex-1 flex items-center gap-2 px-2.5 h-8.5 rounded-lg border border-border-strong bg-surface-raised text-xs font-semibold hover:border-emerald-500 transition-colors truncate"
+              className="flex-1 flex items-center gap-2 px-2.5 h-9 rounded-lg border border-border-strong bg-surface-raised text-xs font-semibold hover:border-emerald-500 transition-colors truncate"
               title="Select customer for billing [F4]"
             >
               <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
@@ -2057,7 +2057,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* GRAND TOTAL BOX */}
-            <div className="p-3.5 rounded-xl bg-[#162d24] text-white flex items-center justify-between shadow-xs">
+            <div className="p-3.5 rounded-xl bg-[#162d24] text-white flex items-center justify-between shadow-sm">
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
                   {tLang('pos.grand_total')}
@@ -2080,7 +2080,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     size="lg"
                     onClick={handleQuickCashCheckout}
                     disabled={billItems.length === 0}
-                    className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                    className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
                   >
                     {tLang('pos.exact_cash')}
                   </Button>
@@ -2137,7 +2137,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               if (billItems.length > 0) setIsPaymentModalOpen(true);
             }}
             disabled={billItems.length === 0}
-            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 shadow-xs flex items-center gap-1"
+            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 shadow-sm flex items-center gap-1"
           >
             <CreditCard className="w-3.5 h-3.5" />
             <span>Pay Now</span>

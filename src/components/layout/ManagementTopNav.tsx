@@ -140,7 +140,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={onGoToBilling}
-          className="flex items-center gap-1.5 px-3 h-8.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-text font-semibold text-xs transition-colors active:scale-[0.985] shrink-0"
+          className="flex items-center gap-1.5 px-3 h-9 rounded-lg bg-accent hover:bg-accent-hover text-accent-text font-semibold text-xs transition-colors active:scale-[0.985] shrink-0"
           title="Return to active POS billing terminal [F1]"
         >
           <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
@@ -159,7 +159,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         </div>
 
         {/* Offline Badge — desktop only */}
-        <div className="hidden md:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-surface-subtle border border-border text-[11px] text-content font-medium">
+        <div className="hidden md:flex items-center gap-1 px-2.5 h-9 rounded-lg bg-surface-subtle border border-border text-[11px] text-content font-medium">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           <span>Local Storage</span>
         </div>
@@ -169,7 +169,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           <button
             type="button"
             onClick={openInstallGuide}
-            className="hidden sm:flex items-center gap-1 px-2.5 h-8.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors shrink-0 shadow-2xs"
+            className="hidden sm:flex items-center gap-1 px-2.5 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors shrink-0 shadow-sm"
             title="Install PocketBill App for offline desktop & mobile launch"
           >
             <Download className="w-3.5 h-3.5 text-emerald-100" />
