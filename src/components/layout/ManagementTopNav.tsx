@@ -34,27 +34,27 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
     overview: {
       title: 'Overview & Insights',
       shortTitle: 'Overview',
-      subtitle: 'Business performance, daily summaries and metrics',
+      subtitle: 'See today’s sales and outstanding balances.',
     },
     products: {
       title: 'Products & Stock Inventory',
       shortTitle: 'Products & Stock',
-      subtitle: 'Item catalogue, HSN codes, GST rates & stock levels',
+      subtitle: 'Set prices, track stock and choose what appears at checkout.',
     },
     customers: {
       title: 'Customers & Khata Ledger',
       shortTitle: 'Customers & Khata',
-      subtitle: 'Customer directory, Udhar balances and transactions',
+      subtitle: 'Find a customer, review their balance or record a payment.',
     },
     invoices: {
       title: 'Invoice History & Sales Registry',
       shortTitle: 'Invoices',
-      subtitle: 'View past invoices, reprint receipts and process refunds',
+      subtitle: 'Find a sale, reprint its receipt or issue a refund.',
     },
     reports: {
       title: 'Business Reports & GST Returns',
       shortTitle: 'Reports & GST',
-      subtitle: 'Day close, GSTR-1 summaries, and tax breakdown',
+      subtitle: 'Close the day and review sales and tax totals.',
     },
     settings: {
       title: 'System & Business Settings',
@@ -120,11 +120,11 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
   };
 
   return (
-    <header className="h-14 bg-surface-raised border-b border-border sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 select-none shrink-0">
+    <header className="h-16 sm:h-20 bg-surface-raised border-b border-border sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 select-none shrink-0">
       {/* Title & Subtitle */}
       <div className="flex items-center gap-3 min-w-0 pr-3">
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-bold text-content leading-tight tracking-tight truncate">
+          <h1 className="workspace-title text-xl sm:text-3xl font-semibold text-content leading-tight tracking-tight truncate">
             <span className="hidden sm:inline">{info.title}</span>
             <span className="sm:hidden">{info.shortTitle}</span>
           </h1>

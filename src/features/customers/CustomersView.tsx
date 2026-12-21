@@ -411,7 +411,12 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               <span>{tLang('customers.add_customer')}</span>
             </Button>
           }
-          emptyState={{
+          emptyState={customers.length && balanceFilter !== 'all' ? {
+            icon: Users,
+            title: 'No customers match this balance filter',
+            description: 'Show the full customer directory to continue.',
+            action: <Button size="sm" onClick={() => setBalanceFilter('all')}>Show all customers</Button>,
+          } : {
             icon: Users,
             title: tLang('customers.empty_title'),
             description: tLang('customers.empty_desc'),
@@ -437,7 +442,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             <div className="col-span-full p-12 text-center bg-surface-raised rounded-xl border border-border">
               <Users className="w-10 h-10 text-neutral-300 dark:text-neutral-700 mx-auto mb-2" />
               <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
-                No customers found matching filter
+                {customers.length ? 'No customers match this balance filter' : tLang('customers.empty_title')}
               </p>
             </div>
           ) : (

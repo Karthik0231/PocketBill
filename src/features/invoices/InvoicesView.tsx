@@ -47,7 +47,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       const today = new Date().toISOString().split('T')[0];
       return db.invoices.where('date').equals(today).reverse().toArray();
     }
-    return db.invoices.reverse().limit(1000).toArray();
+    return db.invoices.reverse().toArray();
   }, [dateFilter]) || [];
 
   // Filter dataset by date and status
@@ -493,7 +493,12 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             onClick: (items) => exportInvoicesToCsv(items),
           },
         ]}
-        emptyState={{
+        emptyState={dateFilter !== 'all' || statusFilter !== 'all' ? {
+          icon: FileText,
+          title: 'No invoices match this view',
+          description: 'Try a different date range or payment status.',
+          action: <Button size="sm" onClick={() => { setDateFilter('all'); setStatusFilter('all'); }}>Show all invoices</Button>,
+        } : {
           icon: FileText,
           title: tLang('invoices.empty_title'),
           description: tLang('invoices.empty_desc'),

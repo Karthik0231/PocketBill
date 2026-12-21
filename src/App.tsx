@@ -347,7 +347,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className={`h-screen w-full bg-[#FAF8F5] dark:bg-[#121614] text-neutral-800 dark:text-neutral-100 overflow-hidden ${
+      className={`h-[100dvh] w-full bg-surface text-content overflow-hidden ${
         settings.ui?.textSize === 'large' ? 'text-[15px]' : ''
       }`}
     >
@@ -413,7 +413,7 @@ export const App: React.FC = () => {
               onOpenHelp={() => setIsHelpOpen(true)}
             />
 
-            <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
+            <main className="management-content flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
               <ViewErrorBoundary viewKey={currentView}>
               <Suspense
                 fallback={

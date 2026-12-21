@@ -57,7 +57,9 @@ export const ProductsView: React.FC = () => {
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [labelProducts, setLabelProducts] = useState<Product[]>([]);
 
-  const products = useLiveQuery(() => db.products.toArray(), []) || [];
+  const catalogue = useLiveQuery(() => db.products.toArray(), []);
+  const products = catalogue ?? [];
+  const tracksStock = products.some((product) => product.trackInventory);
 
   // Categories
   const categories = useMemo(() => {
@@ -67,12 +69,12 @@ export const ProductsView: React.FC = () => {
   // Filtered dataset before table search/sort
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
+      const matchesCategory = selectedCategory === 'all' || (p.category || 'General') === selectedCategory;
 
       let matchesStock = true;
       if (stockFilter === 'low_stock') {
         matchesStock =
-          p.trackInventory && p.stockQuantity <= (p.lowStockThreshold || 5) && p.stockQuantity > 0;
+          p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5) && p.stockQuantity > 0;
       } else if (stockFilter === 'out_of_stock') {
         matchesStock = p.trackInventory && p.stockQuantity <= 0;
       }
@@ -306,7 +308,7 @@ export const ProductsView: React.FC = () => {
         }
 
         const isOut = p.stockQuantity <= 0;
-        const isLow = p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold || 5);
+        const isLow = p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold ?? 5);
 
         if (isOut) {
           return (
@@ -391,10 +393,12 @@ export const ProductsView: React.FC = () => {
     },
   ];
 
+  if (!catalogue) return <p className="pb-page text-content-muted" role="status">Loading catalogue…</p>;
+
   return (
     <div className="pb-page pb-20">
       {/* Executive Inventory KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {products.length > 0 && <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${tracksStock ? 'lg:grid-cols-4' : ''}`}>
         <div className="pb-kpi gap-1.5">
           <span className="pb-label">Total Products</span>
           <div className="text-2xl font-bold text-content tabular-nums">{products.length}</div>
@@ -407,24 +411,24 @@ export const ProductsView: React.FC = () => {
           </div>
           <span className="text-[11px] text-content-muted">Available in POS</span>
         </div>
-        <div className="pb-kpi gap-1.5">
+        {tracksStock && <><div className="pb-kpi gap-1.5">
           <span className="pb-label">{tLang('products.low_stock')}</span>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-            {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) > 0 && (p.stockQuantity || 0) <= (p.lowStockThreshold || 5)).length}
+            {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) > 0 && (p.stockQuantity || 0) <= (p.lowStockThreshold ?? 5)).length}
           </div>
-          <span className="text-[11px] text-content-muted">Needs reorder soon</span>
+          <span className="text-[11px] text-content-muted">Above zero, at or below reorder level</span>
         </div>
         <div className="pb-kpi gap-1.5">
           <span className="pb-label">{tLang('products.out_of_stock')}</span>
           <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
             {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) <= 0).length}
           </div>
-          <span className="text-[11px] text-content-muted">Unavailable stock</span>
-        </div>
-      </div>
+          <span className="text-[11px] text-content-muted">Tracked items with no stock left</span>
+        </div></>}
+      </div>}
 
       {/* Category & Stock Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
+      {(categories.length > 2 || tracksStock || stockFilter !== 'all' || selectedCategory !== 'all') && <div className="flex flex-col lg:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           {categories.map((cat) => (
             <button
@@ -441,7 +445,7 @@ export const ProductsView: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5 sm:pb-0 sm:justify-end no-scrollbar">
+        {(tracksStock || stockFilter !== 'all') && <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5 sm:pb-0 sm:justify-end no-scrollbar">
           <button
             type="button"
             onClick={() =>
@@ -469,13 +473,13 @@ export const ProductsView: React.FC = () => {
             <XCircle className="w-3.5 h-3.5 text-rose-500" />
             <span>{tLang('products.out_of_stock')}</span>
           </button>
-        </div>
-      </div>
+        </div>}
+      </div>}
 
       {/* Advanced Reusable DataTable */}
       <DataTable<Product>
         data={filteredProducts}
-        columns={columns}
+        columns={columns.filter((column) => (tracksStock || column.key !== 'stockQuantity') && (allowCostView || column.key !== 'costPrice'))}
         keyExtractor={(p) => p.id!}
         searchPlaceholder={tLang('products.search_placeholder')}
         searchableFields={['name', 'sku', 'barcode', 'category']}
@@ -515,7 +519,7 @@ export const ProductsView: React.FC = () => {
         ]}
         primaryAction={
           <div className="flex items-center gap-2">
-            {allowStockAdjust && (
+            {allowStockAdjust && products.length > 0 && (
               <Button
                 variant="outline"
                 size="sm"
@@ -552,7 +556,12 @@ export const ProductsView: React.FC = () => {
             </Button>
           </div>
         }
-        emptyState={{
+        emptyState={products.length ? {
+          icon: Package,
+          title: 'No items match these filters',
+          description: 'Clear the filters to see your catalogue.',
+          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); }}>Clear filters</Button>,
+        } : {
           icon: Package,
           title: tLang('products.empty_title'),
           description: tLang('products.empty_desc'),

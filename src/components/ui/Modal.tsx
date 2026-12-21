@@ -42,7 +42,7 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 md:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/55 transition-opacity"
@@ -51,7 +51,7 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-surface-raised rounded-xl shadow-2xl border border-border z-10 overflow-hidden flex flex-col max-h-[92vh]`}
+        className={`relative w-full ${maxWidthClasses[effectiveMaxWidth]} bg-surface-raised rounded-t-2xl sm:rounded-2xl shadow-2xl border border-border z-10 overflow-hidden flex flex-col max-h-[94dvh]`}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-border bg-surface-subtle/70">
@@ -68,7 +68,7 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-5 sm:p-6 overflow-y-auto flex-1 text-content">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto overscroll-contain flex-1 text-content">
           {children}
         </div>
       </div>

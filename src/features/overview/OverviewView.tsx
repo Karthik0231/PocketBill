@@ -189,13 +189,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div className="pb-page">
       {/* Executive Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="overview-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-content tracking-tight">
+          <h2 className="workspace-title text-3xl sm:text-4xl font-semibold text-content tracking-tight">
             {settings.business.name || 'Business Overview'}
           </h2>
           <p className="text-xs text-content-muted mt-0.5">
-            Live revenue, collections, top performers, and daily activity — {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
         </div>
 

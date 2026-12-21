@@ -108,8 +108,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
 
   return (
     <aside
-      className={`hidden sm:flex flex-col bg-surface-raised border-r border-border shrink-0 select-none transition-all duration-200 ${
-        isCollapsed ? 'w-[72px]' : 'w-64'
+      className={`workspace-rail hidden sm:flex flex-col bg-surface-raised border-r border-border shrink-0 select-none transition-all duration-200 ${
+        isCollapsed ? 'w-[72px]' : 'w-52 lg:w-60'
       }`}
     >
       {/* Top Brand Header */}
@@ -177,7 +177,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                   {activeItemCount}
                 </span>
               ) : (
-                <kbd className="ml-2 px-1.5 py-0.5 rounded-md bg-white/15 text-white text-[10px] font-mono font-semibold leading-none">
+                <kbd className="ml-2 px-1.5 py-0.5 rounded-md bg-black/10 text-accent-text text-[10px] font-mono font-semibold leading-none">
                   F1
                 </kbd>
               )}

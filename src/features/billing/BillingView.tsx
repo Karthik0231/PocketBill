@@ -127,7 +127,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
-  const products = useLiveQuery(() => db.products.limit(2000).toArray(), []) || [];
+  const catalogue = useLiveQuery(() => db.products.toArray(), []);
+  const products = catalogue ?? [];
   const customers = useLiveQuery(() => db.customers.limit(2000).toArray(), []) || [];
   const heldBillsCount = useLiveQuery(() => db.heldBills.count(), []) || 0;
 
@@ -405,7 +406,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Unique categories
   const categories = useMemo(() => {
-    return ['all', 'favorites', ...Array.from(new Set(products.map((p) => p.category || 'General')))];
+    return ['all', 'favorites', ...Array.from(new Set(products.filter((p) => p.isActive).map((p) => p.category || 'General')))];
   }, [products]);
 
   // Scroll category bar smoothly
@@ -421,7 +422,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     let result = products.filter((p) => {
       if (!p.isActive) return false;
       if (selectedCategory === 'favorites' && !p.isFavorite) return false;
-      if (selectedCategory !== 'all' && selectedCategory !== 'favorites' && p.category !== selectedCategory) {
+      if (selectedCategory !== 'all' && selectedCategory !== 'favorites' && (p.category || 'General') !== selectedCategory) {
         return false;
       }
 
@@ -429,7 +430,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       if (stockFilter === 'in_stock') {
         if (p.trackInventory && p.stockQuantity <= 0) return false;
       } else if (stockFilter === 'low_stock') {
-        if (!p.trackInventory || p.stockQuantity <= 0 || p.stockQuantity > (p.lowStockThreshold || 5)) {
+        if (!p.trackInventory || p.stockQuantity <= 0 || p.stockQuantity > (p.lowStockThreshold ?? 5)) {
           return false;
         }
       }
@@ -1429,24 +1430,30 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
         {/* Scrollable Product Catalogue Grid Body (Takes full available height) */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 pb-24 lg:pb-4">
-          {totalDisplayProducts === 0 ? (
+          {!catalogue ? <p role="status" className="p-6 text-sm text-content-muted">Loading catalogue...</p> : totalDisplayProducts === 0 ? (
             <div className="p-10 text-center rounded-xl bg-surface-raised border border-dashed border-border max-w-md mx-auto my-6">
               <Package className="w-10 h-10 text-neutral-300 dark:text-neutral-600 mx-auto mb-2" />
               <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
-                {productSearch ? `No products matching "${productSearch}"` : 'No products found'}
+                {productSearch.trim() ? `No matches for “${productSearch.trim()}”` : selectedCategory === 'favorites' ? 'No favourites in this view' : selectedCategory !== 'all' || stockFilter !== 'all' ? 'No items match these filters' : 'No active items to sell'}
               </p>
               <p className="text-[11px] text-neutral-500 mt-1 max-w-xs mx-auto">
-                Click "+ Custom" above to bill an item manually, or reset filters.
+                {productSearch || selectedCategory !== 'all' || stockFilter !== 'all' ? (
+                  <button type="button" className="font-semibold text-accent underline" onClick={() => {
+                    setProductSearch('');
+                    setSelectedCategory('all');
+                    setStockFilter('all');
+                  }}>Show all active items</button>
+                ) : 'Add an active item in the catalogue to make it available here.'}
               </p>
             </div>
           ) : catalogueLayout === 'grid' ? (
             /* Responsive Grid filling available width: 2, 3, 4, 5 columns */
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5">
+            <div className="catalogue-grid">
                 {paginatedProducts.map((p) => {
                   const cartItem = billItems.find((it) => it.productId === p.id);
                   const isOutOfStock = p.trackInventory && p.stockQuantity <= 0;
                   const isLowStock =
-                    p.trackInventory && p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold || 5);
+                    p.trackInventory && p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold ?? 5);
                   const canAdd = !isOutOfStock || settings.billing.allowNegativeStock;
                   const glyph = getCategoryGlyph(p.category);
 
@@ -1456,7 +1463,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       type="button"
                       disabled={!canAdd}
                       onClick={() => handleAddProduct(p)}
-                      className={`relative p-3 rounded-xl border text-left flex flex-col justify-between transition-all group min-w-[150px] ${
+                      className={`relative p-3 sm:p-4 rounded-2xl border text-left flex flex-col justify-between transition-all group min-w-0 min-h-36 ${
                         cartItem
                           ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-sm'
                           : 'border-border bg-surface-raised hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-sm'
@@ -1493,9 +1500,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                 {p.stockQuantity} {p.unit}
                               </span>
                             )
-                          ) : (
-                            <span className="text-[10px] text-neutral-400">Retail</span>
-                          )}
+                          ) : null}
                         </div>
 
                         {/* Product Name (3-line wrap without truncation) */}
@@ -2477,10 +2482,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
             onClose={() => setIsQuotationsOpen(false)}
             onConvertToBill={async (q) => {
               pushUndoSnapshot(billItems);
-              if (q.customerId) {
-                const c = await db.customers.get(q.customerId);
-                if (c) setSelectedCustomer(c);
-              }
+              const customer = q.customerId ? await db.customers.get(q.customerId) : null;
+              setSelectedCustomer(customer ?? null);
               setBillItems(
                 q.items.map((it) => ({
                   id: `qt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

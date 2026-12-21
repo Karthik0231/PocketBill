@@ -282,12 +282,13 @@ export function DataTable<T extends Record<string, any>>({
     <div className="space-y-3.5">
       {/* 1. TOP TOOLBAR */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           {/* Left: Search input */}
-          <div className="flex items-center gap-2 flex-1 max-w-md">
+          <div className="flex items-center gap-2 xl:flex-1 xl:max-w-md">
             <div className="relative w-full">
               <Input
                 prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
+                aria-label={searchPlaceholder}
                 placeholder={searchPlaceholder}
                 value={searchTerm}
                 onChange={(e) => {
@@ -298,6 +299,7 @@ export function DataTable<T extends Record<string, any>>({
               {searchTerm && (
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={() => setSearchTerm('')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
                 >
@@ -308,7 +310,8 @@ export function DataTable<T extends Record<string, any>>({
           </div>
 
           {/* Right: Actions, Column Picker, Density, Export & Primary CTA */}
-          <div className="flex flex-wrap items-center gap-2 justify-end">
+          <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+            {data.length > 0 && <>
             {/* Density Selector */}
             <div className="hidden md:flex items-center border border-border-strong rounded-lg p-0.5 bg-surface-subtle text-xs">
               <button
@@ -397,6 +400,7 @@ export function DataTable<T extends Record<string, any>>({
             <Button
               variant="outline"
               size="sm"
+              disabled={!totalRecords}
               onClick={handleExportCSV}
               className="gap-1.5 h-9 text-xs"
               title="Export filtered records to CSV"
@@ -405,6 +409,7 @@ export function DataTable<T extends Record<string, any>>({
               <span className="hidden sm:inline">Export</span>
             </Button>
 
+            </>}
             {/* Primary Action Slot (e.g. Add Product / Add Customer) */}
             {primaryAction}
           </div>
@@ -485,10 +490,10 @@ export function DataTable<T extends Record<string, any>>({
       </div>
 
       {/* 2. MAIN DATA TABLE */}
-      <div className="bg-surface-raised border border-border rounded-xl shadow-sm overflow-hidden">
+      <div className="records-panel bg-surface-raised border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse" role="table">
-            <thead>
+            <thead hidden={!totalRecords}>
               <tr className="border-b border-border bg-neutral-50/80 dark:bg-neutral-800/50 text-xs font-semibold text-content-muted uppercase tracking-wider">
                 {/* Select All Checkbox */}
                 {selectable && (
@@ -563,7 +568,12 @@ export function DataTable<T extends Record<string, any>>({
                     }
                     className="py-12 px-4 text-center"
                   >
-                    {emptyState ? (
+                    {searchTerm.trim() ? (
+                      <div className="mx-auto max-w-sm space-y-3" role="status">
+                        <p className="font-semibold text-content">No matches for “{searchTerm.trim()}”</p>
+                        <button type="button" className="text-sm font-semibold text-accent underline" onClick={() => setSearchTerm('')}>Clear search</button>
+                      </div>
+                    ) : emptyState ? (
                       <div className="max-w-sm mx-auto space-y-3">
                         {emptyState.icon && (
                           <div className="w-12 h-12 rounded-full bg-surface-subtle flex items-center justify-center mx-auto text-neutral-400">
@@ -643,7 +653,7 @@ export function DataTable<T extends Record<string, any>>({
         </div>
 
         {/* 3. PAGINATION & RECORD COUNTER FOOTER */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-neutral-50/60 dark:bg-neutral-800/30 border-t border-border text-xs text-content-muted">
+        {totalRecords > 0 && <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-neutral-50/60 dark:bg-neutral-800/30 border-t border-border text-xs text-content-muted">
           {/* Record range */}
           <div className="flex items-center gap-3">
             <span>
@@ -722,7 +732,7 @@ export function DataTable<T extends Record<string, any>>({
               <ChevronsRight className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

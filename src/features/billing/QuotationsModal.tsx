@@ -22,7 +22,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
-  const quotations = useLiveQuery(() => db.quotations.reverse().limit(50).toArray(), []) || [];
+  const quotations = useLiveQuery(() => db.quotations.reverse().limit(50).toArray(), []);
 
   if (!isOpen) return null;
 
@@ -42,16 +42,14 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Quotations & Estimates" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title="Quotations" maxWidth="lg">
       <div className="space-y-3 text-xs">
-        <p className="text-neutral-500">
-          Saved estimates do not deduct inventory. Convert any quotation to an active POS bill in 1 click.
-        </p>
+        {Boolean(quotations?.length) && <p className="text-content-muted">Share an estimate or open it at checkout. Stock changes when you complete the sale.</p>}
 
-        {quotations.length === 0 ? (
+        {!quotations ? <p role="status">Loading quotations...</p> : quotations.length === 0 ? (
           <div className="py-10 text-center text-neutral-400 space-y-2">
             <FileText className="w-9 h-9 mx-auto opacity-40" />
-            <p>No quotations saved yet. Add items to cart and click "Quote" to save an estimate.</p>
+            <p>Your saved quotations will appear here. Add items to a bill, then choose Quote.</p>
           </div>
         ) : (
           <div className="max-h-[55vh] overflow-y-auto divide-y divide-border border border-border rounded-xl">
@@ -68,7 +66,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                     </span>
                   </div>
                   <p className="text-neutral-500 mt-0.5">
-                    {q.date} • {q.customerName || 'Walk-in'} • {q.items.length} items • <strong>{formatCurrency(q.grandTotalPaise)}</strong>
+                    {q.date} &middot; {q.customerName || 'Walk-in'} &middot; {q.items.length} {q.items.length === 1 ? 'item' : 'items'} &middot; <strong>{formatCurrency(q.grandTotalPaise)}</strong>
                   </p>
                 </div>
 
@@ -88,7 +86,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                     }}
                     className="gap-1"
                   >
-                    <span>Convert to Bill</span>
+                    <span>{q.status === 'converted' ? 'Use again' : 'Open at checkout'}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Button>
                   <button

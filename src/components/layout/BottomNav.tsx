@@ -46,9 +46,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             return (
               <button
                 key={item.id}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectView(item.id)}
                 className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-2 rounded-lg transition-colors ${isActive
-                    ? 'text-accent font-semibold'
+                    ? 'bg-accent/10 text-accent font-semibold'
                     : 'text-content-muted hover:text-content'
                   }`}
               >
