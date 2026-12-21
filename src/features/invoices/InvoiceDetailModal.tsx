@@ -213,7 +213,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </span>
             </div>
           )}
-          <div className="flex justify-between text-sm font-bold pt-2 border-t border-border text-[#162d24] dark:text-emerald-400">
+          <div className="flex justify-between text-sm font-bold pt-2 border-t border-border text-accent">
             <span>Grand Total:</span>
             <span className="font-bold">{formatCurrency(invoice.grandTotalPaise)}</span>
           </div>

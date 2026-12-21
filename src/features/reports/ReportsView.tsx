@@ -292,11 +292,11 @@ export const ReportsView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-20 sm:pb-8">
+    <div className="pb-page pb-20 sm:pb-8">
       {/* Date Filter Bar */}
-      <div className="bg-surface-raised p-2.5 sm:p-4 rounded-xl border border-border shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="pb-card p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5 no-scrollbar">
-          <Calendar className="w-4 h-4 text-neutral-400 mr-1 shrink-0" />
+          <Calendar className="w-4 h-4 text-content-muted mr-1 shrink-0" />
           {[
             { id: 'today', label: tLang('invoices.today') },
             { id: '7days', label: tLang('invoices.last_7_days') },
@@ -306,9 +306,9 @@ export const ReportsView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setPeriod(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-all shrink-0 whitespace-nowrap ${period === tab.id
-                  ? 'bg-[#162d24] text-white shadow-sm font-semibold'
-                  : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all shrink-0 whitespace-nowrap ${period === tab.id
+                  ? 'bg-accent text-accent-text shadow-sm'
+                  : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
                 }`}
             >
               {tab.label}
@@ -370,9 +370,9 @@ export const ReportsView: React.FC = () => {
 
       {/* Revenue & Tax Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.net_revenue')}</span>
-          <div className="text-xl sm:text-2xl font-bold text-[#162d24] dark:text-emerald-400 mt-1">
+        <div className="pb-kpi">
+          <span className="pb-label">{tLang('reports.net_revenue')}</span>
+          <div className="text-xl sm:text-2xl font-bold text-accent mt-1 tabular-nums">
             {formatCurrency(grandTotalPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
@@ -462,7 +462,7 @@ export const ReportsView: React.FC = () => {
                   <td className="p-2.5 text-right">{formatCurrency(cgstPaise)}</td>
                   <td className="p-2.5 text-right">{formatCurrency(sgstPaise)}</td>
                   <td className="p-2.5 text-right">{formatCurrency(igstPaise)}</td>
-                  <td className="p-2.5 text-right text-[#162d24] dark:text-emerald-400">
+                  <td className="p-2.5 text-right text-accent">
                     {formatCurrency(totalTaxPaise)}
                   </td>
                 </tr>

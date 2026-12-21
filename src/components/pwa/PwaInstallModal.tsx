@@ -91,7 +91,7 @@ export const PwaInstallModal: React.FC = () => {
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'android'
                   ? 'bg-surface-raised text-content shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                  : 'text-neutral-500 hover:text-content dark:hover:text-neutral-200'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5 text-emerald-600" />
@@ -103,7 +103,7 @@ export const PwaInstallModal: React.FC = () => {
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'ios'
                   ? 'bg-surface-raised text-content shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                  : 'text-neutral-500 hover:text-content dark:hover:text-neutral-200'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5 text-blue-600" />
@@ -115,7 +115,7 @@ export const PwaInstallModal: React.FC = () => {
               className={`flex-1 py-1.5 px-2 rounded-md transition-all flex items-center justify-center gap-1 ${
                 selectedPlatform === 'desktop'
                   ? 'bg-surface-raised text-content shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+                  : 'text-neutral-500 hover:text-content dark:hover:text-neutral-200'
               }`}
             >
               <Laptop className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />

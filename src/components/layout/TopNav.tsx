@@ -59,7 +59,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
             isQuickBill
               ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
-              : 'bg-surface-subtle border-border text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+              : 'bg-surface-subtle border-border text-neutral-700 dark:text-neutral-300 hover:bg-border/60 hover:text-content'
           }`}
           title="Toggle instant Quick Bill mode"
         >
@@ -76,7 +76,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* Keyboard shortcuts */}
         <button
           onClick={onOpenShortcuts}
-          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
+          className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
           title="Keyboard Shortcuts"
         >
           <Keyboard className="w-4 h-4" />
@@ -86,7 +86,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {onOpenHelp && (
           <button
             onClick={onOpenHelp}
-            className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
+            className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
             title="Shopkeeper Help & User Guide"
           >
             <HelpCircle className="w-4 h-4" />
@@ -96,7 +96,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* Theme toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-lg text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
+          className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
           title="Toggle light/dark theme"
         >
           {settings.ui.theme === 'dark' ? (

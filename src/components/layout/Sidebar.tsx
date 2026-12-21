@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectView(item.id)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs lg:text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-[#162d24] text-white shadow-sm font-semibold'
+                    ? 'bg-accent text-accent-text shadow-sm font-semibold'
                     : isBill
                     ? 'text-brand-900 dark:text-brand-200 hover:bg-brand-50 dark:hover:bg-neutral-800/80'
                     : 'text-content-muted hover:bg-surface-subtle hover:text-neutral-900 dark:hover:text-neutral-100'

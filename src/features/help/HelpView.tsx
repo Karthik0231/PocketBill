@@ -493,7 +493,7 @@ export const HelpView: React.FC = () => {
   return (
     <div className="space-y-4 max-w-7xl mx-auto pb-16">
       {/* 1. HEADER BANNER */}
-      <div className="bg-[#162d24] text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-brand-800">
+      <div className="bg-accent text-accent-text p-5 sm:p-6 rounded-2xl shadow-sm border border-brand-800">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-800/60 text-emerald-200 text-xs font-semibold">
@@ -533,7 +533,7 @@ export const HelpView: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
                   selectedCategory === cat
-                    ? 'bg-[#162d24] text-white font-semibold shadow-sm'
+                    ? 'bg-accent text-accent-text font-semibold shadow-sm'
                     : 'bg-white dark:bg-neutral-850 text-content-muted border border-border hover:bg-neutral-100'
                 }`}
               >
@@ -645,7 +645,7 @@ export const HelpView: React.FC = () => {
                     key={idx}
                     className="p-3.5 rounded-xl border border-border bg-[#FAF8F5]/60 dark:bg-neutral-850/50 flex items-start gap-3.5"
                   >
-                    <span className="w-6 h-6 rounded-full bg-[#162d24] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                    <span className="w-6 h-6 rounded-full bg-accent text-accent-text flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                       {idx + 1}
                     </span>
                     <div className="space-y-1">

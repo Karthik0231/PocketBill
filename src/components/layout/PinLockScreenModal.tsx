@@ -117,7 +117,7 @@ export const PinLockScreenModal: React.FC = () => {
               key={digit}
               type="button"
               onClick={() => handleDigitClick(digit)}
-              className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
+              className="h-14 rounded-2xl bg-surface-subtle hover:bg-border/60 hover:text-content active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
             >
               {digit}
             </button>
@@ -128,21 +128,21 @@ export const PinLockScreenModal: React.FC = () => {
               setPin('');
               setError('');
             }}
-            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-xs font-bold uppercase tracking-wider text-content-muted transition-all flex items-center justify-center"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-border/60 hover:text-content active:scale-95 text-xs font-bold uppercase tracking-wider text-content-muted transition-all flex items-center justify-center"
           >
             Clear
           </button>
           <button
             type="button"
             onClick={() => handleDigitClick('0')}
-            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-border/60 hover:text-content active:scale-95 text-lg font-bold text-content transition-all flex items-center justify-center shadow-sm"
           >
             0
           </button>
           <button
             type="button"
             onClick={handleBackspace}
-            className="h-14 rounded-2xl bg-surface-subtle hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95 text-neutral-600 dark:text-neutral-300 transition-all flex items-center justify-center"
+            className="h-14 rounded-2xl bg-surface-subtle hover:bg-border/60 hover:text-content active:scale-95 text-neutral-600 dark:text-neutral-300 transition-all flex items-center justify-center"
             title="Delete last digit"
           >
             <Delete className="w-5 h-5" />

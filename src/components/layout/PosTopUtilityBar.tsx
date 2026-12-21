@@ -94,7 +94,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
 
   return (
     <>
-      <header className="h-12 bg-[#162d24] text-white px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-sm border-b border-emerald-950">
+      <header className="h-12 bg-accent text-accent-text px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-sm border-b border-emerald-950">
         {/* Left: Terminal Brand & Store Info (Clickable to jump directly to Settings) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button

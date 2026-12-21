@@ -362,17 +362,47 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-16">
+    <div className="pb-page pb-20">
+      {/* Executive Invoice KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Total Invoices</span>
+          <div className="text-2xl font-bold text-content tabular-nums">{filteredInvoices.length}</div>
+          <span className="text-[11px] text-content-muted">In selected view</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Total Billed</span>
+          <div className="text-2xl font-bold text-content tabular-nums">
+            {formatCurrency(filteredInvoices.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.grandTotalPaise, 0))}
+          </div>
+          <span className="text-[11px] text-content-muted">Excluding cancelled</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Pending Due</span>
+          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            {formatCurrency(filteredInvoices.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.balanceDuePaise, 0))}
+          </div>
+          <span className="text-[11px] text-content-muted">Unsettled balance</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Paid Bills</span>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+            {filteredInvoices.filter((i) => i.paymentStatus === 'paid' && i.status !== 'cancelled').length}
+          </div>
+          <span className="text-[11px] text-content-muted">Fully settled</span>
+        </div>
+      </div>
+
       {/* Date & Status Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
         {/* Date Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
             type="button"
             onClick={() => setDateFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'all'
-                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'all'
+                ? 'bg-accent text-accent-text shadow-sm'
+                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
               }`}
           >
             {tLang('invoices.all_dates')} ({invoices.length})
@@ -380,9 +410,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('today')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'today'
-                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'today'
+                ? 'bg-accent text-accent-text shadow-sm'
+                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
               }`}
           >
             {tLang('invoices.today')}
@@ -390,9 +420,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('7days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '7days'
-                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === '7days'
+                ? 'bg-accent text-accent-text shadow-sm'
+                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
               }`}
           >
             {tLang('invoices.last_7_days')}
@@ -400,9 +430,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <button
             type="button"
             onClick={() => setDateFilter('30days')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${dateFilter === '30days'
-                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === '30days'
+                ? 'bg-accent text-accent-text shadow-sm'
+                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
               }`}
           >
             {tLang('invoices.last_30_days')}

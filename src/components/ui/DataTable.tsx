@@ -317,7 +317,7 @@ export function DataTable<T extends Record<string, any>>({
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'compact'
                     ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-800'
+                    : 'text-neutral-500 hover:text-content'
                 }`}
                 title="Compact density"
               >
@@ -329,7 +329,7 @@ export function DataTable<T extends Record<string, any>>({
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'normal'
                     ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-800'
+                    : 'text-neutral-500 hover:text-content'
                 }`}
                 title="Normal density"
               >
@@ -341,7 +341,7 @@ export function DataTable<T extends Record<string, any>>({
                 className={`px-2 py-1 rounded font-medium ${
                   density === 'spacious'
                     ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-800'
+                    : 'text-neutral-500 hover:text-content'
                 }`}
                 title="Spacious density"
               >

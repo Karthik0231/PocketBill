@@ -392,18 +392,48 @@ export const ProductsView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-16">
+    <div className="pb-page pb-20">
+      {/* Executive Inventory KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Total Products</span>
+          <div className="text-2xl font-bold text-content tabular-nums">{products.length}</div>
+          <span className="text-[11px] text-content-muted">{Math.max(0, categories.length - 1)} categories</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Active SKUs</span>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+            {products.filter((p) => p.isActive).length}
+          </div>
+          <span className="text-[11px] text-content-muted">Available in POS</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">{tLang('products.low_stock')}</span>
+          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) > 0 && (p.stockQuantity || 0) <= (p.lowStockThreshold || 5)).length}
+          </div>
+          <span className="text-[11px] text-content-muted">Needs reorder soon</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">{tLang('products.out_of_stock')}</span>
+          <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+            {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) <= 0).length}
+          </div>
+          <span className="text-[11px] text-content-muted">Unavailable stock</span>
+        </div>
+      </div>
+
       {/* Category & Stock Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap capitalize ${selectedCategory === cat
-                  ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                  : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap capitalize ${selectedCategory === cat
+                  ? 'bg-accent text-accent-text shadow-sm'
+                  : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
                 }`}
             >
               {cat === 'all' ? tLang('products.all_categories') : cat}

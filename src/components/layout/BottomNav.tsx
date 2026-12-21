@@ -91,7 +91,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               setShowMore(false);
             }}
             className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'customers'
-                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent'
                 : 'border-border hover:bg-surface-subtle'
               }`}
           >
@@ -105,7 +105,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               setShowMore(false);
             }}
             className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'reports'
-                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent'
                 : 'border-border hover:bg-surface-subtle'
               }`}
           >
@@ -119,7 +119,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               setShowMore(false);
             }}
             className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'settings'
-                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent'
                 : 'border-border hover:bg-surface-subtle'
               }`}
           >
@@ -133,7 +133,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               setShowMore(false);
             }}
             className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'suppliers'
-                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200'
+                ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent'
                 : 'border-border hover:bg-surface-subtle'
               }`}
           >
@@ -145,7 +145,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {isRestaurant && (
             <button
               onClick={() => { onSelectView('restaurant_floor'); setShowMore(false); }}
-              className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'restaurant_floor' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-border hover:bg-surface-subtle'}`}
+              className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'restaurant_floor' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent' : 'border-border hover:bg-surface-subtle'}`}
             >
               <UtensilsCrossed className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
               <span className="text-xs font-semibold">{tLang('nav.restaurant_floor')}</span>
@@ -154,7 +154,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           {isSalon && (
             <button
               onClick={() => { onSelectView('salon_appointments'); setShowMore(false); }}
-              className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'salon_appointments' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-border hover:bg-surface-subtle'}`}
+              className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === 'salon_appointments' ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent' : 'border-border hover:bg-surface-subtle'}`}
             >
               <Scissors className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
               <span className="text-xs font-semibold">{tLang('nav.salon_appointments')}</span>
@@ -177,7 +177,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                   <button
                     key={tItem.id}
                     onClick={() => { onSelectView(tItem.id); setShowMore(false); }}
-                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === tItem.id ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-[#162d24] dark:text-brand-200' : 'border-border hover:bg-surface-subtle'}`}
+                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-colors ${currentView === tItem.id ? 'border-brand-600 bg-brand-50 dark:bg-brand-950/40 text-accent' : 'border-border hover:bg-surface-subtle'}`}
                   >
                     <TIcon className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
                     <span className="text-xs font-semibold">{tItem.label}</span>

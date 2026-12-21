@@ -259,7 +259,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={tLang('pay.title')} maxWidth="lg">
       <div className="space-y-4">
         {/* Payable Header Card */}
-        <div className="bg-[#162d24] text-white p-4 rounded-xl flex items-center justify-between shadow-sm">
+        <div className="bg-accent text-accent-text p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
             <span className="text-xs uppercase tracking-wider text-brand-300 font-semibold">
               {tLang('pos.total_payable')}

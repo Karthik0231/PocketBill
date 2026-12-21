@@ -88,7 +88,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
           <span className="text-xs uppercase tracking-wider text-neutral-500 font-semibold block">
             Invoice Number
           </span>
-          <h3 className="text-xl font-bold tracking-tight text-[#162d24] dark:text-emerald-400">
+          <h3 className="text-xl font-bold tracking-tight text-accent">
             {invoice.invoiceNumber}
           </h3>
           <div className="text-2xl font-bold tracking-tight text-content mt-1">

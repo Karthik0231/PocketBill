@@ -417,7 +417,7 @@ export const SettingsView: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition-all shrink-0 ${activeTab === tab.id
-                  ? 'bg-[#162d24] text-white shadow-sm font-semibold'
+                  ? 'bg-accent text-accent-text shadow-sm font-semibold'
                   : 'bg-surface-raised border border-border text-content-muted hover:bg-neutral-100'
                 }`}
             >

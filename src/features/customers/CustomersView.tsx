@@ -272,18 +272,46 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
   ];
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-16">
+    <div className="pb-page pb-20">
+      {/* Executive Customer & Khata KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Total Customers</span>
+          <div className="text-2xl font-bold text-content tabular-nums">{customers.length}</div>
+          <span className="text-[11px] text-content-muted">Registered directory</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Accounts with Udhar</span>
+          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+            {customers.filter((c) => (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)) > 0).length}
+          </div>
+          <span className="text-[11px] text-content-muted">Pending collection</span>
+        </div>
+        <div className="pb-kpi gap-1.5">
+          <span className="pb-label">Total Receivable</span>
+          <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+            {formatCurrency(
+              customers.reduce(
+                (sum, c) => sum + (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)),
+                0
+              )
+            )}
+          </div>
+          <span className="text-[11px] text-content-muted">Across all khata accounts</span>
+        </div>
+      </div>
+
       {/* Top Filter & View Toggle Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-surface-raised p-2.5 sm:p-3.5 rounded-xl border border-border shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
         {/* Balance Status Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
           <button
             type="button"
             onClick={() => setBalanceFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'all'
-                ? 'bg-[#162d24] text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                ? 'bg-accent text-accent-text shadow-sm'
+                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
             }`}
           >
             {tLang('customers.all_balances')} ({customers.length})
@@ -310,7 +338,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 whitespace-nowrap ${
               balanceFilter === 'zero_balance'
                 ? 'bg-emerald-700 text-white font-semibold shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:bg-neutral-200'
+                : 'bg-surface-subtle text-content-muted hover:bg-border/60 hover:text-content'
             }`}
           >
             {tLang('customers.cleared')}
@@ -326,7 +354,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               className={`p-1.5 rounded-md ${
                 viewMode === 'table'
                   ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-800'
+                  : 'text-neutral-500 hover:text-content'
               }`}
               title={tLang('customers.table_view')}
             >
@@ -338,7 +366,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               className={`p-1.5 rounded-md ${
                 viewMode === 'cards'
                   ? 'bg-surface-raised text-brand-700 dark:text-brand-300 shadow-sm'
-                  : 'text-neutral-500 hover:text-neutral-800'
+                  : 'text-neutral-500 hover:text-content'
               }`}
               title={tLang('customers.card_view')}
             >
@@ -425,7 +453,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                         {c.name}
                       </h4>
                       {c.gstin && (
-                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-[#162d24] text-white">
+                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-accent text-accent-text">
                           GST: {c.gstin}
                         </span>
                       )}

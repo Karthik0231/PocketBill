@@ -1235,7 +1235,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     className={`px-2 py-1 text-[11px] font-bold rounded-md transition-colors ${
                       quickBillMultiplier === mult
                         ? 'bg-brand-700 text-white shadow-sm'
-                        : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                        : 'text-neutral-600 dark:text-neutral-300 hover:bg-border/60 hover:text-content'
                     }`}
                     title={`Next item add multiplier: ${mult}x`}
                   >
@@ -1302,7 +1302,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleScrollCategories('left')}
-                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-neutral-800 shrink-0 mr-1.5 z-10"
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-content shrink-0 mr-1.5 z-10"
                 title="Scroll categories left"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -1326,8 +1326,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       }}
                       className={`px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 capitalize ${
                         isSelected
-                          ? 'bg-[#162d24] text-white font-bold shadow-sm'
-                          : 'bg-surface-subtle text-content-muted hover:bg-neutral-200 dark:hover:bg-neutral-700'
+                          ? 'bg-accent text-accent-text font-bold shadow-sm'
+                          : 'bg-surface-subtle text-content-muted hover:bg-border/60 hover:text-content'
                       }`}
                     >
                       {label}
@@ -1339,7 +1339,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleScrollCategories('right')}
-                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-neutral-800 shrink-0 ml-1.5 z-10"
+                className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-surface-raised border border-border shadow-sm text-neutral-500 hover:text-content shrink-0 ml-1.5 z-10"
                 title="Scroll categories right"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -1870,7 +1870,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   quantity: Math.max(0.01, item.quantity - 1),
                                 })
                               }
-                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95`}
+                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-border/60 hover:text-content active:scale-95`}
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -1895,7 +1895,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                                   quantity: item.quantity + 1,
                                 })
                               }
-                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 active:scale-95`}
+                              className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-7 h-7'} flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-border/60 hover:text-content active:scale-95`}
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -2058,7 +2058,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* GRAND TOTAL BOX */}
-            <div className="p-3.5 rounded-xl bg-[#162d24] text-white flex items-center justify-between shadow-sm">
+            <div className="p-3.5 rounded-xl bg-accent text-accent-text flex items-center justify-between shadow-sm">
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
                   {tLang('pos.grand_total')}
@@ -2112,7 +2112,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </div>
 
       {/* 3. MOBILE FLOATING CART ACTION BAR (<1024px) */}
-      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-[#162d24] text-white px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
+      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-accent text-accent-text px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
         <div>
           <span className="text-[10px] text-emerald-300 font-semibold uppercase block">
             {billItems.length} {billItems.length === 1 ? 'item' : 'items'}
@@ -2280,7 +2280,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <span>GST Total</span>
               <span className="font-semibold text-content">{formatCurrency(computedInvoice.taxTotalPaise)}</span>
             </div>
-            <div className="p-3 rounded-xl bg-[#162d24] text-white flex justify-between items-center font-bold">
+            <div className="p-3 rounded-xl bg-accent text-accent-text flex justify-between items-center font-bold">
               <span>Grand Total</span>
               <span className="text-xl tabular-nums">
                 {formatCurrency(computedInvoice.grandTotalPaise)}

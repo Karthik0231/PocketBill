@@ -49,7 +49,7 @@ export const HelpGuideModal: React.FC<HelpGuideModalProps> = ({ isOpen, onClose 
                 onClick={() => setSelectedTopic(t.id)}
                 className={`w-full flex items-center justify-between p-2.5 rounded-lg text-left transition-colors ${
                   isSelected
-                    ? 'bg-[#162d24] text-white font-semibold'
+                    ? 'bg-accent text-accent-text font-semibold'
                     : 'text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
                 }`}
               >
