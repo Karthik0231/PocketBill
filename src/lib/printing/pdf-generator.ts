@@ -19,12 +19,12 @@ export async function generateInvoicePdf(
   if (typeof document !== 'undefined') {
     try {
       let upiQrDataUrl: string | undefined;
-      if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.grandTotalPaise > 0) {
+      if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.status !== 'cancelled' && invoice.balanceDuePaise > 0) {
         const uriRes = buildUpiPayUri({
           upiId: business.bankDetails.upiId,
           businessName: business.name,
           invoiceNumber: invoice.invoiceNumber,
-          amountPaise: invoice.balanceDuePaise > 0 ? invoice.balanceDuePaise : invoice.grandTotalPaise,
+          amountPaise: invoice.balanceDuePaise,
         });
         if (uriRes.success) {
           upiQrDataUrl = await generateQrDataUrl(uriRes.uri, { errorCorrectionLevel: 'Q' });
@@ -36,7 +36,7 @@ export async function generateInvoicePdf(
       container.style.position = 'fixed';
       container.style.left = '-9999px';
       container.style.top = '0';
-      container.style.width = '794px'; // A4 at 96 DPI
+      container.style.width = '703px'; // 186 mm between A4 margins
       container.style.background = '#ffffff';
       container.style.color = '#111111';
       container.innerHTML = html;
@@ -44,15 +44,34 @@ export async function generateInvoicePdf(
 
       try {
         const { default: html2canvas } = await import('html2canvas');
-        const canvas = await html2canvas(container, {
-          scale: 2,
-          backgroundColor: '#ffffff',
-          useCORS: true,
-        });
-        const imgData = canvas.toDataURL('image/png');
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const imgHeight = (canvas.height * pageWidth) / canvas.width;
-        doc.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(imgHeight, doc.internal.pageSize.getHeight()));
+        await document.fonts.ready;
+        await Promise.all(Array.from(container.querySelectorAll('img'), image => image.decode()));
+        const margin = 12;
+        const width = doc.internal.pageSize.getWidth() - margin * 2;
+        const mmPerPixel = width / container.offsetWidth;
+        const maxHeight = Math.floor((doc.internal.pageSize.getHeight() - margin * 2) / mmPerPixel);
+        const top = container.getBoundingClientRect().top;
+        const blocks = Array.from(container.querySelectorAll(
+          '.header, .meta-table, .items-table tr, .totals-table, .tax-table, .payment-code, .footer'
+        ), element => element.getBoundingClientRect());
+        // Render one page at a time to avoid browser canvas limits on long sales.
+        for (let start = 0; start < container.scrollHeight;) {
+          let end = Math.min(start + maxHeight, container.scrollHeight);
+          for (const block of blocks) {
+            const before = Math.floor(block.top - top);
+            if (before > start && before < end && block.bottom - top > end) {
+              end = before;
+              break;
+            }
+          }
+          const height = end - start;
+          const canvas = await html2canvas(container, {
+            y: start, height, scale: 2, backgroundColor: '#ffffff', useCORS: true,
+          });
+          if (start) doc.addPage();
+          doc.addImage(canvas, 'PNG', margin, margin, width, height * mmPerPixel);
+          start = end;
+        }
         return doc;
       } finally {
         document.body.removeChild(container);
@@ -137,16 +156,18 @@ export async function generateInvoicePdf(
   doc.setTextColor(40, 40, 40);
 
   invoice.items.forEach((item) => {
-    if (y > 260) {
-      doc.addPage();
-      y = 15;
-    }
 
     const itemLabel = item.hsnSac && invoiceSettings.showHsn
       ? `${item.name} [HSN: ${item.hsnSac}]`
       : item.name;
 
-    doc.text(doc.splitTextToSize(itemLabel, 65), 16, y + 4);
+    const lines = doc.splitTextToSize(itemLabel, 60);
+    const rowHeight = Math.max(7, lines.length * 5 + 2);
+    if (y + rowHeight > 280) {
+      doc.addPage();
+      y = 15;
+    }
+    doc.text(lines, 16, y + 4);
     doc.text(`${item.quantity} ${item.unit}`, 90, y + 4, { align: 'right' });
     const uPaise = item.unitPricePaise ?? Math.round(item.unitPrice * 100);
     doc.text(formatPaiseToRupeeString(uPaise), 115, y + 4, { align: 'right' });
@@ -154,7 +175,7 @@ export async function generateInvoicePdf(
     doc.text(`${item.gstRate}%`, 160, y + 4, { align: 'right' });
     doc.text(formatPaiseToRupeeString(item.lineTotalPaise), pageWidth - 16, y + 4, { align: 'right' });
 
-    y += 7;
+    y += rowHeight;
     doc.setDrawColor(240, 240, 240);
     doc.line(14, y, pageWidth - 14, y);
   });
@@ -226,13 +247,13 @@ export async function generateInvoicePdf(
     y += 4;
   }
 
-  if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.grandTotalPaise > 0) {
+  if (invoiceSettings.showUpiQr && business.bankDetails?.upiId && invoice.status !== 'cancelled' && invoice.balanceDuePaise > 0) {
     try {
       const uriRes = buildUpiPayUri({
         upiId: business.bankDetails.upiId,
         businessName: business.name,
         invoiceNumber: invoice.invoiceNumber,
-        amountPaise: invoice.balanceDuePaise > 0 ? invoice.balanceDuePaise : invoice.grandTotalPaise,
+        amountPaise: invoice.balanceDuePaise,
       });
       if (uriRes.success) {
         const dataUrl = await generateQrDataUrl(uriRes.uri, { errorCorrectionLevel: 'Q' });

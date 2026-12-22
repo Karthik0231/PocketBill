@@ -1,3 +1,6 @@
+import { Modal } from '@/components/ui/Modal';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { LayoutDashboard } from 'lucide-react';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Search,
@@ -67,23 +70,25 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   onAddProductToBill,
 }) => {
   const { settings, updateSettings } = useSettings();
-  const { activePack } = useDomain();
-  const { locale, setLocale } = useTranslation();
+  const { activePack, isModuleEnabled } = useDomain();
+  const { locale, setLocale, t, supportedLocales } = useTranslation();
   const isTemple = activePack.id === 'temple-trust';
   const isRestaurant = activePack.id === 'restaurant-qsr';
   const isSalon = activePack.id === 'salon-spa';
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [products, setProducts] = useState<Product[]>([]);
+  const products = useLiveQuery<Product[]>(
+    () => isOpen ? db.products.filter((product) => product.isActive).toArray() : Promise.resolve([]),
+    [isOpen]
+  ) ?? [];
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Load products when open
   useEffect(() => {
     if (isOpen) {
-      db.products.limit(100).toArray().then(setProducts).catch(() => {});
       setQuery('');
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      inputRef.current?.focus();
     }
   }, [isOpen]);
 
@@ -94,6 +99,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   const baseActions: PaletteAction[] = useMemo(
     () => [
+      {
+        id: 'nav-overview',
+        category: 'Navigation',
+        title: t('nav.overview'),
+        icon: LayoutDashboard,
+        shortcut: 'Alt+2',
+        handler: () => onSelectView('overview'),
+      },
       // Navigation
       ...(isTemple
         ? [
@@ -246,7 +259,6 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         shortcut: 'Ctrl+N',
         icon: Plus,
         handler: () => {
-          onSelectView('billing');
           if (onNewBill) onNewBill();
         },
       },
@@ -284,30 +296,14 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       },
 
       // Language & Theme Settings
-      {
-        id: 'act-lang-en',
-        category: 'Settings',
-        title: 'Switch Language to English',
-        subtitle: 'Current: ' + locale.toUpperCase(),
+      ...supportedLocales.map((entry) => ({
+        id: 'lang-' + entry.code,
+        category: 'Settings' as const,
+        title: entry.name,
+        subtitle: entry.englishName,
         icon: Languages,
-        handler: () => setLocale('en'),
-      },
-      {
-        id: 'act-lang-hi',
-        category: 'Settings',
-        title: 'भाषा बदलें: हिन्दी (Hindi)',
-        subtitle: 'दुकानदार इंटरफ़ेस',
-        icon: Languages,
-        handler: () => setLocale('hi'),
-      },
-      {
-        id: 'act-lang-kn',
-        category: 'Settings',
-        title: 'ಭಾಷೆ ಬದಲಾಯಿಸಿ: ಕನ್ನಡ (Kannada)',
-        subtitle: 'ವ್ಯಾಪಾರಿ ಇಂಟರ್ಫೇಸ್',
-        icon: Languages,
-        handler: () => setLocale('kn'),
-      },
+        handler: () => setLocale(entry.code),
+      })),
       {
         id: 'act-theme',
         category: 'Settings',
@@ -317,27 +313,31 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         handler: toggleTheme,
       },
     ],
-    [locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, onOpenTour, toggleTheme, setLocale, isTemple]
+    [t, supportedLocales, isRestaurant, isSalon, locale, settings.ui.theme, onSelectView, onToggleQuickBill, onNewBill, onOpenShortcuts, onOpenHelp, onOpenTour, toggleTheme, setLocale, isTemple]
   );
 
   // Filter actions based on query
   const filteredActions = useMemo(() => {
-    if (!query.trim()) return baseActions;
+    const allowed = baseActions.filter((action) => {
+      if (!['nav-products', 'nav-customers', 'nav-reports', 'nav-invoices'].includes(action.id)) return true;
+      return isModuleEnabled(action.id.slice(4) as Parameters<typeof isModuleEnabled>[0]);
+    });
+    if (!query.trim()) return allowed;
     const q = query.toLowerCase().trim();
-    return baseActions.filter(
+    return allowed.filter(
       (a) =>
         a.title.toLowerCase().includes(q) ||
         (a.subtitle && a.subtitle.toLowerCase().includes(q)) ||
         a.category.toLowerCase().includes(q)
     );
-  }, [baseActions, query]);
+  }, [baseActions, query, isModuleEnabled]);
 
   // Matching products
   const matchingProducts = useMemo(() => {
     if (!query.trim()) return [];
     const q = query.trim().toLowerCase();
     return products
-      .filter((p) => matchesTransliterated(p.name, q) || (p.barcode && p.barcode.includes(q)))
+      .filter((p) => matchesTransliterated(p.name, q) || p.sku?.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q))
       .slice(0, 5);
   }, [products, query]);
 
@@ -349,8 +349,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     ];
   }, [filteredActions, matchingProducts]);
 
+  useEffect(() => {
+    if (isOpen) document.getElementById('command-' + selectedIndex)?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
   // Handle arrow keys and Enter
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) => (prev + 1) % Math.max(1, allItems.length));
@@ -380,12 +385,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-neutral-950/50 backdrop-blur-sm">
-      <div
-        className="fixed inset-0 -z-10"
-        onClick={onClose}
-      />
-      <div className="w-full max-w-xl bg-surface-raised border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in fade-in zoom-in-95 duration-150">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('common.search')} size="lg">
+      <div data-command-palette className="flex min-h-0 flex-col overflow-hidden">
         {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3 border-b border-border bg-neutral-50/50 dark:bg-neutral-850/50">
           <Search className="w-5 h-5 text-neutral-400 shrink-0" />
@@ -393,7 +394,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             ref={inputRef}
             type="text"
             className="w-full ml-3 bg-transparent text-sm sm:text-base text-content placeholder-neutral-400 focus:outline-hidden"
-            placeholder="Search commands, screens, or products... (Esc to close)"
+            aria-label={t('common.search')}
+            autoFocus
+            placeholder={t('checkout.commands')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -407,10 +410,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         </div>
 
         {/* Results List */}
-        <div className="overflow-y-auto divide-y divide-border/60 p-2 space-y-1">
+        <div className="max-h-[54dvh] overflow-y-auto divide-y divide-border/60 p-2 space-y-1">
           {allItems.length === 0 ? (
             <div className="p-8 text-center text-xs text-content-muted">
-              No matching actions or products found.
+              {t('table.empty')}
             </div>
           ) : (
             allItems.map((entry, idx) => {
@@ -426,7 +429,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                       act.handler();
                       onClose();
                     }}
-                    onMouseEnter={() => setSelectedIndex(idx)}
+                    id={'command-' + idx}
+                    aria-current={isSelected}
+                    onMouseMove={() => setSelectedIndex(idx)}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors ${
                       isSelected
                         ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
@@ -470,7 +475,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     onSelectView('billing');
                     onClose();
                   }}
-                  onMouseEnter={() => setSelectedIndex(idx)}
+                  id={'command-' + idx}
+                    aria-current={isSelected}
+                    onMouseMove={() => setSelectedIndex(idx)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-colors ${
                     isSelected
                       ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
@@ -484,12 +491,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">{p.name}</div>
                       <div className="text-[10px] text-neutral-400 truncate">
-                        {p.category || 'General'} • {formatCurrency(p.sellingPrice)}
+                        {p.category || 'General'} • {formatCurrency(p.sellingPricePaise ?? Math.round(p.sellingPrice * 100))}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
-                    <span>Add to Bill</span>
+                    <span>{t('btn.add')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </div>
                 </button>
@@ -498,23 +505,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           )}
         </div>
 
-        {/* Footer Hints */}
-        <div className="px-4 py-2 bg-surface-subtle border-t border-border text-[10px] text-neutral-400 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span>
-              <kbd className="font-semibold text-neutral-600 dark:text-neutral-300">↑↓</kbd> Navigate
-            </span>
-            <span>
-              <kbd className="font-semibold text-neutral-600 dark:text-neutral-300">Enter</kbd> Select
-            </span>
-            <span>
-              <kbd className="font-semibold text-neutral-600 dark:text-neutral-300">Esc</kbd> Close
-            </span>
-          </div>
-          <div>PocketBill Quick Palette</div>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

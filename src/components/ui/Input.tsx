@@ -32,6 +32,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           <input
             id={inputId}
+            inputMode={props.type === 'number' ? (props.step === '1' ? 'numeric' : 'decimal') : undefined}
             ref={ref}
             className={`w-full rounded-lg border bg-surface-raised text-content placeholder:text-content-muted/70 text-sm h-10 px-3 transition-colors focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent disabled:opacity-60 disabled:bg-surface-subtle ${
               prefixText ? 'pl-8' : ''

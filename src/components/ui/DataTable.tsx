@@ -251,7 +251,7 @@ export function DataTable<T extends Record<string, any>>({
 
   // CSV Export
   const handleExportCSV = () => {
-    const visibleCols = columns.filter((c) => visibleColumns[c.key]);
+    const visibleCols = columns.filter((c) => visibleColumns[c.key] !== false && c.key !== 'actions');
     const headers = visibleCols.map((c) => `"${c.header.replace(/"/g, '""')}"`).join(',');
 
     // Export selected rows if any, else all currently filtered data
@@ -269,7 +269,8 @@ export function DataTable<T extends Record<string, any>>({
           else val = item[c.key];
 
           if (val === undefined || val === null) val = '';
-          return `"${String(val).replace(/"/g, '""')}"`;
+          const text = typeof val === 'string' && /^[\s]*[=+@-]/.test(val) ? "'" + val : String(val);
+          return '"' + text.replace(/"/g, '""') + '"';
         })
         .join(',');
     });
@@ -301,12 +302,12 @@ export function DataTable<T extends Record<string, any>>({
   }, [data, selectedIds, keyExtractor]);
 
   return (
-    <div className="space-y-3.5">
+    <div className="record-browser">
       {/* 1. TOP TOOLBAR */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        <div className="record-tools">
           {/* Left: Search input */}
-          <div className="flex items-center gap-2 xl:flex-1 xl:max-w-md">
+          <div className="record-search">
             <select
               aria-label={t('table.all')}
               value={searchColumn}
@@ -320,6 +321,7 @@ export function DataTable<T extends Record<string, any>>({
             </select>
             <div className="relative w-full">
               <Input
+                data-workspace-search
                 prefixText={<Search className="w-4 h-4 text-neutral-400" />}
                 aria-label={searchPlaceholder ?? t('table.search')}
                 placeholder={searchPlaceholder ?? t('table.search')}
@@ -345,51 +347,26 @@ export function DataTable<T extends Record<string, any>>({
           {/* Right: Actions, Column Picker, Density, Export & Primary CTA */}
           <div className="flex flex-wrap items-center gap-2 xl:justify-end">
             {data.length > 0 && <>
-            {/* Density Selector */}
-            <div className="hidden md:flex items-center border border-border-strong rounded-lg p-0.5 bg-surface-subtle text-xs">
-              <button
-                type="button"
-                onClick={() => setDensity('compact')}
-                className={`px-2 py-1 rounded font-medium ${
-                  density === 'compact'
-                    ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-content'
-                }`}
-                title={t('table.compact')}
-              >
-                {t('table.compact')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDensity('normal')}
-                className={`px-2 py-1 rounded font-medium ${
-                  density === 'normal'
-                    ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-content'
-                }`}
-                title={t('table.normal')}
-              >
-                {t('table.normal')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDensity('spacious')}
-                className={`px-2 py-1 rounded font-medium ${
-                  density === 'spacious'
-                    ? 'bg-surface-raised text-content shadow-sm'
-                    : 'text-neutral-500 hover:text-content'
-                }`}
-                title={t('table.spacious')}
-              >
-                {t('table.spacious')}
-              </button>
-            </div>
+            <select aria-label={t('table.density')} value={density} className="density-select"
+              onChange={(event) => setDensity(event.target.value as TableDensity)}>
+              {(['compact', 'normal', 'spacious'] as const).map((option) => (
+                <option key={option} value={option}>{t('table.' + option)}</option>
+              ))}
+            </select>
 
             {/* Column Visibility Menu (Desktop & Tablet) */}
-            <div className="relative">
+            <div className="relative" onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setIsColumnPickerOpen(false);
+            }} onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setIsColumnPickerOpen(false);
+                event.currentTarget.querySelector('button')?.focus();
+              }
+            }}>
               <Button
                 variant="outline"
                 size="sm"
+                aria-expanded={isColumnPickerOpen}
                 onClick={() => setIsColumnPickerOpen(!isColumnPickerOpen)}
                 className="gap-1.5 h-9 text-xs"
                 title={t('table.columns')}
@@ -548,7 +525,7 @@ export function DataTable<T extends Record<string, any>>({
                       checked={isAllPageSelected}
                       onChange={handleSelectAllCurrentPage}
                       className="rounded border-neutral-300 text-brand-600 focus:ring-brand-500 w-4 h-4 cursor-pointer"
-                      title="Select all on this page"
+                      title={t('table.select_page')}
                     />
                   </th>
                 )}
@@ -646,6 +623,7 @@ export function DataTable<T extends Record<string, any>>({
                   return (
                     <tr
                       key={key}
+                      data-selected={isSelected}
                       className={`transition-colors ${
                         isSelected
                           ? 'bg-brand-50/60 dark:bg-brand-950/20'
@@ -656,6 +634,7 @@ export function DataTable<T extends Record<string, any>>({
                         <td className="w-10 px-3 text-center">
                           <input
                             type="checkbox"
+                            aria-label={t('table.select', { row: (safeCurrentPage - 1) * pageSize + index + 1 })}
                             checked={isSelected}
                             onChange={() => handleToggleSelectRow(key)}
                             className="rounded border-neutral-300 text-brand-600 focus:ring-brand-500 w-4 h-4 cursor-pointer"
@@ -685,6 +664,8 @@ export function DataTable<T extends Record<string, any>>({
                           return (
                             <td
                               key={col.key}
+                              data-label={col.header}
+                              data-field={col.key}
                               className={`${rowPaddingClass} ${alignClass} text-content`}
                             >
                               {content}

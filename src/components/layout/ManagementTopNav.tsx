@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSettings } from '@/context/SettingsContext';
-import { usePwa } from '@/context/PwaContext';
-import { Moon, Sun, Keyboard, ShieldCheck, HelpCircle, ShoppingCart, Download } from 'lucide-react';
+import { Moon, Sun, Keyboard, HelpCircle, ShoppingCart, Search } from 'lucide-react';
 import { BackupBadge } from '@/components/layout/BackupBadge';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 
 interface ManagementTopNavProps {
+  onSearch: () => void;
   currentView: string;
   onGoToBilling: () => void;
   activeItemCount?: number;
@@ -16,13 +16,13 @@ interface ManagementTopNavProps {
 
 export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
   currentView,
+  onSearch,
   onGoToBilling,
   activeItemCount = 0,
   onOpenShortcuts,
   onOpenHelp,
 }) => {
   const { settings, updateSettings } = useSettings();
-  const { isInstalled, openInstallGuide } = usePwa();
   const { t: tLang } = useTranslation();
 
   const toggleTheme = () => {
@@ -43,10 +43,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
 
   return (
     <header className="workspace-toolbar sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-surface-raised px-3 py-2 sm:px-5">
-      <div className="min-w-0">
-        <span className="hidden text-xs text-content-muted lg:inline">PocketBill / </span>
-        <h1 className="inline break-words text-sm font-semibold text-content">{section}</h1>
-      </div>
+      <h1 className="min-w-0 break-words text-lg font-semibold leading-tight tracking-tight text-content">{section}</h1>
 
       {/* Actions */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -54,7 +51,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
         <button
           type="button"
           onClick={onGoToBilling}
-          className="flex items-center gap-1.5 px-3 h-9 rounded-lg bg-accent hover:bg-accent-hover text-accent-text font-semibold text-xs transition-colors active:scale-[0.985] shrink-0"
+          className="flex items-center gap-1.5 px-3 h-9 sm:hidden rounded-lg bg-accent hover:bg-accent-hover text-accent-text font-semibold text-xs transition-colors active:scale-[0.985] shrink-0"
           title={tLang('nav.billing')}
         >
           <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
@@ -72,24 +69,9 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           <BackupBadge />
         </div>
 
-        {/* Offline Badge — desktop only */}
-        <div className="hidden md:flex items-center gap-1 px-2.5 h-9 rounded-lg bg-surface-subtle border border-border text-[11px] text-content font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Local Storage</span>
-        </div>
-
-        {/* Install App — desktop only (mobile has it in the More drawer) */}
-        {!isInstalled && (
-          <button
-            type="button"
-            onClick={openInstallGuide}
-            className="hidden sm:flex items-center gap-1 px-2.5 h-9 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors shrink-0 shadow-sm"
-            title={tLang('pos.install_app')}
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-100" />
-            <span>{tLang('pos.install_app')}</span>
-          </button>
-        )}
+        <button type="button" onClick={onSearch} title={tLang('common.search')} className="p-2 text-content-muted sm:hidden">
+          <Search size={17} />
+        </button>
 
         {/* Keyboard shortcuts — desktop only */}
         <button
@@ -123,7 +105,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           type="button"
           onClick={toggleTheme}
           className="p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-subtle transition-colors"
-          title="Toggle light/dark theme"
+          title={tLang('settings.theme')}
           aria-label="Toggle theme"
         >
           {settings.ui.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}

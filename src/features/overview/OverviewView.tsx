@@ -120,7 +120,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
         else if (p.method === 'upi') upiCollectedPaise += p.amountPaise;
         else if (p.method === 'card') cardCollectedPaise += p.amountPaise;
-        else otherCollectedPaise += p.amountPaise;
+        else if (p.method !== 'credit') otherCollectedPaise += p.amountPaise;
       });
       inv.items.forEach((it) => {
         totalItemsCount += it.quantity;

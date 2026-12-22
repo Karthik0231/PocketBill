@@ -25,8 +25,8 @@ export const SuppliersView: React.FC = () => {
   const { t: tLang } = useTranslation();
 
   const suppliers = useLiveQuery(() => db.suppliers.orderBy('name').toArray(), []) || [];
-  const purchases = useLiveQuery(() => db.purchaseEntries.reverse().limit(200).toArray(), []) || [];
-  const products = useLiveQuery(() => db.products.where('isActive').equals(1).toArray(), []) || [];
+  const purchases = useLiveQuery(() => db.purchaseEntries.reverse().toArray(), []) || [];
+  const products = useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
   const invoices = useLiveQuery(() => db.invoices.where('status').notEqual('cancelled').toArray(), []) || [];
 
   const [search, setSearch] = useState('');
@@ -69,15 +69,18 @@ export const SuppliersView: React.FC = () => {
     e.preventDefault();
     if (!payingSupplier?.id) return;
     const payPaise = parseRupeesToPaise(payRupees || 0);
-    if (payPaise <= 0) {
+    if (!Number.isSafeInteger(payPaise) || payPaise <= 0) {
       showToast('Enter a valid payment amount', 'error');
       return;
     }
 
-    const nextPayable = Math.max(0, (payingSupplier.outstandingPayablePaise || 0) - payPaise);
+    const supplierId = payingSupplier.id;
     const now = new Date().toISOString();
-    await db.transaction('rw', [db.suppliers, db.cashMovements], async () => {
-      await db.suppliers.update(payingSupplier.id!, {
+    const paid = await db.transaction('rw', [db.suppliers, db.cashMovements], async () => {
+      const current = await db.suppliers.get(supplierId);
+      if (!current || !(current.outstandingPayablePaise >= payPaise)) return false;
+      const nextPayable = current.outstandingPayablePaise - payPaise;
+      await db.suppliers.update(supplierId, {
         outstandingPayablePaise: nextPayable,
         updatedAt: now,
       });
@@ -88,7 +91,12 @@ export const SuppliersView: React.FC = () => {
         date: now.split('T')[0],
         createdAt: now,
       });
+      return true;
     });
+    if (!paid) {
+      showToast(tLang('suppliers.excess'), 'error');
+      return;
+    }
 
     showToast(`Paid ${formatCurrency(payPaise)} to ${payingSupplier.name}`, 'success');
     setPayingSupplier(null);

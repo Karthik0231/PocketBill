@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Invoice } from '@/types/models';
-import { formatCurrency, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, toPaise, toRupees } from '@/lib/calculations/money';
 import { exportInvoicesToCsv } from '@/lib/export/csv-export';
 import { useSettings } from '@/context/SettingsContext';
 import { useAuth } from '@/context/AuthContext';
@@ -96,9 +96,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
         const now = new Date();
         const todayStr = now.toISOString().split('T')[0];
-        const totalPaid =
-          invoice.totalPaidPaise ||
-          invoice.payments.reduce((acc, p) => acc + (p.amountPaise || 0), 0);
+        const totalPaid = current.totalPaidPaise ?? current.payments.reduce(
+          (sum, entry) => entry.method === 'credit' ? sum : sum + entry.amountPaise, 0
+        );
 
         // 1. Mark invoice cancelled
         await db.invoices.update(invoice.id!, {
@@ -111,73 +111,53 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           updatedAt: now.toISOString(),
         });
 
-        // 2. Atomically restore inventory
-        if (settings.billing.trackInventory) {
-          for (const item of invoice.items) {
-            if (item.productId) {
-              const prod = await db.products.get(item.productId);
-              if (prod && prod.trackInventory) {
-                const prev = prod.stockQuantity;
-                const restored = prev + item.quantity;
-                await db.products.update(prod.id!, {
-                  stockQuantity: restored,
-                  updatedAt: now.toISOString(),
-                });
-
-                await db.stockMovements.add({
-                  productId: prod.id!,
-                  productName: prod.name,
-                  change: item.quantity,
-                  previousStock: prev,
-                  newStock: restored,
-                  type: 'cancellation_restored',
-                  referenceId: invoice.invoiceNumber,
-                  notes: `Cancellation: ${reason}`,
-                  date: now.toISOString(),
-                });
-              }
-            }
-          }
+        // Reverse recorded stock deltas so loose sales return the original pack fractions.
+        const movements = await db.stockMovements.where('type').equals('sale')
+          .filter((movement) => movement.referenceId === current.invoiceNumber).toArray();
+        for (const movement of movements) {
+          const product = await db.products.get(movement.productId);
+          if (!product) continue;
+          const previousStock = product.stockQuantity;
+          const newStock = Math.round((previousStock - movement.change) * 10000) / 10000;
+          await db.products.update(movement.productId, { stockQuantity: newStock, updatedAt: now.toISOString() });
+          await db.stockMovements.add({
+            productId: movement.productId, productName: product.name, change: -movement.change,
+            previousStock, newStock, type: 'cancellation_restored', referenceId: current.invoiceNumber,
+            notes: reason, date: now.toISOString(),
+          });
         }
 
         // 3. Atomically reverse Khata / Customer credit
-        const creditPayment = invoice.payments.find((p) => p.method === 'credit');
-        if (creditPayment && invoice.customerId) {
-          const cust = await db.customers.get(invoice.customerId);
-          if (cust) {
-            const prevBal = cust.outstandingBalance || 0;
-            const newBal = Math.max(0, prevBal - toRupees(creditPayment.amountPaise));
-
-            await db.customers.update(cust.id!, {
-              outstandingBalance: newBal,
+        const credit = current.payments.reduce((sum, entry) =>
+          entry.method === 'credit' ? sum + entry.amountPaise : sum, 0);
+        if (current.customerId) {
+          const customer = await db.customers.get(current.customerId);
+          if (customer) {
+            const balance = customer.outstandingBalancePaise ?? toPaise(customer.outstandingBalance ?? 0);
+            const purchases = customer.totalPurchasesPaise ?? toPaise(customer.totalPurchases ?? 0);
+            const outstandingBalancePaise = Math.max(0, balance - credit);
+            const totalPurchasesPaise = Math.max(0, purchases - current.grandTotalPaise);
+            await db.customers.update(current.customerId, {
+              loyaltyPoints: Math.max(0, (customer.loyaltyPoints ?? 0)
+                - (current.loyaltyPointsEarned ?? 0) + (current.loyaltyPointsRedeemed ?? 0)),
+              outstandingBalancePaise, outstandingBalance: toRupees(outstandingBalancePaise),
+              totalPurchasesPaise, totalPurchases: toRupees(totalPurchasesPaise),
               updatedAt: now.toISOString(),
             });
-
-            await db.khataTransactions.add({
-              customerId: cust.id!,
-              customerName: cust.name,
-              customerPhone: cust.phone,
-              type: 'credit',
-              amountPaise: creditPayment.amountPaise,
-              balanceAfterPaise: Math.round(newBal * 100),
-              invoiceId: invoice.id,
-              invoiceNumber: invoice.invoiceNumber,
-              notes: `Credit reversal for cancelled invoice #${invoice.invoiceNumber}`,
-              date: todayStr,
-              createdAt: now.toISOString(),
+            if (credit) await db.khataTransactions.add({
+              customerId: current.customerId, customerName: customer.name, customerPhone: customer.phone,
+              type: 'credit', amountPaise: credit, balanceAfterPaise: outstandingBalancePaise,
+              invoiceId: current.id, invoiceNumber: current.invoiceNumber, notes: reason,
+              date: todayStr, createdAt: now.toISOString(),
             });
           }
         }
-
-        // 4. Record refund petty cash outflow
-        const cashPayment = invoice.payments.find((p) => p.method === 'cash');
-        if (cashPayment && cashPayment.amountPaise > 0) {
+        const cashRefund = current.payments.reduce((sum, entry) =>
+          entry.method === 'cash' ? sum + entry.amountPaise : sum, 0);
+        if (cashRefund > 0) {
           await db.cashMovements.add({
-            type: 'out',
-            amountPaise: cashPayment.amountPaise,
-            reason: `Cash refund for cancelled invoice #${invoice.invoiceNumber}`,
-            date: todayStr,
-            createdAt: now.toISOString(),
+            type: 'out', amountPaise: cashRefund, reason: current.invoiceNumber + ' · ' + reason,
+            date: todayStr, createdAt: now.toISOString(),
           });
         }
       }

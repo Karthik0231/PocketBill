@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import React from 'react';
 import {
   LayoutDashboard,
@@ -28,6 +29,7 @@ import { useToast } from '@/context/ToastContext';
 import { usePwa } from '@/context/PwaContext';
 
 interface ManagementSidebarProps {
+  onSearch: () => void;
   currentView: string;
   onSelectView: (view: string) => void;
   activeItemCount?: number;
@@ -38,6 +40,7 @@ interface ManagementSidebarProps {
 
 export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
   currentView,
+  onSearch,
   onSelectView,
   activeItemCount = 0,
   isCollapsed,
@@ -186,12 +189,17 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
         </button>
       </div>
 
+      <button type="button" className="rail-search" onClick={onSearch} title={tLang('common.search')}>
+        <Search size={16} />
+        {!isCollapsed && <><span>{tLang('common.search')}</span><kbd>Ctrl K</kbd></>}
+      </button>
+
       {/* Navigation Links */}
       <nav className="flex-1 overflow-y-auto p-3 space-y-5 min-h-0">
         <div className="space-y-1">
           {!isCollapsed && (
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-content-muted">
-              Workspace
+              {tLang('pos.management_hub')}
             </p>
           )}
           {navItems
@@ -204,12 +212,13 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectView(item.id)}
-                  title={isCollapsed ? item.label : undefined}
+                  title={item.label}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`relative w-full flex items-center h-10 rounded-xl text-[13px] transition-colors ${
                     isCollapsed ? 'justify-center px-0' : 'px-3 gap-2.5'
                   } ${
                     isActive
-                      ? 'bg-accent/10 text-accent font-semibold'
+                      ? 'bg-surface-subtle text-accent font-semibold'
                       : 'text-content-muted hover:bg-surface-subtle hover:text-content font-medium'
                   }`}
                 >
@@ -226,7 +235,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
         <div className="space-y-1 pt-2 border-t border-border">
           {!isCollapsed && (
             <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-content-muted">
-              System
+              {tLang('nav.settings')}
             </p>
           )}
           {navItems
@@ -239,12 +248,13 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectView(item.id)}
-                  title={isCollapsed ? item.label : undefined}
+                  title={item.label}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`relative w-full flex items-center h-10 rounded-xl text-[13px] transition-colors ${
                     isCollapsed ? 'justify-center px-0' : 'px-3 gap-2.5'
                   } ${
                     isActive
-                      ? 'bg-accent/10 text-accent font-semibold'
+                      ? 'bg-surface-subtle text-accent font-semibold'
                       : 'text-content-muted hover:bg-surface-subtle hover:text-content font-medium'
                   }`}
                 >

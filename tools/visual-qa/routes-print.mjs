@@ -1,0 +1,93 @@
+﻿import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import puppeteer from 'puppeteer-core';
+
+const executablePath = process.env.CHROME_PATH || [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find(existsSync);
+const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
+const browser = await puppeteer.launch({ executablePath, headless: true });
+
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const visit = (path) => page.goto(new URL(path, origin).href, { waitUntil: 'networkidle0' });
+  await visit('/pos');
+  await page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    await db.settings.update('current', { onboardingCompleted: true });
+  });
+  const packs = {
+    'kirana-general': 'pos overview products invoices customers settings help reports suppliers',
+    'temple-trust': 'temple/booking temple/seva temple/devotees temple/donations temple/priest-list temple/reports',
+    'restaurant-qsr': 'restaurant/floor',
+    'salon-spa': 'salon/appointments',
+  };
+  const print = await page.evaluate(async () => {
+    const { generateReceiptHtml } = await import('/src/lib/printing/receipt-templates.ts');
+    const { generateInvoicePdf } = await import('/src/lib/printing/pdf-generator.ts');
+    const { labelBarcode } = await import('/src/features/products/BarcodeLabelModal.tsx');
+    const barcode = labelBarcode({ sku: 'SKU-4711' });
+    const image = new Image();
+    image.src = barcode.image;
+    await image.decode();
+    if (!image.naturalWidth || barcode.text !== 'SKU-4711' || labelBarcode({}).image)
+      throw new Error('Invalid product label');
+    const item = { name: 'Coffee & Tea ಕಾಫಿ चाय '.repeat(3), quantity: 2, unit: 'kg',
+      lineDiscountPaise: 0, taxablePaise: 20000, unitPricePaise: 10000, lineTotalPaise: 20000, gstRate: 0 };
+    const invoice = {
+      invoiceNumber: 'QA-1', date: '2026-12-22', time: '12:00', customerName: 'A&B <Shop>',
+      items: Array(60).fill(item), payments: [{ method: 'cash', amountPaise: 1200000 }],
+      subtotalGrossPaise: 1200000, taxableTotalPaise: 1200000, totalDiscountPaise: 0,
+      taxSummary: [], taxTotalPaise: 0, roundOffPaise: 0, grandTotalPaise: 1200000,
+      totalPaidPaise: 1200000, balanceDuePaise: 0, changeReturnedPaise: 0,
+    };
+    const business = { name: 'Store', address: 'Road', phone: '1234567890' };
+    const widths = [];
+    for (const format of ['58mm', '80mm', 'a4']) {
+      const frame = document.createElement('iframe');
+      frame.width = '800';
+      document.body.append(frame);
+      frame.contentDocument.body.innerHTML = generateReceiptHtml(invoice, business, {}, format);
+      const receipt = frame.contentDocument.querySelector('.print-container');
+      if (receipt.scrollWidth > receipt.clientWidth + 1 || !receipt.innerText.includes('A&B <Shop>'))
+        throw new Error('Receipt overflow or wrong customer on ' + format);
+      widths.push(receipt.clientWidth);
+      frame.remove();
+    }
+    const pdf = await generateInvoicePdf(invoice, business, {});
+    return { widths, pages: pdf.getNumberOfPages() };
+  });
+  console.log(print);
+  assert.ok(print.pages >= 2 && print.widths[0] < print.widths[1]);
+  let checked = 0;
+  for (const [pack, routes] of Object.entries(packs)) {
+    await page.evaluate(async id => {
+      const { db } = await import('/src/lib/database/db.ts');
+      await db.settings.update('current', { activeDomainPackId: id });
+    }, pack);
+    for (const locale of (process.env.QA_LANGS || 'en hi kn ta te mr ml gu bn').split(' ')) {
+      await page.evaluate(lang => localStorage.setItem('pocketbill_locale', lang), locale);
+      for (const route of routes.split(' ')) {
+        await page.goto(new URL('/' + route, origin).href, { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => document.querySelector('main')?.innerText.trim().length > 10);
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [390, 820, 1440]) {
+          await page.setViewport({ width, height: 880 });
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const issue = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+          if (issue || new URL(page.url()).pathname !== '/' + route) errors.push([route, locale, width]);
+          checked++;
+        }
+      }
+    }
+    console.log(pack, checked, errors.slice(0, 5));
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

@@ -6,6 +6,8 @@ const ESC = 0x1b;
 const GS = 0x1d;
 
 export class EscPosBuilder {
+  constructor(private readonly receiptLines?: string[]) {}
+
   private buffer: number[] = [];
   private encoder = new TextEncoder();
 
@@ -70,6 +72,7 @@ export class EscPosBuilder {
   }
 
   line(str: string = ''): this {
+    this.receiptLines?.push(str);
     this.text(str + '\n');
     return this;
   }
@@ -82,7 +85,8 @@ export class EscPosBuilder {
     if (spaceNeeded > 0) {
       this.line(leftClean + ' '.repeat(spaceNeeded) + rightClean);
     } else {
-      this.line(leftClean + ' ' + rightClean);
+      for (const line of wrapText(leftClean, maxCols)) this.line(line);
+      this.line(rightClean.padStart(maxCols));
     }
     return this;
   }
@@ -146,11 +150,12 @@ export function encodeEscPosReceipt(
   invoice: Invoice,
   business: BusinessProfile,
   invoiceSettings: InvoiceSettings,
-  printerSettings: PrinterSettings
+  printerSettings: PrinterSettings,
+  receiptLines?: string[]
 ): Uint8Array {
   const is58mm = printerSettings.paperWidth === '58mm';
   const cols = is58mm ? 32 : 48;
-  const builder = new EscPosBuilder().init();
+  const builder = new EscPosBuilder(receiptLines).init();
 
   // 1. Header (Centered)
   builder.align('center');
@@ -216,26 +221,15 @@ export function encodeEscPosReceipt(
     const unitPrice = formatPaiseToRupeeString(unitPricePaise);
     const qtyUnit = `${it.quantity} ${it.unit}`;
 
-    if (is58mm) {
-      // 58mm: wrap long item name across multiple lines (max 32 cols)
-      const nameLines = wrapText(it.name, 32);
-      for (const nl of nameLines) {
-        builder.line(nl);
-      }
-      // Line 2: Qty x Rate ... Total
-      const qtyRate = ` ${qtyUnit} x ${unitPrice}`;
-      builder.justifyLine(qtyRate, itemTotal, cols);
+    const nameWidth = cols - 6 - 8 - 12 - 2;
+    if (receiptLines || is58mm || qtyUnit.length > 6 || unitPrice.length > 8 || itemTotal.length > 12) {
+      for (const line of wrapText(it.name, cols)) builder.line(line);
+      builder.justifyLine(`  ${qtyUnit} x ${unitPrice}`, itemTotal, cols);
     } else {
-      // 80mm: Pad columns. Col 1 gets 24 chars. Wrap remainder cleanly.
-      const nameLines = wrapText(it.name, 24);
-      const firstLine = (nameLines[0] || '').padEnd(25, ' ');
-      const qtyCol = qtyUnit.slice(0, 6).padStart(6, ' ');
-      const rateCol = unitPrice.slice(0, 8).padStart(8, ' ');
-      const totalCol = itemTotal.padStart(9, ' ');
-      builder.line(`${firstLine}${qtyCol} ${rateCol} ${totalCol}`);
-      for (let n = 1; n < nameLines.length; n++) {
-        builder.line(nameLines[n]);
-      }
+      const [first, ...rest] = wrapText(it.name, nameWidth);
+      builder.line(first.padEnd(nameWidth) + qtyUnit.padStart(6) + ' ' +
+        unitPrice.padStart(8) + ' ' + itemTotal.padStart(12));
+      for (const line of rest) builder.line(line);
     }
 
     if (printerSettings.showTaxBreakdown && it.gstRate > 0 && it.totalTaxPaise > 0) {
@@ -284,10 +278,11 @@ export function encodeEscPosReceipt(
   // 6. Payments
   if (invoice.payments.length > 1) {
     for (const p of invoice.payments) {
+      if (p.method === 'credit') continue;
       builder.justifyLine(`Paid (${p.method.toUpperCase()}):`, `Rs.${formatPaiseToRupeeString(p.amountPaise)}`, cols);
     }
     builder.justifyLine('Total Paid:', `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
-  } else if (invoice.payments.length === 1) {
+  } else if (invoice.payments.length === 1 && invoice.payments[0].method !== 'credit') {
     builder.justifyLine(`Paid (${invoice.payments[0].method.toUpperCase()}):`, `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
   } else {
     builder.justifyLine('Paid Amount:', `Rs.${formatPaiseToRupeeString(invoice.totalPaidPaise)}`, cols);
@@ -310,7 +305,7 @@ export function encodeEscPosReceipt(
     builder.line(printerSettings.footerMessage);
   }
   if (invoiceSettings.termsAndConditions) {
-    builder.line(invoiceSettings.termsAndConditions.slice(0, cols * 2));
+    for (const line of wrapText(invoiceSettings.termsAndConditions, cols)) builder.line(line);
   }
 
   builder.line('Powered by PocketBill POS');

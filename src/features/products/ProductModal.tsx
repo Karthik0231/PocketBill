@@ -1,3 +1,7 @@
+import { DomainFields } from '@/components/ui/DomainFields';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
+import { useSettings } from '@/context/SettingsContext';
 import React, { useState, useEffect } from 'react';
 import { Product, TaxRate, UnitType } from '@/types/models';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
@@ -13,7 +17,7 @@ import { useDomain } from '@/context/DomainContext';
 interface ProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (product: Partial<Product>) => Promise<void>;
+  onSave: (product: Partial<Product>) => Promise<void | boolean>;
   productToEdit?: Product | null;
 }
 
@@ -36,7 +40,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   productToEdit,
 }) => {
   const { t: tLang } = useTranslation();
-  const { t: tDomain, activePack } = useDomain();
+  const { t: tDomain, activePack, overrides } = useDomain();
+  const { settings } = useSettings();
+  const fields = (activePack.productFields ?? []).filter((field) =>
+    field.visible !== false && !overrides.hiddenProductFields.includes(field.key)
+  );
+  const required = (key: string) => fields.some((field) => field.key === key && field.required);
+  const extraFields = fields.filter((field) => !['barcode', 'sku', 'hsnSac', 'mrp', 'costPrice', 'unitsPerPack'].includes(field.key));
   const [formData, setFormData] = useState<Partial<Product>>({
     name: '',
     sku: '',
@@ -48,14 +58,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     gstRate: 0,
     pricingType: 'inclusive',
     hsnSac: '',
-    stockQuantity: 10,
+    stockQuantity: 0,
     lowStockThreshold: 5,
     description: '',
     isActive: true,
     isFavorite: false,
-    trackInventory: true,
+    trackInventory: settings.billing.trackInventory,
   });
 
+  const categories = useLiveQuery(async () => {
+    if (!isOpen) return [];
+    return db.products.orderBy('category').uniqueKeys();
+  }, [isOpen]) ?? [];
+  const [dirty, setDirty] = useState(false);
+  const dismiss = () => {
+    if (!isSaving && (!dirty || window.confirm(tLang('form.discard')))) onClose();
+  };
+  const needsAdvanced = fields.some((field) =>
+    field.required && ['barcode', 'sku', 'mrp', 'costPrice', 'hsnSac'].includes(field.key)
+  );
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -81,6 +102,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         costPrice: costPaise !== undefined ? toRupees(costPaise) : undefined,
         costPricePaise: costPaise,
       });
+      setShowAdvanced(false);
       // Auto expand if product has advanced data filled
       if (productToEdit.barcode || productToEdit.hsnSac || costPaise || (productToEdit.gstRate && productToEdit.gstRate > 0)) {
         setShowAdvanced(true);
@@ -99,15 +121,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         gstRate: 0,
         pricingType: 'inclusive',
         hsnSac: '',
-        stockQuantity: 10,
+        stockQuantity: 0,
         lowStockThreshold: 5,
         description: '',
         isActive: true,
         isFavorite: false,
-        trackInventory: true,
+        trackInventory: settings.billing.trackInventory,
       });
       setShowAdvanced(false);
     }
+    setDirty(false);
     setErrors({});
   }, [productToEdit, isOpen]);
 
@@ -118,7 +141,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     if (sPaise < 0) {
       errs.sellingPrice = 'Valid selling price is required';
     }
-    if ((formData.stockQuantity ?? 0) < 0) {
+    if (settings.billing.trackInventory && formData.trackInventory && !settings.billing.allowNegativeStock && (formData.stockQuantity ?? 0) < 0) {
       errs.stockQuantity = 'Stock cannot be negative';
     }
     setErrors(errs);
@@ -141,7 +164,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         }
       }
 
-      await onSave({
+      const saved = await onSave({
         ...formData,
         sellingPricePaise: sPaise,
         sellingPrice: toRupees(sPaise),
@@ -150,10 +173,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         mrpPaise: mPaise,
         mrp: mPaise !== undefined ? toRupees(mPaise) : undefined,
         stockQuantity: Number(formData.stockQuantity) || 0,
-        lowStockThreshold: Number(formData.lowStockThreshold) || 5,
+        lowStockThreshold: Number(formData.lowStockThreshold ?? 5),
         gstRate: Number(formData.gstRate) as TaxRate,
       });
-      onClose();
+      if (saved !== false) onClose();
     } finally {
       setIsSaving(false);
     }
@@ -162,11 +185,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={dismiss}
       title={productToEdit ? `${tLang('btn.edit')} ${tDomain('item')}` : `${tLang('btn.add')} ${tDomain('item')}`}
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onChange={() => setDirty(true)} onSubmit={handleSubmit} className="record-form space-y-4 text-xs">
         {/* 1. Essential Information */}
         <div className="space-y-3.5">
           <Input
@@ -175,6 +198,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             error={errors.name}
+            required
             autoFocus
           />
 
@@ -186,6 +210,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               min="0"
               prefixText="₹"
               placeholder="0.00"
+              required
               value={formData.sellingPrice ?? ''}
               onChange={(e) => setFormData({ ...formData, sellingPrice: e.target.value as any })}
               error={errors.sellingPrice}
@@ -196,6 +221,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 {tLang('product.unit')}
               </label>
               <select
+                aria-label={tLang('product.unit')}
                 className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
                 value={formData.unit || 'pcs'}
                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
@@ -216,6 +242,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </label>
               <input
                 type="text"
+                aria-label={tLang('product.category')}
                 list="categories-list"
                 className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 value={formData.category || ''}
@@ -223,24 +250,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 placeholder="e.g. Grocery, Snacks, Dairy"
               />
               <datalist id="categories-list">
-                <option value="Grocery" />
-                <option value="Dairy" />
-                <option value="Beverages" />
-                <option value="Snacks" />
-                <option value="Personal Care" />
-                <option value="General" />
+                {categories.map((category) => <option key={String(category)} value={String(category)} />)}
               </datalist>
             </div>
 
-            <Input
+            {settings.billing.trackInventory && (
+              <div className="grid gap-2">
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={Boolean(formData.trackInventory)}
+                    onChange={(event) => setFormData({ ...formData, trackInventory: event.target.checked })} />
+                  {tLang('checkout.track')}
+                </label>
+                {formData.trackInventory && <Input
+              step="0.0001"
               label={tLang('product.stock')}
               type="number"
-              min="0"
-              placeholder="10"
+              min={settings.billing.allowNegativeStock ? undefined : 0}
+              placeholder="0"
               value={formData.stockQuantity ?? ''}
               onChange={(e) => setFormData({ ...formData, stockQuantity: parseFloat(e.target.value) || 0 })}
               error={errors.stockQuantity}
-            />
+            />}
+              </div>
+            )}
           </div>
         </div>
 
@@ -248,23 +280,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         <div className="border border-border rounded-xl overflow-hidden">
           <button
             type="button"
+            aria-expanded={showAdvanced || needsAdvanced}
+            disabled={needsAdvanced}
             onClick={() => setShowAdvanced(!showAdvanced)}
             className="w-full p-3.5 bg-surface-subtle hover:bg-surface-subtle flex items-center justify-between text-left transition-colors"
           >
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-brand-700 dark:text-brand-400" />
               <span className="font-bold text-xs text-content">
-                GST, MRP, Cost Price & Barcode (Optional)
+                GST · MRP · {tLang('product.barcode')}
               </span>
             </div>
-            {showAdvanced ? (
+            {showAdvanced || needsAdvanced ? (
               <ChevronUp className="w-4 h-4 text-neutral-500" />
             ) : (
               <ChevronDown className="w-4 h-4 text-neutral-500" />
             )}
           </button>
 
-          {showAdvanced && (
+          {(showAdvanced || needsAdvanced) && (
             <div className="p-4 space-y-3.5 bg-surface-raised border-t border-border">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
@@ -274,6 +308,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   min="0"
                   prefixText="₹"
                   placeholder="Printed MRP"
+                  required={required('mrp')}
                   value={formData.mrp ?? ''}
                   onChange={(e) => setFormData({ ...formData, mrp: e.target.value as any })}
                   helperText="Shows customer savings on bill"
@@ -286,6 +321,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   min="0"
                   prefixText="₹"
                   placeholder="Your buying cost"
+                  required={required('costPrice')}
                   value={formData.costPrice ?? ''}
                   onChange={(e) => setFormData({ ...formData, costPrice: e.target.value as any })}
                   helperText="Used for profit reports"
@@ -345,6 +381,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <Input
                   label={tLang('product.barcode')}
                   placeholder="Scan or enter barcode"
+                  required={required('barcode')}
                   value={formData.barcode || ''}
                   onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
                 />
@@ -352,6 +389,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <Input
                   label={tLang('product.hsn')}
                   placeholder="e.g. 0901, 1905"
+                  required={required('hsnSac')}
                   value={formData.hsnSac || ''}
                   onChange={(e) => setFormData({ ...formData, hsnSac: e.target.value })}
                 />
@@ -361,20 +399,22 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <Input
                   label="SKU / Item Code"
                   placeholder="e.g. ITEM-001"
+                  required={required('sku')}
                   value={formData.sku || ''}
                   onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
                 />
 
-                <Input
-                  label="Low Stock Alert Limit"
+                {settings.billing.trackInventory && formData.trackInventory && <Input
+                  step="0.0001"
+                  label={tLang('products.low_stock')}
                   type="number"
                   min="0"
                   placeholder="5"
                   value={formData.lowStockThreshold ?? ''}
-                  onChange={(e) => setFormData({ ...formData, lowStockThreshold: parseFloat(e.target.value) || 5 })}
-                />
+                  onChange={(e) => setFormData({ ...formData, lowStockThreshold: e.target.value === '' ? undefined : Number(e.target.value) })}
+                />}
 
-                <Input
+                {settings.billing.trackInventory && formData.trackInventory && <Input
                   label="Units per Box / Strip (for Loose Selling)"
                   type="number"
                   min="1"
@@ -389,82 +429,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       },
                     })
                   }
-                />
+                />}
               </div>
             </div>
           )}
         </div>
 
-        {/* Pack-Specific Fields (Batch/Expiry, Size/Color, IMEI, etc.) */}
-        {activePack.productFields && activePack.productFields.length > 0 && (
-          <div className="border-t border-border pt-3 space-y-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
-              {activePack.name} Fields
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {activePack.productFields.map((field) => {
-                const val = formData.domainFields?.[field.key] ?? '';
-                if (field.type === 'boolean') {
-                  return (
-                    <label key={field.key} className="flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 pt-2">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(val)}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.checked },
-                          })
-                        }
-                        className="w-4 h-4 rounded text-brand-700"
-                      />
-                      <span>{field.label}</span>
-                    </label>
-                  );
-                }
-                if (field.type === 'select' && field.options) {
-                  return (
-                    <div key={field.key}>
-                      <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                        {field.label}
-                      </label>
-                      <select
-                        value={String(val)}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
-                          })
-                        }
-                        className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
-                      >
-                        <option value="">Select...</option>
-                        {field.options.map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                }
-                return (
-                  <Input
-                    key={field.key}
-                    label={field.label}
-                    type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
-                    placeholder={field.placeholder || ''}
-                    value={String(val)}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <DomainFields fields={extraFields} values={formData.domainFields}
+          onChange={(domainFields) => setFormData({ ...formData, domainFields })} />
 
         {/* Favorite & Active Toggles */}
         <div className="flex items-center gap-6 pt-1">
@@ -494,7 +466,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <Button type="button" variant="outline" size="sm" onClick={dismiss}>
             {tLang('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSaving}>

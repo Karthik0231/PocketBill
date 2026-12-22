@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import { PwaProvider } from './context/PwaContext';
 import { AuthProvider } from './context/AuthContext';
 import { registerSW } from 'virtual:pwa-register';
+import '@fontsource-variable/dm-sans/index.css';
 import './index.css';
 
 // Auto-register service worker for offline PWA functionality

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { PaymentEntry, PaymentMethod, Customer } from '@/types/models';
 import { formatCurrency, toPaise, toRupees, parseRupeesToPaise } from '@/lib/calculations/money';
 import { calculatePayments } from '@/lib/calculations/payments';
+import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -28,7 +29,7 @@ interface PaymentModalProps {
   grandTotalPaise: number;
   defaultPaymentMethod: PaymentMethod;
   selectedCustomer?: Customer | null;
-  onFinalizeBill: (payments: PaymentEntry[], cashTenderedPaise?: number) => Promise<void>;
+  onFinalizeBill: (payments: PaymentEntry[], cashTenderedPaise?: number) => Promise<boolean>;
 }
 
 const PAYMENT_METHODS: { id: PaymentMethod; label: string; icon: any }[] = [
@@ -47,11 +48,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   selectedCustomer,
   onFinalizeBill,
 }) => {
+  const { isLocked } = useAuth();
   const { settings } = useSettings();
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
-  const [cashTenderedRupees, setCashTenderedRupees] = useState<number>(0);
+  const [cashTenderedRupees, setCashTenderedRupees] = useState<string | null>(null);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [upiQrUrl, setUpiQrUrl] = useState<string | null>(null);
   const [upiError, setUpiError] = useState<string | null>(null);
@@ -63,20 +65,21 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     if (isOpen) {
       setUpiConfirmed(false);
       setUpiRefInput('');
-      const grandTotalRupees = toRupees(grandTotalPaise);
+      const method = defaultPaymentMethod === 'credit' && !selectedCustomer ? 'cash' : defaultPaymentMethod;
       setPayments([
         {
           id: 'pay-1',
-          method: defaultPaymentMethod || 'cash',
+          method: method || 'cash',
           amountPaise: grandTotalPaise,
           date: new Date().toISOString(),
         },
       ]);
-      setCashTenderedRupees(defaultPaymentMethod === 'cash' ? grandTotalRupees : 0);
+      setCashTenderedRupees(null);
     }
   }, [isOpen, grandTotalPaise, defaultPaymentMethod]);
 
-  const cashTenderedPaise = toPaise(cashTenderedRupees);
+  const cashShare = payments.reduce((sum, entry) => entry.method === 'cash' ? sum + entry.amountPaise : sum, 0);
+  const cashTenderedPaise = cashTenderedRupees === null ? cashShare : parseRupeesToPaise(cashTenderedRupees);
   const paymentStats = calculatePayments({
     grandTotalPaise,
     payments,
@@ -120,16 +123,20 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     }
 
     setUpiError(null);
+    let active = true;
+    setUpiQrUrl(null);
     generateQrDataUrl(res.uri, { width: 180, margin: 4, errorCorrectionLevel: 'M' })
-      .then((url) => setUpiQrUrl(url))
+      .then((url) => { if (active) setUpiQrUrl(url); })
       .catch((err) => {
+        if (!active) return;
         console.error('Failed to generate UPI QR:', err);
         setUpiQrUrl(null);
         setUpiError('Failed to render QR code image.');
       });
+    return () => { active = false; };
   }, [isOpen, upiPayments.length, totalUpiPaise, upiId, settings.business.name]);
 
-  const handleCopyUpiLink = () => {
+  const handleCopyUpiLink = async () => {
     if (!upiId) return;
     const res = buildUpiPayUri({
       upiId,
@@ -138,7 +145,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     });
 
     if (res.success) {
-      navigator.clipboard.writeText(res.uri);
+      try {
+        await navigator.clipboard.writeText(res.uri);
+      } catch {
+        showToast(tLang('common.error'), 'error');
+        return;
+      }
       showToast('UPI payment URI copied to clipboard', 'info');
     } else {
       showToast(res.error, 'error');
@@ -146,8 +158,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   };
 
   const handleUpdatePayment = (index: number, updates: Partial<PaymentEntry>) => {
+    if (updates.method || updates.amountPaise !== undefined) {
+      setUpiConfirmed(false);
+      setCashTenderedRupees(null);
+    }
     setPayments((prev) => {
       const copy = [...prev];
+      if (updates.method && updates.method !== copy[index].method) {
+        copy[index] = { ...copy[index], reference: undefined };
+      }
       copy[index] = { ...copy[index], ...updates };
       return copy;
     });
@@ -168,19 +187,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   const handleRemovePayment = (index: number) => {
     if (payments.length <= 1) return;
+    setUpiConfirmed(false);
+    setCashTenderedRupees(null);
     setPayments((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleQuickCash = (amount: number) => {
-    setCashTenderedRupees(amount);
+    setCashTenderedRupees(String(amount));
   };
 
   const creditAmountPaise = payments
     .filter((p) => p.method === 'credit')
     .reduce((acc, p) => acc + p.amountPaise, 0);
 
+  const allocationError = payments.some((entry) => entry.amountPaise < 0 || (grandTotalPaise > 0 && !entry.amountPaise))
+    ? tLang('checkout.positive')
+    : paymentStats.totalPaidPaise !== grandTotalPaise
+      ? tLang('checkout.allocate', { amount: formatCurrency(grandTotalPaise) })
+      : cashShare > cashTenderedPaise ? tLang('checkout.cash', { amount: formatCurrency(cashShare) }) : '';
+
   const handleSubmit = async () => {
-    if (isFinalizing || payments.length === 0) return;
+    if (isLocked || isFinalizing || !payments.length || allocationError) return;
 
     // Block Credit (Udhar) for Walk-in Customer
     if (creditAmountPaise > 0 && !selectedCustomer) {
@@ -210,13 +237,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
     setIsFinalizing(true);
     try {
-      await onFinalizeBill(payments, cashTenderedPaise);
+      const saved = await onFinalizeBill(payments, cashTenderedPaise);
+      if (!saved) return;
 
       // Virtual Soundbox Voice Announcement (Indian POS feature)
-      if (settings.billing.voiceAnnounce !== false) {
+      if (settings.billing.voiceAnnounce !== false && paymentStats.totalPaidPaise > creditAmountPaise) {
         const primaryMethod = payments.length === 1 ? payments[0].method : 'split';
         speakPaymentAnnouncement({
-          amountPaise: paymentStats.totalPaidPaise,
+          amountPaise: paymentStats.totalPaidPaise - creditAmountPaise,
           paymentMethod: primaryMethod,
           businessName: settings.business.name,
           language: settings.billing.voiceLanguage || 'en-IN',
@@ -235,7 +263,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      if (!e.repeat && !e.isComposing && (e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         submitRef.current();
       }
@@ -244,7 +272,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen]);
 
-  const grandTotalRupees = toRupees(grandTotalPaise);
+  const grandTotalRupees = toRupees(cashShare);
   const commonCashNotes = [
     Math.ceil(grandTotalRupees),
     Math.ceil(grandTotalRupees / 10) * 10,
@@ -256,8 +284,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   ].filter((v, i, a) => v >= grandTotalRupees && a.indexOf(v) === i);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={tLang('pay.title')} maxWidth="lg">
-      <div className="space-y-4">
+    <Modal isOpen={isOpen} onClose={() => { if (!isFinalizing) onClose(); }} title={tLang('pay.title')} maxWidth="lg">
+      <div className="payment-editor space-y-4">
         {/* Payable Header Card */}
         <div className="bg-accent text-accent-text p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
@@ -285,7 +313,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Payment Entries List (Supports Split Payments!) */}
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            <span>Payment Method Breakdown</span>
+            <span>{tLang('reports.payment_breakdown')}</span>
             <button
               type="button"
               onClick={handleAddSplitPayment}
@@ -315,6 +343,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           type="button"
                           disabled={isCreditBlocked}
                           title={isCreditBlocked ? 'Select a customer to enable Credit (Udhar)' : undefined}
+                          aria-pressed={isSelected}
                           onClick={() => handleUpdatePayment(idx, { method: m.id })}
                           className={`flex flex-col items-center justify-center p-1.5 rounded-lg border text-center transition-all ${
                             isCreditBlocked
@@ -325,7 +354,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           }`}
                         >
                           <Icon className="w-3.5 h-3.5 mb-0.5" />
-                          <span className="text-[10px] truncate max-w-[50px]">
+                          <span className="text-xs leading-snug break-words">
                             {tLang('pay.' + (m.id === 'bank_transfer' ? 'netbanking' : m.id)) || m.label}
                           </span>
                         </button>
@@ -346,7 +375,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <Input
-                    label="Amount (₹)"
+                    label={tLang('common.amount')}
                     type="number"
                     step="0.01"
                     min="0"
@@ -359,12 +388,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     }
                   />
 
-                  <Input
-                    label="Reference / Trx ID (Optional)"
-                    placeholder="e.g. UPI Ref / Card Last 4"
+                  {['card', 'bank_transfer', 'other'].includes(p.method) && <Input
+                    label={tLang('checkout.reference')}
                     value={p.reference || ''}
                     onChange={(e) => handleUpdatePayment(idx, { reference: e.target.value })}
-                  />
+                  />}
                 </div>
               </div>
             ))}
@@ -422,7 +450,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             ) : null}
 
             {/* Explicit Shopkeeper Confirmation Step for UPI */}
-            {upiPayments.length > 0 && upiId && (
+            {upiPayments.length > 0 && totalUpiPaise > 0 && (
               <div className="p-3 bg-surface-raised rounded-lg border border-sky-300 dark:border-sky-800 space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>Customer paid via UPI?</span>
@@ -443,7 +471,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       }`}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Yes, Confirmed</span>
+                      <span>{tLang('pay.confirm_upi')}</span>
                     </button>
                     <button
                       type="button"
@@ -466,6 +494,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     onChange={(e) => {
                       const val = e.target.value;
                       setUpiRefInput(val);
+                      setUpiConfirmed(false);
                       setPayments((prev) =>
                         prev.map((p) => (p.method === 'upi' ? { ...p, reference: val } : p))
                       );
@@ -476,7 +505,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
             )}
 
-            {upiPayments.length > 0 && upiId && (
+            {upiPayments.length > 0 && totalUpiPaise > 0 && (
               <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
                 <strong>Verification Notice:</strong> {tLang('pay.verified_notice')}
               </div>
@@ -503,8 +532,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 min="0"
                 prefixText="₹"
                 placeholder="Amount given by customer"
-                value={cashTenderedRupees || ''}
-                onChange={(e) => setCashTenderedRupees(toRupees(parseRupeesToPaise(e.target.value)))}
+                aria-label={tLang('pay.tendered')}
+                value={cashTenderedRupees ?? toRupees(cashShare)}
+                onChange={(e) => setCashTenderedRupees(e.target.value)}
               />
             </div>
 
@@ -524,15 +554,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </div>
         )}
 
-        {/* Finalize Button */}
-        <div className="pt-2">
+        <div className="payment-submit sticky bottom-0 bg-surface-raised py-2">
+          {allocationError && <p role="alert" className="mb-2 text-sm font-medium text-rose-700 dark:text-rose-300">{allocationError}</p>}
           <Button
             type="button"
             variant="primary"
             size="lg"
             fullWidth
             onClick={handleSubmit}
-            disabled={isFinalizing || payments.length === 0}
+            disabled={isFinalizing || payments.length === 0 || Boolean(allocationError)}
             className="flex items-center gap-2 text-base font-semibold shadow-md"
           >
             <CheckCircle2 className="w-5 h-5 text-gold-300" />

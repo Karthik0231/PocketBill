@@ -102,6 +102,7 @@ export const ProductsView: React.FC = () => {
       }
     } catch (e: any) {
       showToast('Error saving product: ' + e.message, 'error');
+      return false;
     }
   };
 
@@ -124,23 +125,18 @@ export const ProductsView: React.FC = () => {
     notes?: string
   ) => {
     if (!adjustingProduct?.id) return;
-    const prev = adjustingProduct.stockQuantity;
-    const updated = Math.max(0, Math.round((prev + delta) * 10000) / 10000);
-
-    await db.products.update(adjustingProduct.id, {
-      stockQuantity: updated,
-      updatedAt: new Date().toISOString(),
-    });
-
-    await db.stockMovements.add({
-      productId: adjustingProduct.id,
-      productName: adjustingProduct.name,
-      change: delta,
-      previousStock: prev,
-      newStock: updated,
-      type,
-      notes,
-      date: new Date().toISOString(),
+    const id = adjustingProduct.id;
+    await db.transaction('rw', db.products, db.stockMovements, async () => {
+      const product = await db.products.get(id);
+      if (!product) throw new Error(tLang('common.no_records'));
+      const previousStock = product.stockQuantity;
+      const newStock = Math.round((previousStock + delta) * 10000) / 10000;
+      if (newStock < 0) throw new Error(tLang('checkout.stock', { name: product.name, available: previousStock }));
+      const date = new Date().toISOString();
+      await db.products.update(id, { stockQuantity: newStock, updatedAt: date });
+      await db.stockMovements.add({
+        productId: id, productName: product.name, change: delta, previousStock, newStock, type, notes, date,
+      });
     });
 
     showToast(`Stock updated for ${adjustingProduct.name}`, 'success');

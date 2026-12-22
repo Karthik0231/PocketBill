@@ -76,6 +76,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       }
     } catch (e: any) {
       showToast('Error saving customer: ' + e.message, 'error');
+      return false;
     }
   };
 

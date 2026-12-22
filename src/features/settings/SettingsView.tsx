@@ -223,6 +223,11 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleSave = async () => {
+    const invalid = document.querySelector<HTMLInputElement>('.settings-layout input:invalid');
+    if (invalid) {
+      invalid.reportValidity();
+      return;
+    }
     try {
       await updateSettings(formData);
       showToast('Settings saved successfully', 'success');
@@ -416,7 +421,12 @@ export const SettingsView: React.FC = () => {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              onClick={() => {
+                const invalid = document.querySelector<HTMLInputElement>('.settings-layout input:invalid');
+                if (invalid) invalid.reportValidity();
+                else setActiveTab(tab.id as typeof activeTab);
+              }}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition-all shrink-0 ${activeTab === tab.id
                   ? 'bg-accent text-accent-text shadow-sm font-semibold'
                   : 'bg-surface-raised border border-border text-content-muted hover:bg-neutral-100'
@@ -489,14 +499,14 @@ export const SettingsView: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-content line-clamp-1">
+                        <span className="font-bold text-xs text-content break-words">
                           {pack.name}
                         </span>
                         {isCurrent && (
                           <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0 ml-1" />
                         )}
                       </div>
-                      <span className="text-[10px] text-neutral-500 line-clamp-1 mt-1">
+                      <span className="text-[10px] text-neutral-500 break-words mt-1">
                         {pack.description || pack.id}
                       </span>
                     </button>
@@ -547,6 +557,8 @@ export const SettingsView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
                 label={tLang('settings.phone')}
+                type="tel"
+                autoComplete="tel"
                 value={formData.business.phone}
                 onChange={(e) =>
                   setFormData({
@@ -558,6 +570,8 @@ export const SettingsView: React.FC = () => {
 
               <Input
                 label={tLang('settings.email')}
+                type="email"
+                autoComplete="email"
                 value={formData.business.email || ''}
                 onChange={(e) =>
                   setFormData({
@@ -571,6 +585,8 @@ export const SettingsView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
                 label={tLang('settings.gstin')}
+                maxLength={15}
+                autoCapitalize="characters"
                 value={formData.business.gstin || ''}
                 onChange={(e) =>
                   setFormData({
@@ -579,6 +595,18 @@ export const SettingsView: React.FC = () => {
                   })
                 }
               />
+
+              {activePack.id === 'temple-trust' && <>
+                <Input label="PAN" maxLength={10} pattern="[A-Z]{5}[0-9]{4}[A-Z]"
+                  placeholder="ABCDE1234F" value={formData.business.trustPan || ''}
+                  onChange={e => setFormData({ ...formData, business: {
+                    ...formData.business, trustPan: e.target.value.toUpperCase(),
+                  } })} />
+                <Input label="80G · URN" value={formData.business.registration80G || ''}
+                  onChange={e => setFormData({ ...formData, business: {
+                    ...formData.business, registration80G: e.target.value.toUpperCase(),
+                  } })} />
+              </>}
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
@@ -648,6 +676,8 @@ export const SettingsView: React.FC = () => {
               <Input
                 label="IFSC Code"
                 placeholder="e.g. HDFC0001234"
+                maxLength={11}
+                autoCapitalize="characters"
                 value={formData.business.bankDetails?.ifsc || ''}
                 onChange={(e) =>
                   setFormData({

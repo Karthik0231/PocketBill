@@ -1,3 +1,7 @@
+import { DomainFields } from '@/components/ui/DomainFields';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/database/db';
+import { useSettings } from '@/context/SettingsContext';
 import React, { useState, useEffect } from 'react';
 import { Customer } from '@/types/models';
 import { INDIAN_STATES } from '@/lib/calculations/gst';
@@ -12,7 +16,7 @@ import { useDomain } from '@/context/DomainContext';
 interface CustomerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (customer: Partial<Customer>) => Promise<void>;
+  onSave: (customer: Partial<Customer>) => Promise<void | boolean>;
   customerToEdit?: Customer | null;
 }
 
@@ -23,18 +27,29 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   customerToEdit,
 }) => {
   const { t: tLang } = useTranslation();
-  const { t: tDomain, activePack } = useDomain();
+  const { t: tDomain, activePack, overrides } = useDomain();
+  const { settings } = useSettings();
+  const fields = (activePack.customerFields ?? []).filter((field) =>
+    field.visible !== false && !overrides.hiddenCustomerFields.includes(field.key)
+  );
+  const required = (key: string) => fields.some((field) => field.key === key && field.required);
+  const extraFields = fields.filter((field) => !['phone', 'gstin', 'address', 'email', 'city'].includes(field.key));
   const [formData, setFormData] = useState<Partial<Customer>>({
     name: '',
     phone: '',
     email: '',
     address: '',
     city: '',
-    state: 'Maharashtra',
+    state: settings.tax.sellerState || settings.business.state,
     gstin: '',
     notes: '',
   });
 
+  const cities = useLiveQuery(async () => {
+    if (!isOpen || !formData.state) return [];
+    const matches = await db.customers.filter((customer) => customer.state === formData.state && Boolean(customer.city)).toArray();
+    return Array.from(new Set(matches.map((customer) => customer.city))).sort();
+  }, [formData.state, isOpen]) ?? [];
   const [showBillingDetails, setShowBillingDetails] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [dirty, setDirty] = useState(false);
@@ -42,8 +57,9 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
   useEffect(() => {
     if (customerToEdit) {
+      setShowBillingDetails(false);
       setFormData(customerToEdit);
-      if (customerToEdit.gstin || customerToEdit.address || customerToEdit.email) {
+      if (customerToEdit.gstin || customerToEdit.address || customerToEdit.email || customerToEdit.city || customerToEdit.creditLimitPaise) {
         setShowBillingDetails(true);
       }
     } else {
@@ -53,7 +69,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         email: '',
         address: '',
         city: '',
-        state: 'Maharashtra',
+        state: settings.tax.sellerState || settings.business.state,
         gstin: '',
         notes: '',
       });
@@ -82,8 +98,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
     if (!validate()) return;
     setIsSaving(true);
     try {
-      await onSave(formData);
-      onClose();
+      const saved = await onSave(formData);
+      if (saved !== false) onClose();
     } finally {
       setIsSaving(false);
     }
@@ -96,7 +112,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
       title={customerToEdit ? `${tLang('btn.edit')} ${tDomain('customer')}` : `${tLang('btn.add')} ${tDomain('customer')}`}
       maxWidth="md"
     >
-      <form onChange={() => setDirty(true)} onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onChange={() => setDirty(true)} onSubmit={handleSubmit} className="record-form space-y-4 text-xs">
         {/* Essential Primary Fields */}
         <div className="space-y-3.5">
           <Input
@@ -113,6 +129,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           <Input
             label={tLang('customer.phone')}
             type="tel"
+            required={required('phone')}
+            pattern={String.raw`[+]?[0-9 \(\)\-]{7,20}`}
             autoComplete="tel"
             placeholder="e.g. 9822001122"
             value={formData.phone || ''}
@@ -124,6 +142,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         <div className="border border-border rounded-xl overflow-hidden">
           <button
             type="button"
+            aria-expanded={showBillingDetails || required('gstin') || required('address')}
+            disabled={required('gstin') || required('address')}
             onClick={() => setShowBillingDetails(!showBillingDetails)}
             className="w-full p-3.5 bg-surface-subtle hover:bg-surface-subtle flex items-center justify-between text-left transition-colors"
           >
@@ -140,11 +160,13 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             )}
           </button>
 
-          {showBillingDetails && (
+          {(showBillingDetails || required('gstin') || required('address')) && (
             <div className="p-4 space-y-3.5 bg-surface-raised border-t border-border">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
                   label={tLang('customer.gstin')}
+                  required={required('gstin')}
+                  maxLength={15}
                   placeholder="e.g. 27AABCU9603R1ZM"
                   value={formData.gstin || ''}
                   onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
@@ -157,8 +179,9 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                   </label>
                   <select
                     className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
-                    value={formData.state || 'Maharashtra'}
-                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                    aria-label={tLang('settings.state')}
+                    value={formData.state || settings.tax.sellerState}
+                    onChange={(e) => setFormData({ ...formData, state: e.target.value, city: '' })}
                   >
                     {INDIAN_STATES.map((s) => (
                       <option key={s.code} value={s.name}>
@@ -178,8 +201,15 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
 
+              <Input label={tLang('checkout.city')} autoComplete="address-level2"
+                list="customer-cities" value={formData.city ?? ''}
+                onChange={(event) => setFormData({ ...formData, city: event.target.value })} />
+              <datalist id="customer-cities">
+                {cities.map((city) => <option key={city} value={city} />)}
+              </datalist>
               <Input
                 label={tLang('customer.address')}
+                required={required('address')}
                 placeholder="e.g. Shop 5, Market Yard"
                 value={formData.address || ''}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -196,7 +226,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                 label="Credit / Udhar Limit (₹) (optional, 0 = unlimited)"
                 type="number"
                 min="0"
-                step="1"
+                step="0.01"
                 prefixText="₹"
                 placeholder="e.g. 5000"
                 value={formData.creditLimitPaise ? toRupees(formData.creditLimitPaise) : ''}
@@ -211,57 +241,8 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
           )}
         </div>
 
-        {/* Pack-Specific Customer Fields */}
-        {activePack.customerFields && activePack.customerFields.length > 0 && (
-          <div className="border-t border-border pt-3 space-y-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
-              {activePack.name}{tLang('common.details')}</span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {activePack.customerFields.map((field) => {
-                const val = formData.domainFields?.[field.key] ?? '';
-                if (field.type === 'select' && field.options) {
-                  return (
-                    <div key={field.key}>
-                      <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                        {field.label}
-                      </label>
-                      <select
-                        value={String(val)}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
-                          })
-                        }
-                        className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
-                      >
-                        <option value="">Select...</option>
-                        {field.options.map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                }
-                return (
-                  <Input
-                    key={field.key}
-                    label={field.label}
-                    type={field.type === 'date' ? 'date' : field.type === 'number' ? 'number' : 'text'}
-                    placeholder={field.placeholder || ''}
-                    value={String(val)}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        domainFields: { ...(formData.domainFields || {}), [field.key]: e.target.value },
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <DomainFields fields={extraFields} values={formData.domainFields}
+          onChange={(domainFields) => setFormData({ ...formData, domainFields })} />
 
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={dismiss}>

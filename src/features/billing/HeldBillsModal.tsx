@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useEffect, useState } from 'react';
 import { db } from '@/lib/database/db';
 import { HeldBill } from '@/types/models';
@@ -10,7 +11,7 @@ import { PauseCircle, PlayCircle, Trash2, Clock, User, ShoppingBag } from 'lucid
 interface HeldBillsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onResumeBill: (billData: any) => void;
+  onResumeBill: (bill: HeldBill) => Promise<void>;
 }
 
 export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
@@ -18,6 +19,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
   onClose,
   onResumeBill,
 }) => {
+  const { t } = useTranslation();
   const { showToast } = useToast();
   const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,10 +44,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
 
   const handleResume = async (bill: HeldBill) => {
     try {
-      if (bill.id) {
-        await db.heldBills.delete(bill.id);
-      }
-      onResumeBill(bill.cartData);
+      await onResumeBill(bill);
       showToast('Held bill resumed', 'success');
       onClose();
     } catch (err) {
@@ -55,7 +54,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
   };
 
   const handleDelete = async (billId?: number) => {
-    if (!billId) return;
+    if (!billId || !window.confirm(t('form.discard'))) return;
     try {
       await db.heldBills.delete(billId);
       setHeldBills((prev) => prev.filter((b) => b.id !== billId));

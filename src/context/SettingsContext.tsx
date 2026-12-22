@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AppSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { db, DEFAULT_APP_SETTINGS } from '@/lib/database/db';
@@ -34,7 +35,11 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsLoading(false);
       }
     }
+    const subscription = liveQuery(() => db.settings.get('current')).subscribe((current) => {
+      if (current) setSettings({ ...current, printer: current.printer ?? DEFAULT_PRINTER_SETTINGS });
+    });
     load();
+    return () => subscription.unsubscribe();
   }, []);
 
   // Sync theme with DOM
@@ -54,18 +59,23 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [settings.ui.theme]);
 
   const updateSettings = async (partial: Partial<AppSettings>) => {
-    const updated: AppSettings = {
-      ...settings,
-      ...partial,
-      business: { ...settings.business, ...(partial.business || {}) },
-      invoice: { ...settings.invoice, ...(partial.invoice || {}) },
-      tax: { ...settings.tax, ...(partial.tax || {}) },
-      billing: { ...settings.billing, ...(partial.billing || {}) },
-      ui: { ...settings.ui, ...(partial.ui || {}) },
-    };
-
-    setSettings(updated);
-    await db.settings.put(updated);
+    await db.transaction('rw', db.settings, async () => {
+      const current = await db.settings.get('current') ?? settings;
+      const invoice = { ...current.invoice, ...partial.invoice };
+      // A form loaded before another checkout must not rewind the receipt counter.
+      if (invoice.prefix === current.invoice.prefix && partial.invoice?.nextNumber === settings.invoice.nextNumber) {
+        invoice.nextNumber = current.invoice.nextNumber;
+      }
+      await db.settings.put({
+        ...current,
+        ...partial,
+        business: { ...current.business, ...partial.business },
+        invoice,
+        tax: { ...current.tax, ...partial.tax },
+        billing: { ...current.billing, ...partial.billing },
+        ui: { ...current.ui, ...partial.ui },
+      });
+    });
   };
 
   return (

@@ -84,6 +84,7 @@ const RecordDonationTab: React.FC = () => {
         const html = generateDonationReceiptHtml(donation, settings, settings.invoice.receiptSize || 'a4');
         const win = window.open('', '_blank', 'width=800,height=600');
         if (win) { win.document.write(html); win.document.close(); win.print(); }
+    else showToast(tLang('print.blocked'), 'error');
       }
 
       // Reset

@@ -54,15 +54,15 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       [selectedDate]
     ) || [];
   const services =
-    useLiveQuery(() => db.products.where('isActive').equals(1).limit(200).toArray(), []) || [];
+    useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
 
-  // Seed default stylists into Dexie once (migrating any legacy localStorage stylists)
+  // Migrate staff from older installations.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const count = await db.salonStylists.count();
       if (count > 0 || cancelled) return;
-      let initialNames = ['Stylist 1', 'Stylist 2'];
+      let initialNames: string[] = [];
       try {
         const legacy = localStorage.getItem('pocketbill_salon_stylists');
         if (legacy) {
@@ -73,6 +73,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         // ignore storage access issues
       }
       const now = new Date().toISOString();
+      if (!initialNames.length || cancelled) return;
       await db.salonStylists.bulkAdd(
         initialNames.map((name) => ({
           name: String(name),
@@ -88,7 +89,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
   }, []);
 
   const stylists = useMemo(
-    () => (stylistRecords.length > 0 ? stylistRecords.map((s) => s.name) : ['Stylist 1']),
+    () => stylistRecords.map((s) => s.name),
     [stylistRecords]
   );
 

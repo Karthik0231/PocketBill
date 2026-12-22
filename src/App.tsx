@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSettings } from './context/SettingsContext';
 import { useDomain } from './context/DomainContext';
@@ -11,7 +12,6 @@ import { CommandPaletteModal } from './components/layout/CommandPaletteModal';
 import { PinLockScreenModal } from './components/layout/PinLockScreenModal';
 import { useTranslation } from './lib/i18n/i18n-context';
 import { ExperienceModeModal } from './features/billing/ExperienceModeModal';
-import { PwaInstallBanner } from './components/pwa/PwaInstallBanner';
 import { PwaInstallModal } from './components/pwa/PwaInstallModal';
 
 const FirstRunWizardModal = lazy(() =>
@@ -152,8 +152,9 @@ class ViewErrorBoundary extends React.Component<
 export const App: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
-  const { locale, setLocale } = useTranslation();
-  const { activePack } = useDomain();
+  const { locale, setLocale, supportedLocales, t: tLang } = useTranslation();
+  const { isLocked } = useAuth();
+  const { activePack, isModuleEnabled } = useDomain();
   const isTemple = activePack.id === 'temple-trust';
   const isRestaurant = activePack.id === 'restaurant-qsr';
   const isSalon = activePack.id === 'salon-spa';
@@ -188,9 +189,46 @@ export const App: React.FC = () => {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
 
+  const startNewBill = React.useCallback(async () => {
+    try {
+      const current = await db.drafts.get('current_draft');
+      if ((current || activeItemCount) && !window.confirm(tLang('form.discard'))) return;
+      await db.drafts.delete('current_draft');
+      window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
+      navigateTo('billing');
+      showToast(tLang('nav.new_bill'), 'info');
+    } catch {
+      showToast(tLang('common.error'), 'error');
+    }
+  }, [activeItemCount, navigateTo, showToast, tLang]);
+
   // Global keyboard shortcuts (Ctrl+K palette, Ctrl+B quick bill, Ctrl+L language, ? shortcuts)
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (isLocked || e.defaultPrevented || e.isComposing || e.repeat || document.querySelector('dialog[open]')) return;
+      if (isFirstRunWizardOpen || isTourOpen || isCommandPaletteOpen || isHelpOpen || isCustomizerOpen || isExperienceModalOpen) {
+        if (e.key !== 'Escape') return;
+      }
+      const editing = (e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable=true]');
+      if (!editing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '/') {
+        e.preventDefault();
+        const search = document.querySelector<HTMLInputElement>('main [data-workspace-search]');
+        if (search) {
+          search.focus();
+          search.select();
+        } else setIsCommandPaletteOpen(true);
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !editing) {
+        const destinations = ['billing', 'overview', 'products', 'customers', 'invoices', 'reports', 'suppliers', 'settings'] as const;
+        const destination = destinations[Number(e.key) - 1];
+        if (!destination) return;
+        if (['products', 'customers', 'invoices', 'reports'].includes(destination) &&
+          !isModuleEnabled(destination as Parameters<typeof isModuleEnabled>[0])) return;
+        e.preventDefault();
+        navigateTo(destination);
+        return;
+      }
       // F1: Jump to POS Billing Terminal
       if (e.key === 'F1') {
         e.preventDefault();
@@ -201,11 +239,7 @@ export const App: React.FC = () => {
       // Ctrl+N / Cmd+N: Start New Bill
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'n' || e.code === 'KeyN')) {
         e.preventDefault();
-        db.drafts.delete('current_draft').then(() => {
-          window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-        }).catch((err) => console.error('Failed to clear draft:', err));
-        navigateTo('billing');
-        showToast('New bill started', 'info');
+        void startNewBill();
         return;
       }
 
@@ -227,16 +261,14 @@ export const App: React.FC = () => {
       // Ctrl+L: Cycle Languages (en -> hi -> kn)
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'l' || e.code === 'KeyL')) {
         e.preventDefault();
-        const primaryLocales: ('en' | 'hi' | 'kn')[] = ['en', 'hi', 'kn'];
-        const nextIdx = (primaryLocales.indexOf(locale as any) + 1) % primaryLocales.length;
-        const nextLang = primaryLocales[nextIdx];
-        setLocale(nextLang);
-        showToast(`Language switched to ${nextLang.toUpperCase()}`, 'info');
+        const next = supportedLocales[(supportedLocales.findIndex((entry) => entry.code === locale) + 1) % supportedLocales.length];
+        setLocale(next.code);
+        showToast(next.name, 'info');
         return;
       }
 
       // Question mark (?) opens shortcuts modal when not inside an input
-      if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
+      if (e.key === '?' && !editing) {
         e.preventDefault();
         setIsShortcutsOpen(true);
         return;
@@ -255,7 +287,7 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [isQuickBill, locale, setLocale, showToast, isCommandPaletteOpen, isShortcutsOpen, isHelpOpen, isExperienceModalOpen, isCustomizerOpen, isTourOpen]);
+  }, [isLocked, startNewBill, isModuleEnabled, isFirstRunWizardOpen, navigateTo, supportedLocales, isQuickBill, locale, setLocale, showToast, isCommandPaletteOpen, isShortcutsOpen, isHelpOpen, isExperienceModalOpen, isCustomizerOpen, isTourOpen]);
 
   // Request persistent storage gracefully on startup to protect IndexedDB data
   useEffect(() => {
@@ -356,7 +388,8 @@ export const App: React.FC = () => {
         <div className="flex flex-col h-full w-full overflow-hidden">
           {/* POS Terminal Top Utility Strip */}
           <PosTopUtilityBar
-            onSelectView={setCurrentView}
+            onSearch={() => setIsCommandPaletteOpen(true)}
+            onSelectView={navigateTo}
             activeItemCount={activeItemCount}
             isQuickBill={isQuickBill}
             onToggleQuickBill={() => setIsQuickBill(!isQuickBill)}
@@ -395,6 +428,7 @@ export const App: React.FC = () => {
         <div className="flex h-full w-full overflow-hidden">
           {/* Collapsible Management Sidebar Rail */}
           <ManagementSidebar
+            onSearch={() => setIsCommandPaletteOpen(true)}
             currentView={currentView}
             onSelectView={navigateTo}
             activeItemCount={activeItemCount}
@@ -406,6 +440,7 @@ export const App: React.FC = () => {
           {/* Management Content Area */}
           <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
             <ManagementTopNav
+              onSearch={() => setIsCommandPaletteOpen(true)}
               currentView={currentView}
               onGoToBilling={() => navigateTo('billing')}
               activeItemCount={activeItemCount}
@@ -413,7 +448,7 @@ export const App: React.FC = () => {
               onOpenHelp={() => setIsHelpOpen(true)}
             />
 
-            <main className="management-content flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
+            <main key={currentView} data-view={currentView} className="management-content flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
               <ViewErrorBoundary viewKey={currentView}>
               <Suspense
                 fallback={
@@ -501,7 +536,7 @@ export const App: React.FC = () => {
       />
 
       {/* PWA First-Visit Offer Banner & Persistent Install Modal */}
-      <PwaInstallBanner />
+
       <PwaInstallModal />
 
       {/* Lazy-loaded First-Run Wizard */}
@@ -545,12 +580,7 @@ export const App: React.FC = () => {
         onClose={() => setIsCommandPaletteOpen(false)}
         onSelectView={(v) => navigateTo(v)}
         onToggleQuickBill={() => setIsQuickBill((prev) => !prev)}
-        onNewBill={async () => {
-          await db.drafts.delete('current_draft');
-          window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-          navigateTo('billing');
-          showToast('New bill started (draft cleared)', 'info');
-        }}
+        onNewBill={startNewBill}
         onAddProductToBill={(product) => {
           try {
             sessionStorage.setItem('pb_pending_product', JSON.stringify(product));

@@ -73,12 +73,77 @@ try {
   await page.click(toggle);
   await page.waitForFunction((previous) =>
     document.querySelector('.terminal-toolbar button[aria-pressed]').getAttribute('aria-pressed') !== previous, {}, initial);
+  const seed = await page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const id = await db.products.add({
+      name: 'QA checkout', sku: 'QA4711', unit: 'pcs', isActive: true, sellingPrice: 50,
+      sellingPricePaise: 5000, stockQuantity: 10, trackInventory: true, gstRate: 0,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    return { id, next: (await db.settings.get('current')).invoice.nextNumber };
+  });
+  page.setDefaultTimeout(6000);
+  const search = '.catalogue-search input';
+  for (let quantity = 1; quantity <= 2; quantity++) {
+    await page.click(search, { clickCount: 3 });
+    await page.type(search, 'QA4711');
+    await page.waitForFunction(() => document.querySelector('.catalogue-grid button')?.innerText.includes('QA checkout'));
+    await page.click('.catalogue-grid button');
+    await page.waitForFunction(q => [...document.querySelectorAll('.catalogue-grid button')]
+      .some(button => button.innerText.includes('QA checkout') &&
+        button.querySelector('.catalogue-quantity')?.textContent.includes(String(q))), {}, quantity);
+  }
+  await page.keyboard.press('F6');
+  await page.waitForSelector('button[title="View parked bills"] span');
+  await clickButton('View parked bills');
+  const dialogAction = async label => {
+    const button = await page.waitForFunction(text => [...document.querySelectorAll('dialog[open] button')]
+      .find(el => !el.disabled && el.textContent.includes(text)), {}, label);
+    await button.asElement().click();
+  };
+  await dialogAction('Resume');
+  await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+  await page.waitForFunction(() => document.querySelector('.receipt-lines')?.innerText.includes('QA checkout'));
+  await page.keyboard.press('F8');
+  await page.waitForSelector('dialog[open]');
+  // Another till consumes the remaining stock while payment is open.
+  await page.evaluate(async id => {
+    const { db } = await import('/src/lib/database/db.ts');
+    await db.products.update(id, { stockQuantity: 1 });
+  }, seed.id);
+  await dialogAction('Complete payment');
+  await page.waitForFunction(() => document.body.innerText.includes('Available: 1'));
+  const rejected = await page.evaluate(async id => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const next = (await db.settings.get('current')).invoice.nextNumber;
+    const count = await db.invoices.count();
+    await db.products.update(id, { stockQuantity: 10 });
+    return { next, count };
+  }, seed.id);
+  assert.deepEqual(rejected, { next: seed.next, count: 0 });
+  await dialogAction('Complete payment');
+  await page.waitForFunction(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    return (await db.invoices.count()) > 0;
+  });
+  const sale = await page.evaluate(async id => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const invoice = await db.invoices.orderBy('id').last();
+    return { stock: (await db.products.get(id)).stockQuantity, held: await db.heldBills.count(),
+      quantity: invoice.items[0].quantity, paid: invoice.totalPaidPaise,
+      next: (await db.settings.get('current')).invoice.nextNumber };
+  }, seed.id);
+  assert.deepEqual(sale, { stock: 8, held: 0, quantity: 2, paid: 10000, next: seed.next + 1 });
+  await page.keyboard.press('Escape');
   for (const width of [390, 820, 1440]) {
     await page.setViewport({ width, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.deepEqual(errors, []);
   console.log('Register, customer, overview, and checkout workflow checks passed.');
+} catch (error) {
+  console.log('Screen', await page.evaluate(() => (document.querySelector('dialog[open]') || document.body).innerText.slice(-380).replace(/\s+/g, ' ')));
+  throw error;
 } finally {
   await browser.close();
 }

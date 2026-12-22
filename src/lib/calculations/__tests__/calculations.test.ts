@@ -387,7 +387,17 @@ describe('Financial Calculation Engine (Mandatory Test Cases)', () => {
       expect(paymentsResult.paymentStatus).toBe('partially_paid');
     });
 
-    it('Scenario 8: ₹1,000 bill with ₹1,200 cash received', () => {
+    it('returns change only on the combined cash portion of a split bill', () => {
+    const payments = [
+      { id: 'c1', method: 'cash' as const, amountPaise: 15000, date: '2026-12-22' },
+      { id: 'c2', method: 'cash' as const, amountPaise: 20000, date: '2026-12-22' },
+      { id: 'u', method: 'upi' as const, amountPaise: 65000, date: '2026-12-22' },
+    ];
+    expect(calculatePayments({ grandTotalPaise: 100000, payments, cashTenderedPaise: 50000 }).changeReturnedPaise).toBe(15000);
+    expect(calculatePayments({ grandTotalPaise: 65000, payments: payments.slice(2), cashTenderedPaise: 50000 }).changeReturnedPaise).toBe(0);
+  });
+
+  it('Scenario 8: ₹1,000 bill with ₹1,200 cash received', () => {
       const paymentsResult = calculatePayments({
         grandTotalPaise: toPaise(1000),
         payments: [

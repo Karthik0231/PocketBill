@@ -112,7 +112,8 @@ export function generatePrinterDoctorTestBytes(paperWidth: '58mm' | '80mm' = '58
  */
 export function renderTextLinesToEscPosRaster(
   lines: string[],
-  paperWidth: '58mm' | '80mm' = '80mm'
+  paperWidth: '58mm' | '80mm' = '80mm',
+  autoCut = true
 ): Uint8Array | null {
   if (typeof document === 'undefined') return null;
   const width = paperWidth === '58mm' ? 384 : 576;
@@ -140,10 +141,11 @@ export function renderTextLinesToEscPosRaster(
   const raster = imageDataToEscPosRaster(imgData, { paperWidth });
 
   // ESC @ (init) + raster + feed + GS V 66 0 (cut)
-  const full = new Uint8Array(2 + raster.length + 6);
+  const tail = autoCut ? [0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00] : [0x0a, 0x0a];
+  const full = new Uint8Array(2 + raster.length + tail.length);
   full.set([0x1b, 0x40], 0);
   full.set(raster, 2);
-  full.set([0x0a, 0x0a, 0x1d, 0x56, 0x42, 0x00], 2 + raster.length);
+  full.set(tail, 2 + raster.length);
   return full;
 }
 

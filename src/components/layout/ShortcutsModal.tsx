@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Search } from 'lucide-react';
@@ -16,7 +17,7 @@ const SHORTCUT_GROUPS: { group: string; items: { key: string; desc: string }[] }
       { key: 'Arrow Up / Down', desc: 'Select previous / next cart item' },
       { key: '+ / -', desc: 'Increase or decrease selected cart item quantity' },
       { key: 'Delete', desc: 'Remove selected cart item (with Undo toast)' },
-      { key: 'Ctrl + Z / Ctrl + Shift + Z', desc: 'Undo last cart change (up to 10 steps)' },
+      { key: 'Ctrl + Z', desc: 'Undo last cart change (up to 10 steps)' },
       { key: 'Ctrl + N', desc: 'New Bill (clear cart and draft)' },
       { key: 'F4', desc: 'Select Customer & view Khata / Repeat Last Bill' },
       { key: 'F6 / Ctrl + H', desc: 'Hold / Park active bill' },
@@ -35,7 +36,7 @@ const SHORTCUT_GROUPS: { group: string; items: { key: string; desc: string }[] }
     items: [
       { key: 'F1', desc: 'Jump to POS Billing Terminal from anywhere' },
       { key: 'Ctrl + K', desc: 'Open Command Palette (jump to any screen, item, or action)' },
-      { key: 'Ctrl + L', desc: 'Cycle language (English -> Hindi -> Kannada)' },
+      { key: 'Ctrl + L', desc: 'Cycle through the available languages' },
       { key: '?', desc: 'Open this searchable shortcuts sheet' },
       { key: 'Esc', desc: 'Close open dialogs, drawers or menus' },
     ],
@@ -43,6 +44,7 @@ const SHORTCUT_GROUPS: { group: string; items: { key: string; desc: string }[] }
 ];
 
 export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
 
@@ -62,7 +64,15 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
         </div>
 
         <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
-          {SHORTCUT_GROUPS.map((grp) => {
+          {[{
+            group: t('pos.management_hub'),
+            items: [
+              { key: '/', desc: t('common.search') },
+              ...['billing', 'overview', 'products', 'customers', 'invoices', 'reports', 'suppliers', 'settings'].map((view, index) => ({
+                key: 'Alt + ' + (index + 1), desc: t('nav.' + view),
+              })),
+            ],
+          }, ...SHORTCUT_GROUPS].map((grp) => {
             const filtered = grp.items.filter(
               (s) => !q || s.key.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || grp.group.toLowerCase().includes(q)
             );

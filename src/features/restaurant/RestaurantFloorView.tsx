@@ -36,7 +36,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
   const tables = useLiveQuery(() => db.diningTables.orderBy('tableNumber').toArray(), []) || [];
   const orders = useLiveQuery(() => db.runningOrders.where('status').anyOf(['open', 'billed']).toArray(), []) || [];
   const kots = useLiveQuery(() => db.kotTickets.orderBy('id').reverse().limit(30).toArray(), []) || [];
-  const products = useLiveQuery(() => db.products.where('isActive').equals(1).limit(200).toArray(), []) || [];
+  const products = useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
 
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
   const [newTableNo, setNewTableNo] = useState('');
@@ -223,7 +223,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         return;
       }
     }
-    showToast(`KOT #${ticketNumber} ${isReprint ? 'reprinted' : 'sent to kitchen'} (preview ready)`, 'success');
+    showToast(`KOT #${ticketNumber} · Preview ready`, 'info');
   };
 
   const handleBillTable = async () => {
@@ -573,6 +573,17 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
             <span className="text-xs font-bold uppercase text-content-muted">
               Latest KOT Thermal Preview
             </span>
+            <Button variant="outline" size="sm" onClick={() => {
+              const ticket = window.open('', '_blank', 'width=420,height=640');
+              if (!ticket) return showToast(tLang('print.blocked'), 'error');
+              ticket.document.title = 'KOT';
+              const pre = ticket.document.createElement('pre');
+              pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;width:72mm;font:12px monospace';
+              pre.textContent = kotPreviewText;
+              ticket.document.body.append(pre);
+              ticket.focus();
+              ticket.print();
+            }}>{tLang('common.print')}</Button>
             <Button variant="ghost" size="sm" onClick={() => setKotPreviewText(null)}>{tLang('btn.close')}</Button>
           </div>
           <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg overflow-x-auto text-content">

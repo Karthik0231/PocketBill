@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
@@ -56,8 +57,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {/* Toast container */}
-      <div className="fixed bottom-16 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3">
+      {createPortal(
+      <div aria-live="polite" className="fixed left-1/2 top-3 z-50 flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-3 pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -76,7 +77,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               {t.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />}
               {t.type === 'warning' && <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />}
               {t.type === 'info' && <Info className="w-4 h-4 text-brand-300 shrink-0" />}
-              <span className="font-medium text-xs sm:text-sm truncate">{t.message}</span>
+              <span className="font-medium text-xs sm:text-sm break-words">{t.message}</span>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
@@ -103,7 +104,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             </div>
           </div>
         ))}
-      </div>
+      </div>,
+      document.querySelector('dialog[open]:last-of-type') ?? document.body
+      )}
     </ToastContext.Provider>
   );
 };

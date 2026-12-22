@@ -2,7 +2,6 @@ import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings } from '@/ty
 import { encodeEscPosReceipt, encodeEscPosTestReceipt } from './escpos';
 import { renderTextLinesToEscPosRaster } from './indic-rasterizer';
 import { printReceipt } from './receipt-templates';
-import { formatCurrency } from '../calculations/money';
 import { db } from '@/lib/database/db';
 
 export type PrinterConnectionStatus = 'disconnected' | 'searching' | 'connecting' | 'connected' | 'error';
@@ -461,7 +460,9 @@ export class PrinterService {
       showUpiQr: false,
     };
 
-    printReceipt(mockInvoice, business, mockInvoiceSettings, printerSettings.paperWidth);
+    if (!await printReceipt(mockInvoice, business, mockInvoiceSettings, printerSettings.paperWidth)) {
+      return { success: false, method: 'system', message: 'Allow pop-ups to open the print dialog.' };
+    }
 
     return {
       success: true,
@@ -478,36 +479,26 @@ export class PrinterService {
     business: BusinessProfile,
     invoiceSettings: InvoiceSettings,
     printerSettings: PrinterSettings,
-    overrideFormat?: '58mm' | '80mm' | 'a4'
+    overrideFormat?: '58mm' | '80mm' | 'a4',
+    retry = false
   ): Promise<{ success: boolean; method: string; message?: string }> {
     const targetWidth = overrideFormat || printerSettings.paperWidth;
 
     // 1. If direct Bluetooth/USB is connected and format is thermal, print raw ESC/POS (or Indic raster bitmap)
     if (this.status === 'connected' && targetWidth !== 'a4') {
       try {
-        const hasIndic = /[\u0900-\u0D7F]/.test(
-          `${business.name} ${invoice.customerName || ''} ${invoice.items.map((i) => i.name).join(' ')}`
-        );
-        let rawBytes: Uint8Array | null = null;
-        if (hasIndic) {
-          const lines = [
-            business.name,
-            `Bill #${invoice.invoiceNumber}  ${invoice.date}`,
-            ...(invoice.customerName ? [`Customer: ${invoice.customerName}`] : []),
-            '--------------------------------',
-            ...invoice.items.map((it) => `${it.name} x${it.quantity}  ${formatCurrency(it.lineTotalPaise)}`),
-            '--------------------------------',
-            `GRAND TOTAL: ${formatCurrency(invoice.grandTotalPaise)}`,
-            invoiceSettings.invoiceFooterText || 'Thank you!',
-          ];
-          rawBytes = renderTextLinesToEscPosRaster(lines, targetWidth);
-        }
-        if (!rawBytes) {
-          rawBytes = encodeEscPosReceipt(invoice, business, invoiceSettings, {
-            ...printerSettings,
-            paperWidth: targetWidth,
-          });
-        }
+        const hasIndic = /[\u0900-\u0D7F]/.test([
+          business.name, business.address, business.tagline, invoice.customerName,
+          printerSettings.footerMessage, invoiceSettings.termsAndConditions,
+          ...invoice.items.map(item => item.name),
+        ].join(' '));
+        const lines = hasIndic ? [] as string[] : undefined;
+        const encoded = encodeEscPosReceipt(invoice, business, invoiceSettings, {
+          ...printerSettings, paperWidth: targetWidth,
+        }, lines);
+        const rawBytes = lines
+          ? renderTextLinesToEscPosRaster(lines, targetWidth, printerSettings.autoCut) ?? encoded
+          : encoded;
         const sent = await this.sendRawBytes(rawBytes);
         if (sent) {
           return {
@@ -516,7 +507,7 @@ export class PrinterService {
             message: `Sent to ${this.activeDeviceName || printerSettings.printerName}`,
           };
         } else {
-          await this.enqueueFailedPrint(invoice, targetWidth, 'Transmission failed');
+          if (!retry) await this.enqueueFailedPrint(invoice, targetWidth, 'Transmission failed');
           return {
             success: false,
             method: 'direct',
@@ -525,7 +516,7 @@ export class PrinterService {
         }
       } catch (err: any) {
         console.warn('Direct hardware print failed:', err);
-        await this.enqueueFailedPrint(invoice, targetWidth, err?.message || 'Hardware error');
+        if (!retry) await this.enqueueFailedPrint(invoice, targetWidth, err?.message || 'Hardware error');
         return {
           success: false,
           method: 'direct',
@@ -535,7 +526,9 @@ export class PrinterService {
     }
 
     // 2. Standard system browser print dialog (for system printer mode or A4 format)
-    await printReceipt(invoice, business, invoiceSettings, targetWidth);
+    if (!await printReceipt(invoice, business, invoiceSettings, targetWidth)) {
+      return { success: false, method: 'system', message: 'Allow pop-ups to open the print dialog.' };
+    }
     return {
       success: true,
       method: 'system',
@@ -576,7 +569,7 @@ export class PrinterService {
       if (!job.invoiceId) continue;
       const inv = await db.invoices.get(job.invoiceId);
       if (!inv) continue;
-      const res = await this.printInvoice(inv, business, invoiceSettings, printerSettings, job.format);
+      const res = await this.printInvoice(inv, business, invoiceSettings, printerSettings, job.format, true);
       if (res.success && job.id) {
         succeeded++;
         await db.printQueue.update(job.id, {

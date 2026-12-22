@@ -21,6 +21,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
   const [type, setType] = useState<'purchase' | 'manual_adjustment' | 'damage'>('purchase');
   const [quantity, setQuantity] = useState<number>(1);
   const [notes, setNotes] = useState('');
+  const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isAddition = type === 'purchase' || type === 'manual_adjustment';
@@ -38,6 +39,8 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
       await onAdjust(delta, type, notes);
       auditStockEdit(product.name, product.stockQuantity, newStock, `${type}: ${notes || 'Manual'}`);
       onClose();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -46,6 +49,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Stock Adjustment" maxWidth="sm">
       <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
         <div>
           <span className="text-xs text-neutral-500">Product:</span>
           <h4 className="text-sm font-semibold text-content">{product.name}</h4>

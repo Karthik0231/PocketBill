@@ -108,6 +108,27 @@ describe('Printer Service & ESC/POS Protocol Tests', () => {
     paymentStatus: 'paid',
   };
 
+  it('keeps cancellation and payment lines in the Indic raster path', () => {
+    const lines: string[] = [];
+    encodeEscPosReceipt({ ...mockInvoice, status: 'cancelled' }, mockBusiness,
+      mockInvoiceSettings, DEFAULT_PRINTER_SETTINGS, lines);
+    expect(lines.join(' ')).toContain('CANCELLED INVOICE');
+    expect(lines.join(' ')).toContain('GRAND TOTAL');
+    expect(lines.join(' ')).toContain('Paid');
+  });
+
+  it('fits thermal rolls, escapes receipt text and hides payment requests on settled bills', () => {
+    for (const format of ['58mm', '80mm', 'a4'] as const) {
+      const html = generateReceiptHtml(
+        { ...mockInvoice, balanceDuePaise: 0, customerName: 'R&D <Retail>' },
+        mockBusiness, mockInvoiceSettings, format, 'data:image/png;base64,AAA'
+      );
+      expect(html).toContain('R&amp;D &lt;Retail&gt;');
+      expect(html).not.toContain('Scan &amp; Pay');
+      expect(html).toContain(format === 'a4' ? 'A4 portrait' : format === '58mm' ? '48mm' : '72mm');
+    }
+  });
+
   it('EscPosBuilder generates valid control byte sequences', () => {
     const builder = new EscPosBuilder()
       .init()

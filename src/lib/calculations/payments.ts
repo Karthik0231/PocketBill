@@ -20,16 +20,10 @@ export function calculatePayments(input: PaymentCalculationInput): PaymentCalcul
   // Sum actual recorded payment amounts
   const totalPaidPaise = payments.reduce((acc, p) => acc + (p.amountPaise || 0), 0);
 
-  // Cash change calculation:
-  // If cash tendered is recorded and greater than cash portion in bill
-  let changeReturnedPaise = 0;
-  if (cashTenderedPaise > 0) {
-    const cashEntry = payments.find((p) => p.method === 'cash');
-    const cashRecorded = cashEntry ? cashEntry.amountPaise : 0;
-    if (cashTenderedPaise > cashRecorded) {
-      changeReturnedPaise = cashTenderedPaise - cashRecorded;
-    }
-  }
+  const cashRecorded = payments.reduce(
+    (sum, payment) => payment.method === 'cash' ? sum + payment.amountPaise : sum, 0
+  );
+  const changeReturnedPaise = cashRecorded > 0 ? Math.max(0, cashTenderedPaise - cashRecorded) : 0;
 
   // Balance due
   const balanceDuePaise = Math.max(0, grandTotalPaise - totalPaidPaise);

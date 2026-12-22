@@ -109,6 +109,8 @@ export interface TaxGroupSummary {
 }
 
 export interface Invoice {
+  loyaltyPointsEarned?: number;
+  loyaltyPointsRedeemed?: number;
   id?: number;
   invoiceNumber: string;
   date: string; // ISO date string YYYY-MM-DD
@@ -281,6 +283,8 @@ export interface StockMovement {
 }
 
 export interface BusinessProfile {
+  trustPan?: string;
+  registration80G?: string;
   name: string;
   tagline?: string;
   logo?: string; // base64 data url

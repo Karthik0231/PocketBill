@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Search,
   LayoutDashboard,
   Package,
   Users,
@@ -31,6 +32,7 @@ import { BackupBadge } from '@/components/layout/BackupBadge';
 import { LanguageSelector } from '@/components/common/LanguageSelector';
 
 interface PosTopUtilityBarProps {
+  onSearch: () => void;
   onSelectView: (view: string) => void;
   activeItemCount: number;
   isQuickBill: boolean;
@@ -42,6 +44,7 @@ interface PosTopUtilityBarProps {
 
 export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
   onSelectView,
+  onSearch,
   activeItemCount,
   isQuickBill,
   onToggleQuickBill,
@@ -102,7 +105,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           </span>
           <span className="hidden max-w-40 truncate text-sm font-semibold sm:block">{settings.business.name || 'PocketBill'}</span>
         </button>
-        <span className="hidden border-l border-border pl-3 text-xs tabular-nums text-content-muted lg:inline">
+        <span className="hidden border-l border-border pl-3 text-xs tabular-nums text-content-muted sm:inline lg:hidden">
           {tLang('invoices.inv_number')} {settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -117,11 +120,14 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           </button>
         </div>
         <div className="flex items-center gap-1 sm:gap-2">
+          <button type="button" onClick={onSearch} className="command-trigger" title={tLang('common.search')} aria-keyshortcuts="Control+k Meta+k">
+            <Search size={16} /><kbd className="hidden lg:inline">Ctrl K</kbd>
+          </button>
           <button type="button" onClick={() => onSelectView('settings')} title={tLang('pos.printer_setup')}
             className="hidden items-center gap-1.5 text-xs text-content-muted lg:flex">
             <Printer className="h-4 w-4" />
             {printerStatus === 'connected' ? activePrinterName || tLang('pos.printer_setup') : tLang('pos.printer_setup')}
-            <span className={`h-1.5 w-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-success' : 'bg-warning'}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
           </button>
           <div className="hidden xl:block"><BackupBadge showIconOnlyOnCompact /></div>
           <span title={tLang('pos.offline_status')} className="hidden items-center gap-1 text-xs text-content-muted xl:flex">
@@ -140,11 +146,12 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
           <div className="relative">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-accent text-accent-text font-semibold text-xs hover:bg-accent-hover transition-colors"
+              className="management-trigger flex items-center gap-1.5 pl-2.5 pr-2 h-8 rounded-md bg-accent text-accent-text font-semibold text-xs hover:bg-accent-hover transition-colors"
               aria-expanded={isMenuOpen}
               title={tLang('pos.management_hub')}
             >
-              <span>{tLang('pos.management_hub')}</span>
+              <LayoutDashboard size={15} />
+              <span className="hidden sm:inline">{tLang('pos.management_hub')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 

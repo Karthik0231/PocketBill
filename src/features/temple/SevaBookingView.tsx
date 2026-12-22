@@ -167,7 +167,7 @@ export const SevaBookingView: React.FC = () => {
   const [rescheduleSlot, setRescheduleSlot] = useState('');
 
   const loadSevas = useCallback(async () => {
-    const all = await db.sevas.where('isActive').equals(1).toArray();
+    const all = await db.sevas.filter(seva => !!seva.isActive).toArray();
     setSevas(all);
   }, []);
 
@@ -285,7 +285,7 @@ export const SevaBookingView: React.FC = () => {
         win.document.write(receiptHtml);
         win.document.close();
         win.print();
-      }
+      } else showToast(tLang('print.blocked'), 'error');
 
       // Reset form
       setDevotee(null);
@@ -335,9 +335,10 @@ export const SevaBookingView: React.FC = () => {
   };
 
   const printSlip = (booking: SevaBooking) => {
-    const html = generateSevaSlipHtml(booking, settings, '80mm');
+    const html = generateSevaSlipHtml(booking, settings, settings.printer?.paperWidth === '58mm' ? '58mm' : '80mm');
     const win = window.open('', '_blank', 'width=400,height=400');
     if (win) { win.document.write(html); win.document.close(); win.print(); }
+    else showToast(tLang('print.blocked'), 'error');
   };
 
   const sendWaReminder = (booking: SevaBooking) => {

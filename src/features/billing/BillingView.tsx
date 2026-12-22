@@ -1,7 +1,11 @@
+import { DEFAULT_PRINTER_SETTINGS } from '@/types/models';
+import { printerService } from '@/lib/printing/printer-service';
+import { calculatePayments } from '@/lib/calculations/payments';
+import { useAuth } from '@/context/AuthContext';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
-import { Customer, ExperienceMode, Invoice, PaymentEntry, Product, TaxRate } from '@/types/models';
+import { Customer, HeldBill, Invoice, PaymentEntry, Product, TaxRate } from '@/types/models';
 import { formatCurrency, toPaise, toRupees, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { calculateInvoice } from '@/lib/calculations/invoice-calculator';
 import { determineIsInterState } from '@/lib/calculations/gst';
@@ -18,7 +22,6 @@ import { InvoiceSuccessModal } from './InvoiceSuccessModal';
 import { HeldBillsModal } from './HeldBillsModal';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { PriceToQtyModal } from './PriceToQtyModal';
-import { ExperienceModeModal } from './ExperienceModeModal';
 const DomainToolsModal = React.lazy(() =>
   import('./DomainToolsModal').then((m) => ({ default: m.DomainToolsModal }))
 );
@@ -40,7 +43,6 @@ import {
   Percent,
   Truck,
   RotateCcw,
-  Sparkles,
   ShoppingBag,
   ArrowRight,
   PauseCircle,
@@ -97,14 +99,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
   onToggleQuickBill,
   onItemCountChange,
 }) => {
-  const { settings, updateSettings } = useSettings();
+  const { settings } = useSettings();
   const { t, activePack } = useDomain();
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
+  const { isLocked } = useAuth();
   const catalogue = useLiveQuery(() => db.products.toArray(), []);
   const products = catalogue ?? [];
-  const customers = useLiveQuery(() => db.customers.limit(2000).toArray(), []) || [];
+  const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
   const heldBillsCount = useLiveQuery(() => db.heldBills.count(), []) || 0;
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -127,10 +130,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(24);
 
-  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(
-    settings.billing.experienceMode || 'standard'
-  );
-  const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
+  const experienceMode = settings.billing.experienceMode || 'standard';
 
   // Bill-level adjustments
   const [billDiscountType, setBillDiscountType] = useState<'percentage' | 'fixed'>('percentage');
@@ -206,11 +206,13 @@ export const BillingView: React.FC<BillingViewProps> = ({
     if (onItemCountChange) onItemCountChange(totalCount);
   }, [billItems, onItemCountChange]);
 
-  // Auto-save active bill draft in IndexedDB
+  const [draftReady, setDraftReady] = useState(false);
+  // Save edits before navigation can unmount the terminal.
   useEffect(() => {
-    const timer = setTimeout(async () => {
+    if (!draftReady) return;
+    const persistDraft = async () => {
       try {
-        if (billItems.length > 0 || selectedCustomer) {
+        if (billItems.length > 0 || selectedCustomer || billNotes || deliveryCharge || packagingCharge || serviceCharge || billDiscountValue) {
           await db.drafts.put({
             id: 'current_draft',
             savedAt: new Date().toISOString(),
@@ -222,17 +224,21 @@ export const BillingView: React.FC<BillingViewProps> = ({
               deliveryCharge,
               packagingCharge,
               serviceCharge,
-              billNotes,
+              billNotes, loyaltyPointsRedeemed, autoRoundOff,
             },
           });
+        } else {
+          await db.drafts.delete('current_draft');
         }
       } catch (e) {
         console.error('Failed to auto-save bill draft:', e);
       }
-    }, 400);
-
-    return () => clearTimeout(timer);
+    };
+    void persistDraft();
   }, [
+    draftReady,
+    loyaltyPointsRedeemed,
+    autoRoundOff,
     billItems,
     selectedCustomer,
     billDiscountType,
@@ -245,9 +251,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Restore draft on mount & listen for external draft updates (Duplicate Bill, New Bill, Bill Customer)
   useEffect(() => {
+    let active = true;
     const loadDraft = async () => {
       try {
         const draft = await db.drafts.get('current_draft');
+        if (!active) return;
+        setUndoStack([]);
+        setLastRemovedItem(null);
+        setLoyaltyPointsRedeemed(draft?.data?.loyaltyPointsRedeemed ?? 0);
+        setAutoRoundOff(draft?.data?.autoRoundOff ?? true);
         if (draft && draft.data) {
           setBillItems(draft.data.billItems || []);
           setSelectedCustomer(draft.data.selectedCustomer ?? null);
@@ -269,7 +281,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
         }
       } catch (e) {
         console.error('Failed to restore draft:', e);
+        return;
       }
+      setDraftReady(true);
     };
     loadDraft();
 
@@ -277,13 +291,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
       loadDraft();
     };
     window.addEventListener('pocketbill:draft-updated', onDraftUpdated);
-    return () => window.removeEventListener('pocketbill:draft-updated', onDraftUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('pocketbill:draft-updated', onDraftUpdated);
+    };
   }, []);
 
   // Keyboard shortcut listeners (F2, F4, F6, F8, Ctrl+Enter)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
+        e.defaultPrevented || e.isComposing || isLocked || !draftReady ||
+        document.querySelector('dialog[open], [data-command-palette]') ||
         isPaymentModalOpen ||
         isCustomerModalOpen ||
         isCustomItemOpen ||
@@ -343,8 +362,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
+    selectedCustomer, billNotes, billDiscountType, billDiscountValue, serviceCharge,
+    packagingCharge, deliveryCharge, loyaltyPointsRedeemed, autoRoundOff, undoStack,
     billItems,
     selectedCartItemId,
+    isLocked,
+    draftReady,
     isPaymentModalOpen,
     isCustomerModalOpen,
     isCustomItemOpen,
@@ -456,6 +479,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Add Product to bill
   const handleAddProduct = (product: Product, customQty?: number) => {
+    if (!product.isActive) {
+      showToast(tLang('common.inactive'), 'warning');
+      return;
+    }
     const qtyToAdd = customQty !== undefined ? customQty : quickBillMultiplier;
 
     // Negative stock check
@@ -476,7 +503,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
       const existingIdx = prev.findIndex((it) => it.productId === product.id);
       if (existingIdx >= 0) {
         const copy = [...prev];
-        copy[existingIdx].quantity += qtyToAdd;
+        const existing = copy[existingIdx];
+        copy[existingIdx] = { ...existing, quantity: existing.quantity + qtyToAdd };
         return copy;
       }
       return [
@@ -514,6 +542,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   addProductRef.current = handleAddProduct;
 
   useEffect(() => {
+    if (!draftReady) return;
     try {
       const pending = sessionStorage.getItem('pb_pending_product');
       if (pending) {
@@ -532,7 +561,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     };
     window.addEventListener('pocketbill:add-product', onAddProductEvent);
     return () => window.removeEventListener('pocketbill:add-product', onAddProductEvent);
-  }, []);
+  }, [draftReady]);
 
   // Add custom manual item
   const handleAddCustomItem = (itemData: {
@@ -618,86 +647,47 @@ export const BillingView: React.FC<BillingViewProps> = ({
     }
   };
 
-  // Hold / Park Bill
+  const parkActiveBill = () => db.heldBills.add({
+    heldAt: new Date().toISOString(),
+    customerName: selectedCustomer?.name ?? tLang('pos.walk_in'),
+    customerPhone: selectedCustomer?.phone,
+    itemsCount: billItems.reduce((sum, item) => sum + item.quantity, 0),
+    estimatedTotalPaise: computedInvoice.grandTotalPaise,
+    cartData: {
+      billItems, selectedCustomer, billDiscountType, billDiscountValue, deliveryCharge,
+      packagingCharge, serviceCharge, billNotes, loyaltyPointsRedeemed, autoRoundOff,
+    },
+  });
+
   const handleHoldCurrentBill = async () => {
-    if (billItems.length === 0) {
-      showToast('Cannot hold an empty bill', 'error');
+    if (!billItems.length) {
+      showToast(tLang('pos.cart_empty'), 'error');
       return;
     }
-
     try {
-      await db.heldBills.add({
-        heldAt: new Date().toISOString(),
-        customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in',
-        customerPhone: selectedCustomer?.phone,
-        itemsCount: billItems.reduce((acc, it) => acc + it.quantity, 0),
-        estimatedTotalPaise: computedInvoice.grandTotalPaise,
-        cartData: {
-          billItems,
-          selectedCustomer,
-          billDiscountType,
-          billDiscountValue,
-          deliveryCharge,
-          packagingCharge,
-          serviceCharge,
-          billNotes,
-        },
+      await db.transaction('rw', db.heldBills, db.drafts, async () => {
+        await parkActiveBill();
+        await db.drafts.delete('current_draft');
       });
-
-      setBillItems([]);
-      setSelectedCustomer(null);
-      setBillDiscountValue(0);
-      setDeliveryCharge(0);
-      setPackagingCharge(0);
-      setServiceCharge(0);
-      setBillNotes('');
-      setLoyaltyPointsRedeemed(0);
-      await db.drafts.delete('current_draft');
-
+      window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
       playHoldBill(settings.ui.soundEffects);
-      showToast('Bill safely parked. Serving next customer.', 'info');
-    } catch (e: any) {
-      showToast('Failed to park bill: ' + e.message, 'error');
+      showToast(tLang('pos.parked'), 'success');
+    } catch {
+      showToast(tLang('common.error'), 'error');
     }
   };
 
-  // Resume Parked Bill
-  const handleResumeBill = async (heldBill: any) => {
-    const { cartData } = heldBill;
-
-    if (billItems.length > 0) {
-      try {
-        await db.heldBills.add({
-          heldAt: new Date().toISOString(),
-          customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in',
-          customerPhone: selectedCustomer?.phone,
-          itemsCount: billItems.reduce((acc, it) => acc + it.quantity, 0),
-          estimatedTotalPaise: computedInvoice.grandTotalPaise,
-          cartData: {
-            billItems,
-            selectedCustomer,
-            billDiscountType,
-            billDiscountValue,
-            deliveryCharge,
-            packagingCharge,
-            serviceCharge,
-            billNotes,
-          },
-        });
-        showToast('Active bill was parked before resuming', 'info');
-      } catch (e) {
-        console.error('Failed to auto-park active bill:', e);
-      }
-    }
-
-    setBillItems(cartData.billItems || []);
-    setSelectedCustomer(cartData.selectedCustomer ?? null);
-    setBillDiscountType(cartData.billDiscountType ?? 'percentage');
-    setBillDiscountValue(cartData.billDiscountValue ?? 0);
-    setDeliveryCharge(cartData.deliveryCharge ?? 0);
-    setPackagingCharge(cartData.packagingCharge ?? 0);
-    setServiceCharge(cartData.serviceCharge ?? 0);
-    setBillNotes(cartData.billNotes ?? '');
+  const handleResumeBill = async (bill: HeldBill) => {
+    const id = bill.id;
+    if (!id) throw new Error(tLang('common.no_records'));
+    await db.transaction('rw', db.heldBills, db.drafts, async () => {
+      const stored = await db.heldBills.get(id);
+      if (!stored || !Array.isArray(stored.cartData?.billItems)) throw new Error(tLang('common.no_records'));
+      if (billItems.length) await parkActiveBill();
+      await db.drafts.put({ id: 'current_draft', savedAt: new Date().toISOString(), data: stored.cartData });
+      await db.heldBills.delete(id);
+    });
+    window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
   };
 
   // Update Item fields
@@ -757,13 +747,22 @@ export const BillingView: React.FC<BillingViewProps> = ({
     ]);
   };
 
+  const changeBillCustomer = (customer: Customer | null) => {
+    if (loyaltyPointsRedeemed && customer?.id !== selectedCustomer?.id) {
+      setLoyaltyPointsRedeemed(0);
+      setBillDiscountValue(0);
+    }
+    setSelectedCustomer(customer);
+  };
+
   const handleClearBill = () => {
-    if (billItems.length === 0) return;
+    if (billItems.length === 0 || !window.confirm(tLang('form.discard'))) return;
     const prevItems = [...billItems];
     const prevCustomer = selectedCustomer;
     const prevDisc = billDiscountValue;
     pushUndoSnapshot(prevItems);
     setBillItems([]);
+    setLoyaltyPointsRedeemed(0);
     setSelectedCustomer(null);
     setBillDiscountValue(0);
     setDeliveryCharge(0);
@@ -777,48 +776,31 @@ export const BillingView: React.FC<BillingViewProps> = ({
         setBillItems(prevItems);
         setSelectedCustomer(prevCustomer);
         setBillDiscountValue(prevDisc);
+        setLoyaltyPointsRedeemed(loyaltyPointsRedeemed);
+        setDeliveryCharge(deliveryCharge);
+        setPackagingCharge(packagingCharge);
+        setServiceCharge(serviceCharge);
+        setBillNotes(billNotes);
       },
     });
   };
 
   // Finalize Invoice
   const handleFinalizeBill = async (payments: PaymentEntry[], cashTenderedPaise = 0) => {
-    if (isFinalizingInvoice) return;
+    if (isFinalizingInvoice || isLocked) return false;
     if (billItems.length === 0) {
-      showToast('Cannot finalize empty bill', 'error');
-      return;
+      showToast(tLang('pos.cart_empty'), 'error');
+      return false;
     }
 
     setIsFinalizingInvoice(true);
 
     try {
-      // Stock check if negative stock not allowed
-      if (settings.billing.trackInventory && !settings.billing.allowNegativeStock) {
-        for (const item of billItems) {
-          if (item.productId) {
-            const product = products.find((p) => p.id === item.productId);
-            if (product && product.trackInventory && product.stockQuantity < item.quantity) {
-              showToast(
-                `Insufficient stock for "${item.name}". Available: ${product.stockQuantity}`,
-                'error'
-              );
-              setIsFinalizingInvoice(false);
-              return;
-            }
-          }
-        }
-      }
-
       const now = new Date();
       const dateStr = now.toISOString().split('T')[0];
       const timeStr = now.toTimeString().split(' ')[0];
 
-      const nextNum = settings.invoice.nextNumber;
-      const invoiceNumber = `${settings.invoice.prefix}${String(nextNum).padStart(
-        settings.invoice.padLength,
-        '0'
-      )}`;
-
+      let invoiceNumber = '';
       const totalPaidPaise = payments
         .filter((p) => p.method !== 'credit')
         .reduce((acc, p) => acc + p.amountPaise, 0);
@@ -829,8 +811,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       else if (totalPaidPaise > 0) paymentStatus = 'partially_paid';
 
       const balanceDuePaise = Math.max(0, grandTotalPaise - totalPaidPaise);
-      const changeReturnedPaise =
-        cashTenderedPaise > 0 ? Math.max(0, cashTenderedPaise - grandTotalPaise) : 0;
+      const { changeReturnedPaise } = calculatePayments({ grandTotalPaise, payments, cashTenderedPaise });
 
       let invoiceToSave: Invoice | null = null;
 
@@ -848,6 +829,21 @@ export const BillingView: React.FC<BillingViewProps> = ({
           db.scheduleHRegister,
         ],
         async () => {
+          const current = await db.settings.get('current');
+          if (!current) throw new Error(tLang('nav.settings'));
+          if (billItems.some(item => !Number.isFinite(item.quantity) || item.quantity <= 0)) {
+            throw new Error(tLang('checkout.positive'));
+          }
+          if (loyaltyPointsRedeemed) {
+            const customer = selectedCustomer?.id && await db.customers.get(selectedCustomer.id);
+            if (!customer || (customer.loyaltyPoints ?? 0) < loyaltyPointsRedeemed ||
+                computedInvoice.billDiscountPaise !== loyaltyPointsRedeemed * 100) {
+              throw new Error(tLang('checkout.points'));
+            }
+          }
+          const { prefix, nextNumber, padLength } = current.invoice;
+          invoiceNumber = prefix + String(nextNumber).padStart(padLength, '0');
+          await db.settings.update('current', { 'invoice.nextNumber': nextNumber + 1 });
           invoiceToSave = {
             invoiceNumber,
             date: dateStr,
@@ -855,9 +851,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
             createdAt: now.toISOString(),
             updatedAt: now.toISOString(),
             status: 'finalized',
+            loyaltyPointsEarned: selectedCustomer?.id ? Math.floor(grandTotalPaise / 10000) : 0,
+            loyaltyPointsRedeemed,
 
             customerId: selectedCustomer?.id,
-            customerName: selectedCustomer ? selectedCustomer.name : 'Walk-in Customer',
+            customerName: selectedCustomer ? selectedCustomer.name : tLang('pos.walk_in'),
             customerPhone: selectedCustomer?.phone,
             customerGstin: selectedCustomer?.gstin,
             customerAddress: selectedCustomer?.address,
@@ -909,7 +907,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
             for (const item of billItems) {
               if (item.productId) {
                 const prod = await db.products.get(item.productId);
-                if (prod && prod.trackInventory) {
+                if (!prod || !prod.isActive) throw new Error(item.name + ' · ' + tLang('common.inactive'));
+                if (prod.trackInventory) {
                   const rawCartItem = billItems.find((b) => b.id === item.id);
                   const stockDelta =
                     rawCartItem?.isLooseUnit && rawCartItem.packSize && rawCartItem.packSize > 1
@@ -917,6 +916,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       : item.quantity;
                   const prev = prod.stockQuantity;
                   const updated = prev - stockDelta;
+                  if (updated < 0 && !current.billing.allowNegativeStock) {
+                    throw new Error(tLang('checkout.stock', { name: prod.name, available: prev }));
+                  }
                   await db.products.update(prod.id!, {
                     stockQuantity: updated,
                     updatedAt: now.toISOString(),
@@ -959,11 +961,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
             .reduce((acc, p) => acc + p.amountPaise, 0);
           if (creditAmountPaise > 0 && selectedCustomer?.id) {
             const cust = await db.customers.get(selectedCustomer.id);
+            if (!cust) throw new Error(tLang('pos.customer_select'));
             if (cust) {
               const prevBalancePaise = cust.outstandingBalancePaise !== undefined
                 ? cust.outstandingBalancePaise
                 : toPaise(cust.outstandingBalance || 0);
               const newBalancePaise = prevBalancePaise + creditAmountPaise;
+              if (cust.creditLimitPaise && cust.creditLimitPaise > 0 && newBalancePaise > cust.creditLimitPaise) {
+                throw new Error(tLang('checkout.credit_limit'));
+              }
 
               const prevPurchasesPaise = cust.totalPurchasesPaise !== undefined
                 ? cust.totalPurchasesPaise
@@ -1018,13 +1024,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
         }
       );
 
-      await updateSettings({
-        invoice: {
-          ...settings.invoice,
-          nextNumber: nextNum + 1,
-        },
-      });
-
       playPaymentSuccess(settings.ui.soundEffects);
       playCashDrawer(settings.ui.soundEffects);
       showToast(`Invoice #${invoiceNumber} finalized successfully!`, 'success');
@@ -1039,9 +1038,21 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setLoyaltyPointsRedeemed(0);
 
       setFinalizedInvoice(invoiceToSave!);
+      // Printing is independent of the committed sale. A printer error must never retry billing.
+      if (settings.printer?.autoPrintOnFinalize ?? settings.billing.autoPrintAfterFinalize) {
+        void printerService.printInvoice(
+          invoiceToSave!, settings.business, settings.invoice, settings.printer ?? DEFAULT_PRINTER_SETTINGS
+        ).then(result => {
+          if (!result.success) showToast(result.message || tLang('common.error'), 'error');
+        }).catch(() => showToast(tLang('common.error'), 'error'));
+      }
+      setUndoStack([]);
+      setLastRemovedItem(null);
+      return true;
     } catch (e: any) {
       console.error('Invoice finalization failed:', e);
-      showToast('Error finalizing invoice: ' + e.message, 'error');
+      showToast(tLang('common.error') + ' · ' + e.message, 'error');
+      return false;
     } finally {
       setIsFinalizingInvoice(false);
     }
@@ -1062,19 +1073,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
     await handleFinalizeBill([cashPayment], computedInvoice.grandTotalPaise);
   };
 
-  const handleSelectExperienceMode = async (mode: ExperienceMode) => {
-    setExperienceMode(mode);
-    await updateSettings({
-      billing: {
-        ...settings.billing,
-        experienceMode: mode,
-      },
-    });
-    showToast(`Switched to ${mode.toUpperCase()} billing mode`, 'info');
-  };
-
   return (
-    <div className="h-full w-full flex flex-col lg:flex-row overflow-hidden bg-[#FAF8F5] dark:bg-neutral-950">
+    <div className="checkout-workspace h-full w-full flex flex-col lg:flex-row overflow-hidden bg-surface">
       {/* 1. MOBILE TOP STATUS TOOLBAR (<lg) */}
       <div className="lg:hidden bg-surface-raised border-b border-border p-2.5 flex items-center justify-between gap-2 shrink-0">
         <button
@@ -1084,7 +1084,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         >
           <User className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
           <span className="truncate">
-            {selectedCustomer ? selectedCustomer.name : 'Walk-in Customer'}
+            {selectedCustomer ? selectedCustomer.name : tLang('pos.walk_in')}
           </span>
           {selectedCustomer?.phone && (
             <span className="text-[10px] text-neutral-400">
@@ -1136,14 +1136,17 @@ export const BillingView: React.FC<BillingViewProps> = ({
       </div>
 
       {/* 2. LEFT PANE: PRODUCT DISCOVERY & CATALOGUE */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden border-r border-border bg-[#FAF8F5] dark:bg-neutral-950">
-        <div className="bg-surface-raised border-b border-border p-3 sm:p-3.5 space-y-2.5 shrink-0 shadow-sm">
+      <div className="catalogue-workspace min-h-0 flex-1 min-w-0 overflow-hidden">
+        <div className="catalogue-tools">
             {/* Search, Scan, Custom Item & Grid/List Toggle */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
+            <div className="catalogue-search">
+              <div className="relative min-w-0 flex-1">
                 <Input
+                  data-workspace-search
+                  aria-label={tLang('pos.search_placeholder')}
+                  className="pr-14"
                   ref={searchInputRef}
-                  prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
+                  prefixText={<Search className="w-4 h-4 text-content-muted" />}
                   placeholder={
                     isQuickBill
                       ? 'Type name or barcode, press Enter... [F2]'
@@ -1202,7 +1205,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               </Button>
 
               {/* Quick Multiplier Pills (1x, 2x, 5x, 10x) */}
-              <div className="hidden md:flex items-center border border-border-strong rounded-lg p-0.5 bg-surface-subtle h-9">
+              <div className="hidden xl:flex items-center border border-border rounded-lg p-0.5 bg-surface-subtle h-9">
                 {[1, 2, 5, 10].map((mult) => (
                   <button
                     key={mult}
@@ -1219,18 +1222,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   </button>
                 ))}
               </div>
-
-              {/* Experience Mode Button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsExperienceModalOpen(true)}
-                className="shrink-0 h-9 text-xs"
-                title="Switch POS Mode (Simple / Standard / Advanced)"
-              >
-                <Sparkles className="w-3.5 h-3.5 sm:mr-1 text-brand-700 dark:text-brand-400" />
-                <span className="hidden xl:inline capitalize">{experienceMode}</span>
-              </Button>
 
               {/* Active Pack Tools Button */}
               <Button
@@ -1274,7 +1265,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* Category Filter Chips with Left/Right Scroll Controls (prevents clipping) */}
-            <div className="relative flex items-center">
+            <div className="catalogue-categories">
               <button
                 type="button"
                 onClick={() => handleScrollCategories('left')}
@@ -1286,7 +1277,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
               <div
                 ref={categoryScrollRef}
-                className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar scroll-smooth flex-1"
+                className="category-options"
               >
                 {categories.map((cat) => {
                   const isSelected = selectedCategory === cat;
@@ -1295,6 +1286,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   return (
                     <button
                       key={cat}
+                      aria-pressed={isSelected}
                       type="button"
                       onClick={() => {
                         setSelectedCategory(cat);
@@ -1323,22 +1315,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* Product Catalogue Sub-Toolbar: Stock filters, Sort & Visible Count */}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-border">
-              {/* Product Count Display */}
-              <div className="text-[11px] text-neutral-500">
-                Showing{' '}
-                <strong>
-                  {itemsPerPage === 0
-                    ? totalDisplayProducts
-                    : Math.min((currentPage - 1) * itemsPerPage + 1, totalDisplayProducts)}
-                  -
-                  {itemsPerPage === 0
-                    ? totalDisplayProducts
-                    : Math.min(currentPage * itemsPerPage, totalDisplayProducts)}
-                </strong>{' '}
-                of <strong>{totalDisplayProducts}</strong> products
-                {selectedCategory !== 'all' ? ` in ${selectedCategory}` : ''}
-              </div>
+            <div className="catalogue-filters">
+              <span className="catalogue-count" aria-live="polite">
+                {totalDisplayProducts.toLocaleString()} {tLang('pos.items')}
+              </span>
 
               {/* Stock Filter Pills & Sort Selector */}
               <div className="flex items-center gap-2">
@@ -1404,7 +1384,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           </div>
 
         {/* Scrollable Product Catalogue Grid Body (Takes full available height) */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 pb-24 lg:pb-4">
+        <div className="catalogue-results">
           {!catalogue ? <p role="status" className="p-6 text-sm text-content-muted">Loading catalogue...</p> : totalDisplayProducts === 0 ? (
             <div className="p-10 text-center rounded-xl bg-surface-raised border border-dashed border-border max-w-md mx-auto my-6">
               <Package className="w-10 h-10 text-neutral-300 dark:text-neutral-600 mx-auto mb-2" />
@@ -1435,6 +1415,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     <button
                       key={p.id}
                       type="button"
+                      data-in-bill={Boolean(cartItem)}
                       disabled={!canAdd}
                       onClick={() => handleAddProduct(p)}
                       className={`relative p-3 rounded-md border text-left flex flex-col justify-between transition-colors group min-w-0 min-h-28 ${
@@ -1445,7 +1426,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     >
                       {/* Cart Quantity Badge if in cart */}
                       {cartItem && (
-                        <span className="absolute bottom-2 right-2 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-sm">
+                        <span className="catalogue-quantity">
                           ×{cartItem.quantity}
                         </span>
                       )}
@@ -1453,7 +1434,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       <div className="space-y-1.5">
                         {/* Avatar & Stock Status */}
                         <div className="flex items-center justify-between">
-                          <span className="truncate pr-2 text-xs font-medium text-content-muted">{p.category}</span>
+                          <span className="truncate pr-2 text-xs font-medium text-content-muted">{p.sku || p.category}</span>
 
                           {/* Stock status indicator pill */}
                           {p.trackInventory ? (
@@ -1480,7 +1461,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       </div>
 
                       {/* Pricing and Unit */}
-                      <div className="mt-2.5 pt-2 border-t border-neutral-200/60 dark:border-neutral-800 flex items-baseline justify-between">
+                      <div className="catalogue-price">
                         <span className="font-bold text-sm text-emerald-800 dark:text-emerald-300 tabular-nums">
                           ₹{formatPaiseToRupeeString(p.sellingPricePaise !== undefined ? p.sellingPricePaise : toPaise(p.sellingPrice || 0))}
                         </span>
@@ -1579,9 +1560,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
       </div>
 
       {/* 3. RIGHT PANE: DEDICATED DESKTOP POS CART & CHECKOUT TERMINAL */}
-      <div className="hidden lg:flex w-[390px] xl:w-[420px] 2xl:w-[460px] shrink-0 flex-col h-full bg-surface-raised border-l border-border shadow-md overflow-hidden">
+      <div className="checkout-receipt hidden lg:flex shrink-0 flex-col h-full bg-surface-raised border-l border-border overflow-hidden">
         {/* Pinned Cart Top Header */}
-        <div className="p-3 bg-surface-subtle/90 border-b border-border shrink-0 space-y-2">
+        <div className="receipt-header">
+          <div className="receipt-title"><h2>{tLang('nav.new_bill')}</h2>
+            <span>{settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}</span>
+          </div>
           <div className="flex items-center justify-between gap-2">
             <button
               onClick={() => setIsCustomerModalOpen(true)}
@@ -1608,8 +1592,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 size="xs"
                 variant="outline"
@@ -1700,16 +1684,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </div>
 
         {/* Scrollable Cart Items List */}
-        <div className="flex-1 overflow-y-auto p-3 divide-y divide-border">
+        <div className="receipt-lines flex-1 overflow-y-auto p-3 divide-y divide-border">
               {billItems.length === 0 ? (
-                <div className="py-12 text-center text-neutral-400">
+                <div className="receipt-empty">
                   <ShoppingBag className="w-9 h-9 mx-auto mb-2 opacity-40 text-neutral-400" />
                   <p className="font-semibold text-xs text-neutral-600 dark:text-neutral-300">
                     {tLang('pos.cart_empty')}
                   </p>
-                  <p className="text-[11px] text-neutral-400 mt-1 max-w-[200px] mx-auto">
-                    Tap product cards on the left or scan barcode to begin billing.
-                  </p>
+                  <button type="button" className="mt-2 text-xs font-semibold text-primary-600" onClick={() => searchInputRef.current?.focus()}>
+                    {tLang('common.search')} <kbd>F2</kbd>
+                  </button>
                 </div>
               ) : (
                 computedInvoice.items.map((item) => {
@@ -1894,7 +1878,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
         {/* Pinned Sticky Cart Footer */}
-        <div className="shrink-0 p-3 bg-surface-subtle/95 border-t border-border space-y-2">
+        <div className="receipt-totals shrink-0 border-t border-border space-y-2">
           {/* BILL ADJUSTMENTS (Discounts & Charges) */}
             {experienceMode !== 'simple' && !isQuickBill && (
               <div className="space-y-2 pt-2 border-t border-border text-xs">
@@ -1912,12 +1896,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       placeholder="0"
                       className="w-full h-7 px-2 text-xs border border-border-strong rounded bg-surface-raised text-right"
                       value={billDiscountValue || ''}
-                      onChange={(e) => setBillDiscountValue(parseFloat(e.target.value) || 0)}
+                      onChange={(e) => { setLoyaltyPointsRedeemed(0); setBillDiscountValue(parseFloat(e.target.value) || 0); }}
                     />
                     <button
                       type="button"
                       onClick={() =>
-                        setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage')
+                        {
+                        if (loyaltyPointsRedeemed) {
+                          setLoyaltyPointsRedeemed(0);
+                          setBillDiscountValue(0);
+                        }
+                        setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage');
+                      }
                       }
                       className="px-1.5 h-7 rounded border border-border-strong text-[10px] font-bold bg-surface-subtle text-content"
                     >
@@ -2028,7 +2018,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* GRAND TOTAL BOX */}
-            <div className="p-3.5 rounded-xl bg-accent text-accent-text flex items-center justify-between shadow-sm">
+            <div className="receipt-total">
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-emerald-300 font-bold block">
                   {tLang('pos.grand_total')}
@@ -2043,7 +2033,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
 
             {/* CHECKOUT ACTION BUTTONS (Vibrant Emerald Primary CTA) */}
-            <div className="space-y-2 pt-1">
+            <div className="checkout-actions">
               {isQuickBill ? (
                 <div className="grid grid-cols-2 gap-2">
                   <Button
@@ -2082,7 +2072,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </div>
 
       {/* 3. MOBILE FLOATING CART ACTION BAR (<1024px) */}
-      <div className="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-accent text-accent-text px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
+      <div className="mobile-receipt lg:hidden fixed left-0 right-0 z-30 bg-accent text-accent-text px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
         <div>
           <span className="text-[10px] text-emerald-300 font-semibold uppercase block">
             {billItems.length} {billItems.length === 1 ? 'item' : 'items'}
@@ -2224,12 +2214,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     placeholder="0"
                     className="w-full h-8 px-2 text-xs border border-border-strong rounded bg-surface-raised text-content text-right"
                     value={billDiscountValue || ''}
-                    onChange={(e) => setBillDiscountValue(parseFloat(e.target.value) || 0)}
+                    onChange={(e) => { setLoyaltyPointsRedeemed(0); setBillDiscountValue(parseFloat(e.target.value) || 0); }}
                   />
                   <button
                     type="button"
                     onClick={() =>
-                      setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage')
+                      {
+                        if (loyaltyPointsRedeemed) {
+                          setLoyaltyPointsRedeemed(0);
+                          setBillDiscountValue(0);
+                        }
+                        setBillDiscountType(billDiscountType === 'percentage' ? 'fixed' : 'percentage');
+                      }
                     }
                     className="px-2 h-8 rounded border border-border-strong text-[10px] font-bold bg-surface-subtle text-content"
                   >
@@ -2279,7 +2275,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         customers={customers}
         selectedCustomer={selectedCustomer}
         onSelectCustomer={(c) => {
-          setSelectedCustomer(c);
+          changeBillCustomer(c);
           setIsCustomerModalOpen(false);
         }}
         onSaveNewCustomer={async (custData) => {
@@ -2299,12 +2295,12 @@ export const BillingView: React.FC<BillingViewProps> = ({
             createdAt: now,
             updatedAt: now,
           } as Customer;
-          setSelectedCustomer(created);
+          changeBillCustomer(created);
           return created;
         }}
         onRepeatLastBill={(cust, items) => {
           pushUndoSnapshot(billItems);
-          setSelectedCustomer(cust);
+          changeBillCustomer(cust);
           setBillItems(
             items.map((it: any) => ({
               id: `repeat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2383,13 +2379,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
         />
       )}
 
-      <ExperienceModeModal
-        isOpen={isExperienceModalOpen}
-        onClose={() => setIsExperienceModalOpen(false)}
-        currentMode={experienceMode}
-        onSelectMode={handleSelectExperienceMode}
-      />
-
       {isDomainToolsOpen && (
         <React.Suspense fallback={null}>
           <DomainToolsModal
@@ -2446,7 +2435,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             onConvertToBill={async (q) => {
               pushUndoSnapshot(billItems);
               const customer = q.customerId ? await db.customers.get(q.customerId) : null;
-              setSelectedCustomer(customer ?? null);
+              changeBillCustomer(customer ?? null);
               setBillItems(
                 q.items.map((it) => ({
                   id: `qt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

@@ -1,3 +1,5 @@
+import { useToast } from '@/context/ToastContext';
+import { escapeHtml } from '@/lib/printing/escape';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Printer, Share2 } from 'lucide-react';
 import { db } from '@/lib/database/db';
@@ -8,6 +10,7 @@ import { useSettings } from '@/context/SettingsContext';
 const TODAY = new Date().toISOString().split('T')[0];
 
 export const PriestsDailyListView: React.FC = () => {
+  const { showToast } = useToast();
   const { t: tLang } = useTranslation();
   const { settings } = useSettings();
   const [date, setDate] = useState(TODAY);
@@ -47,23 +50,24 @@ body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
 h1 { font-size: 16px; margin-bottom: 4px; }
 h2 { font-size: 13px; color: #555; margin-bottom: 12px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+tr { break-inside: avoid; }
+th, td { overflow-wrap: anywhere; border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
 th { background: #f5f5f5; font-weight: bold; }
 @media print { @page { margin: 15mm; } }
 </style></head><body>
-<h1>${temple} — ${tLang('temple.daily_list')}</h1>
-<h2>${date}${filterSeva ? ` | Seva: ${sevas.find((s) => String(s.id) === filterSeva)?.name || ''}` : ''}</h2>
+<h1>${escapeHtml(temple)} — ${tLang('temple.daily_list')}</h1>
+<h2>${escapeHtml(date)}${filterSeva ? ` | Seva: ${escapeHtml(sevas.find((s) => String(s.id) === filterSeva)?.name || '')}` : ''}</h2>
 <table>
 <thead><tr><th>Token</th><th>Devotee</th><th>Seva</th><th>Slot</th><th>Gothra</th><th>Nakshatra</th><th>Sankalpa</th></tr></thead>
 <tbody>
 ${bookings.map((b) => `<tr>
-<td>${b.tokenNo}</td>
-<td>${b.devoteeName}</td>
-<td>${b.sevaName}${b.sevaNameKn ? `<br><small>${b.sevaNameKn}</small>` : ''}</td>
-<td>${b.slot}</td>
-<td>${b.gothra || '-'}</td>
-<td>${b.nakshatra || '-'}</td>
-<td style="font-size:10px">${b.sankalpa || '-'}</td>
+<td>${escapeHtml(b.tokenNo)}</td>
+<td>${escapeHtml(b.devoteeName)}</td>
+<td>${escapeHtml(b.sevaName)}${b.sevaNameKn ? `<br><small>${escapeHtml(b.sevaNameKn)}</small>` : ''}</td>
+<td>${escapeHtml(b.slot)}</td>
+<td>${escapeHtml(b.gothra || '-')}</td>
+<td>${escapeHtml(b.nakshatra || '-')}</td>
+<td style="font-size:10px">${escapeHtml(b.sankalpa || '-')}</td>
 </tr>`).join('')}
 </tbody>
 </table>
@@ -71,6 +75,7 @@ ${bookings.map((b) => `<tr>
 </body></html>`;
     const win = window.open('', '_blank', 'width=900,height=600');
     if (win) { win.document.write(html); win.document.close(); win.print(); }
+    else showToast(tLang('print.blocked'), 'error');
   };
 
   const shareAsText = () => {
