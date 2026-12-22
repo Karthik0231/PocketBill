@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/database/db';
 import { useSettings } from '@/context/SettingsContext';
@@ -40,6 +41,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
   onClose,
   onFinish,
 }) => {
+  const { t: uiText } = useTranslation();
   const { settings, updateSettings } = useSettings();
   const { setActivePackId } = useDomain();
 
@@ -232,16 +234,16 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-content">
-              Welcome to PocketBill 2.0
+              {uiText('ui.welcome_to_pocketbill_2_0')}
             </h2>
             <p className="text-xs text-content-muted">
-              Step {step} of 3: {step === 1 ? 'Choose Business Type' : step === 2 ? 'Shop & Tax Profile' : 'Confirm Configuration'}
+              {uiText('ui.step')} {step} {uiText('ui.of_3')} {step === 1 ? 'Choose Business Type' : step === 2 ? 'Shop & Tax Profile' : 'Confirm Configuration'}
             </p>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
-            title="Skip for now"
+            title={uiText('ui.skip_for_now')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -253,7 +255,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           {step === 1 && (
             <div className="space-y-4">
               <p className="text-xs text-content-muted">
-                Select your business type. PocketBill will configure terminology, tax slabs, units, and starter categories.
+                {uiText('ui.select_your_business_type_pocketbill_will_con')}
               </p>
               <div className="grid grid-cols-1 gap-3">
                 {PACK_OPTIONS.map((opt) => {
@@ -302,8 +304,8 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           {step === 2 && (
             <div className="space-y-4">
               <Input
-                label="Shop / Business Name *"
-                placeholder="e.g. Laxmi Provision Stores"
+                label={uiText('ui.shop_business_name')}
+                placeholder={uiText('ui.e_g_laxmi_provision_stores')}
                 value={shopName}
                 onChange={(e) => {
                   setShopName(e.target.value);
@@ -316,9 +318,9 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
               <div className="p-3.5 rounded-xl border border-border bg-surface-subtle space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-xs text-content">Registered for GST?</span>
+                    <span className="font-bold text-xs text-content">{uiText('ui.registered_for_gst')}</span>
                     <p className="text-[11px] text-content-muted">
-                      Enables CGST, SGST, IGST tax breakdown on invoices
+                      {uiText('ui.enables_cgst_sgst_igst_tax_breakdown_on_invoi')}
                     </p>
                   </div>
                   <input
@@ -331,8 +333,8 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
 
                 {hasGst && (
                   <Input
-                    label="GSTIN (15 Digits)"
-                    placeholder="e.g. 27AABCU9603R1ZM"
+                    label={uiText('ui.gstin_15_digits')}
+                    placeholder={uiText('ui.e_g_27aabcu9603r1zm')}
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value.toUpperCase())}
                     error={errors.gstin}
@@ -341,7 +343,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
               </div>
 
               <Input
-                label="UPI ID / VPA for Dynamic QR Payment"
+                label={uiText('ui.upi_id_vpa_for_dynamic_qr_payment')}
                 placeholder="e.g. 9822001122@upi or shop@okhdfcbank"
                 value={upiId}
                 onChange={(e) => {
@@ -349,12 +351,12 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                   if (errors.upiId) setErrors({ ...errors, upiId: '' });
                 }}
                 error={errors.upiId}
-                helperText="Generates instant UPI QR code on billing screen and printed receipts"
+                helperText={uiText('ui.generates_instant_upi_qr_code_on_billing_scre')}
               />
 
               <div>
                 <label className="block text-xs font-semibold text-content mb-1.5">
-                  Receipt Printer Paper Size
+                  {uiText('ui.receipt_printer_paper_size')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['58mm', '80mm', 'a4'] as const).map((size) => (
@@ -383,7 +385,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                     className="w-4 h-4 accent-brand-600 rounded"
                   />
                   <span className="text-xs text-content">
-                    Load {chosenPack.sampleProducts.length} starter {chosenPack.terminology.itemPlural.toLowerCase()} for {chosenPack.name}
+                    {uiText('ui.load')} {chosenPack.sampleProducts.length} {uiText('ui.starter')} {chosenPack.terminology.itemPlural.toLowerCase()} {uiText('ui.for')} {chosenPack.name}
                   </span>
                 </label>
               )}
@@ -396,43 +398,43 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
               <div className="p-4 rounded-xl border border-border bg-surface-subtle space-y-3">
                 <div className="flex items-center gap-2 pb-2 border-b border-border">
                   <ShieldCheck className="w-5 h-5 text-brand-600" />
-                  <span className="font-bold text-sm text-content">Ready to Start Billing</span>
+                  <span className="font-bold text-sm text-content">{uiText('ui.ready_to_start_billing')}</span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-content-muted block">Business Type</span>
+                    <span className="text-content-muted block">{uiText('ui.business_type')}</span>
                     <strong className="text-content">{chosenPack.name}</strong>
                   </div>
                   <div>
-                    <span className="text-content-muted block">Shop Name</span>
+                    <span className="text-content-muted block">{uiText('ui.shop_name')}</span>
                     <strong className="text-content">{shopName || 'My Shop'}</strong>
                   </div>
                   <div>
-                    <span className="text-content-muted block">Terminology</span>
+                    <span className="text-content-muted block">{uiText('ui.terminology')}</span>
                     <strong className="text-content">
-                      {chosenPack.terminology.item} &bull; {chosenPack.terminology.customer} &bull; {chosenPack.terminology.bill}
+                      {chosenPack.terminology.item} {uiText('ui.bull')} {chosenPack.terminology.customer} {uiText('ui.bull')} {chosenPack.terminology.bill}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-content-muted block">GST Status</span>
+                    <span className="text-content-muted block">{uiText('ui.gst_status')}</span>
                     <strong className="text-content">
                       {hasGst ? `Registered (${gstin || 'No GSTIN'})` : 'Non-GST Billing'}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-content-muted block">UPI Payments</span>
+                    <span className="text-content-muted block">{uiText('ui.upi_payments')}</span>
                     <strong className="text-content">{upiId || 'Not configured'}</strong>
                   </div>
                   <div>
-                    <span className="text-content-muted block">Printer Format</span>
+                    <span className="text-content-muted block">{uiText('ui.printer_format')}</span>
                     <strong className="text-content">{printerWidth.toUpperCase()}</strong>
                   </div>
                 </div>
 
                 {loadStarterItems && chosenPack.sampleProducts && (
                   <p className="text-[11px] text-content-muted pt-2 border-t border-border">
-                    Will seed {chosenPack.sampleProducts.length} starter products atomically into IndexedDB.
+                    {uiText('ui.will_seed')} {chosenPack.sampleProducts.length} {uiText('ui.starter_products_atomically_into_indexeddb')}
                   </p>
                 )}
               </div>
@@ -445,17 +447,17 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           {step > 1 ? (
             <Button variant="outline" size="sm" onClick={handleBack} disabled={isApplying}>
               <ChevronLeft className="w-4 h-4 mr-1" />
-              <span>Back</span>
+              <span>{uiText('btn.back')}</span>
             </Button>
           ) : (
             <Button variant="outline" size="sm" onClick={onClose}>
-              Skip Setup
+              {uiText('ui.skip_setup')}
             </Button>
           )}
 
           {step < 3 ? (
             <Button variant="primary" size="sm" onClick={handleNext}>
-              <span>Continue</span>
+              <span>{uiText('btn.continue')}</span>
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           ) : (

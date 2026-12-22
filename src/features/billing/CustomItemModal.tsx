@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { TaxRate } from '@/types/models';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
@@ -25,6 +26,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
   onClose,
   onAddCustomItem,
 }) => {
+  const { t: uiText } = useTranslation();
   const [name, setName] = useState('');
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [quantity, setQuantity] = useState<number>(1);
@@ -55,11 +57,11 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Add Custom Item" maxWidth="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.add_custom_item')} maxWidth="sm">
       <form onSubmit={handleSubmit} className="space-y-3">
         <Input
-          label="Item Name *"
-          placeholder="e.g. Special Express Repair / Custom Packaging"
+          label={uiText('ui.item_name')}
+          placeholder={uiText('ui.e_g_special_express_repair_custom_packaging')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoFocus
@@ -67,7 +69,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
 
         <div className="grid grid-cols-2 gap-3">
           <Input
-            label="Unit Price (₹) *"
+            label={uiText('ui.unit_price')}
             type="number"
             step="0.01"
             min="0"
@@ -77,7 +79,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
           />
 
           <Input
-            label="Quantity *"
+            label={uiText('ui.quantity')}
             type="number"
             step="any"
             min="0.01"
@@ -89,7 +91,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-              Unit
+              {uiText('ui.unit')}
             </label>
             <input
               type="text"
@@ -101,7 +103,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-              GST Rate
+              {uiText('product.gst_rate')}
             </label>
             <select
               className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
@@ -118,7 +120,7 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
         </div>
 
         <Input
-          label="HSN / SAC (Optional)"
+          label={uiText('ui.hsn_sac_optional')}
           placeholder="e.g. 9987"
           value={hsnSac}
           onChange={(e) => setHsnSac(e.target.value)}
@@ -126,10 +128,10 @@ export const CustomItemModal: React.FC<CustomItemModalProps> = ({
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || unitPrice <= 0}>
-            Add to Bill
+            {uiText('ui.add_to_bill')}
           </Button>
         </div>
       </form>

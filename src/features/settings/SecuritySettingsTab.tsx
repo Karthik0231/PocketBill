@@ -28,27 +28,27 @@ export const SecuritySettingsTab: React.FC = () => {
 
   const handleTogglePinLock = () => {
     if (!isOwnerOrManager) {
-      showToast('Only Owner or Manager can change PIN lock settings.', 'error');
+      showToast(tLang('ui.only_owner_or_manager_can_change_pin_lock_set'), 'error');
       return;
     }
     if (!securitySettings.pinLockEnabled && staffUsers.length === 0) {
-      showToast('Add at least one staff PIN before enabling PIN lock.', 'warning');
+      showToast(tLang('ui.add_at_least_one_staff_pin_before_enabling_pi'), 'warning');
       return;
     }
     const next = !securitySettings.pinLockEnabled;
     updateSecuritySettings({ pinLockEnabled: next });
     logAuditEvent('PIN Lock Toggled', `PIN lock ${next ? 'enabled' : 'disabled'}`, 'info');
-    showToast(`PIN lock ${next ? 'enabled' : 'disabled'}`, 'success');
+    showToast(tLang(next ? 'notice.pin_lock_enabled' : 'notice.pin_lock_disabled'), 'success');
   };
 
   const handleAddStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isOwnerOrManager) {
-      showToast('Only Owner or Manager can manage staff accounts.', 'error');
+      showToast(tLang('ui.only_owner_or_manager_can_manage_staff_accoun'), 'error');
       return;
     }
     if (!newName.trim() || !/^\d{4,6}$/.test(newPin)) {
-      showToast('Enter staff name and a 4 to 6 digit numeric PIN.', 'error');
+      showToast(tLang('ui.enter_staff_name_and_a_4_to_6_digit_numeric_p'), 'error');
       return;
     }
     setIsAdding(true);
@@ -67,7 +67,7 @@ export const SecuritySettingsTab: React.FC = () => {
         createdAt: now,
       });
       logAuditEvent('Staff Added', `Added ${newRole} "${newName.trim()}"`, 'info');
-      showToast(`Staff "${newName.trim()}" added`, 'success');
+      showToast(`${tLang('notice.staff_member_added')}: ${newName.trim()}`, 'success');
       setNewName('');
       setNewPin('');
     } catch (err: any) {
@@ -79,20 +79,20 @@ export const SecuritySettingsTab: React.FC = () => {
 
   const handleResetPin = async (staff: StaffUser) => {
     if (!isOwnerOrManager) {
-      showToast('Only Owner or Manager can reset staff PINs.', 'error');
+      showToast(tLang('ui.only_owner_or_manager_can_reset_staff_pins'), 'error');
       return;
     }
     const pin = window.prompt(`Enter new 4-6 digit PIN for ${staff.name}:`);
     if (!pin) return;
     if (!/^\d{4,6}$/.test(pin)) {
-      showToast('PIN must be 4 to 6 digits.', 'error');
+      showToast(tLang('ui.pin_must_be_4_to_6_digits'), 'error');
       return;
     }
     const pinSalt = generateSalt();
     const pinHash = await hashPin(pin, pinSalt);
     await db.staffUsers.update(staff.id, { pinHash, pinSalt });
     logAuditEvent('PIN Changed', `Updated PIN for ${staff.name} (${staff.role})`, 'warning');
-    showToast(`PIN updated for ${staff.name}`, 'success');
+    showToast(`${tLang('notice.staff_pin_updated')}: ${staff.name}`, 'success');
   };
 
   return (
@@ -101,17 +101,17 @@ export const SecuritySettingsTab: React.FC = () => {
         <div>
           <h3 className="font-bold text-content flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-            <span>PIN Lock, Staff Roles & Audit Trail</span>
+            <span>{tLang('ui.pin_lock_staff_roles_audit_trail')}</span>
           </h3>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Note: A local PIN stops casual access on a shared counter device only.
+            {tLang('ui.note_a_local_pin_stops_casual_access_on_a_sha')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => setIsAuditLogOpen(true)} className="gap-1.5 text-xs">
             <FileText className="w-3.5 h-3.5" />
-            <span>Audit Log</span>
+            <span>{tLang('ui.audit_log')}</span>
           </Button>
           <Button
             variant="primary"
@@ -130,8 +130,8 @@ export const SecuritySettingsTab: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-4 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-content">Enable Terminal PIN Lock</p>
-            <p className="text-xs text-neutral-500">Require staff PIN to unlock POS & protect Owner actions</p>
+            <p className="text-sm font-semibold text-content">{tLang('ui.enable_terminal_pin_lock')}</p>
+            <p className="text-xs text-neutral-500">{tLang('ui.require_staff_pin_to_unlock_pos_protect_owner')}</p>
           </div>
           <button
             type="button"
@@ -148,19 +148,19 @@ export const SecuritySettingsTab: React.FC = () => {
 
         <div className="p-4 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-content">Auto-Lock Inactivity Timer</p>
-            <p className="text-xs text-neutral-500">Automatically lock screen after idle minutes</p>
+            <p className="text-sm font-semibold text-content">{tLang('ui.auto_lock_inactivity_timer')}</p>
+            <p className="text-xs text-neutral-500">{tLang('ui.automatically_lock_screen_after_idle_minutes')}</p>
           </div>
           <select
             value={securitySettings.autoLockMinutes}
             onChange={(e) => updateSecuritySettings({ autoLockMinutes: Number(e.target.value) })}
             className="h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs font-semibold text-content"
           >
-            <option value={0}>Off</option>
-            <option value={1}>1 min</option>
-            <option value={5}>5 min</option>
-            <option value={15}>15 min</option>
-            <option value={30}>30 min</option>
+            <option value={0}>{tLang('ui.off')}</option>
+            <option value={1}>{tLang('ui.1_min')}</option>
+            <option value={5}>{tLang('ui.5_min')}</option>
+            <option value={15}>{tLang('ui.15_min')}</option>
+            <option value={30}>{tLang('ui.30_min')}</option>
           </select>
         </div>
       </div>
@@ -170,12 +170,12 @@ export const SecuritySettingsTab: React.FC = () => {
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500 flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5" />
-            <span>Staff Accounts ({staffUsers.length})</span>
+            <span>{tLang('ui.staff_accounts')}{staffUsers.length})</span>
           </h4>
           {currentUser && (
             <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Active: {currentUser.name} ({currentUser.role})
+              {tLang('ui.active')} {currentUser.name} ({currentUser.role})
             </span>
           )}
         </div>
@@ -185,17 +185,17 @@ export const SecuritySettingsTab: React.FC = () => {
             <div key={s.id} className="p-3 flex items-center justify-between gap-2 bg-surface-raised text-xs">
               <div>
                 <p className="font-semibold text-content">{s.name}</p>
-                <p className="text-[11px] text-neutral-500 capitalize">Role: {s.role}</p>
+                <p className="text-[11px] text-neutral-500 capitalize">{tLang('ui.role')} {s.role}</p>
               </div>
               <div className="flex items-center gap-2">
                 {currentUser?.id !== s.id && (
                   <Button size="xs" variant="outline" onClick={() => switchUser(s)}>
-                    Switch
+                    {tLang('ui.switch')}
                   </Button>
                 )}
                 <Button size="xs" variant="outline" onClick={() => handleResetPin(s)} className="gap-1">
                   <KeyRound className="w-3 h-3" />
-                  <span>Reset PIN</span>
+                  <span>{tLang('ui.reset_pin')}</span>
                 </Button>
               </div>
             </div>
@@ -206,25 +206,25 @@ export const SecuritySettingsTab: React.FC = () => {
         {isOwnerOrManager && (
           <form onSubmit={handleAddStaff} className="p-3.5 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
             <Input
-              label="Staff Name"
-              placeholder="e.g. Ramesh (Cashier)"
+              label={tLang('ui.staff_name')}
+              placeholder={tLang('ui.e_g_ramesh_cashier')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Role</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">{tLang('ui.role_1')}</label>
               <select
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as UserRole)}
                 className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
-                <option value="cashier">Cashier (POS & Khata)</option>
-                <option value="manager">Manager (Reports & Stock)</option>
-                <option value="owner">Owner (Full Access)</option>
+                <option value="cashier">{tLang('ui.cashier_pos_khata')}</option>
+                <option value="manager">{tLang('ui.manager_reports_stock')}</option>
+                <option value="owner">{tLang('ui.owner_full_access')}</option>
               </select>
             </div>
             <Input
-              label="PIN (4-6 digits)"
+              label={tLang('ui.pin_4_6_digits')}
               type="password"
               inputMode="numeric"
               maxLength={6}
@@ -234,7 +234,7 @@ export const SecuritySettingsTab: React.FC = () => {
             />
             <Button type="submit" size="sm" disabled={isAdding} className="h-9 gap-1.5">
               <UserPlus className="w-3.5 h-3.5" />
-              <span>Add Staff</span>
+              <span>{tLang('ui.add_staff')}</span>
             </Button>
           </form>
         )}

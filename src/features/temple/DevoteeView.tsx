@@ -57,7 +57,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
     setSaving(true);
     try {
       await onSave({ ...form, updatedAt: new Date().toISOString() });
-      showToast('Devotee updated', 'success');
+      showToast(tLang('ui.devotee_updated'), 'success');
       onClose();
     } catch (err: any) {
       showToast('Save failed: ' + err.message, 'error');
@@ -67,7 +67,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
   };
 
   const sendWa = (booking: SevaBooking) => {
-    if (!form.phone) { showToast('No phone number', 'error'); return; }
+    if (!form.phone) { showToast(tLang('ui.no_phone_number'), 'error'); return; }
     const result = generateDevoteeWhatsAppReminder(form.name, form.phone, booking, settings.business.name);
     window.open(result.waUrl, '_blank');
   };
@@ -76,7 +76,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4">
       <div className="bg-surface w-full sm:max-w-xl rounded-t-2xl sm:rounded-xl shadow-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-surface flex items-center justify-between p-4 border-b border-border">
-          <h2 className="font-bold text-base text-content">Devotee Details</h2>
+          <h2 className="font-bold text-base text-content">{tLang('ui.devotee_details')}</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-subtle text-content-muted">
             <XCircle className="w-4 h-4" />
           </button>
@@ -85,12 +85,12 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
           {/* Basic Info */}
           <div className="grid grid-cols-2 gap-2">
             <div className="col-span-2">
-              <label className="text-xs text-content-muted">Name *</label>
+              <label className="text-xs text-content-muted">{tLang('ui.name_1')}</label>
               <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} />
             </div>
             <div>
-              <label className="text-xs text-content-muted">Phone</label>
+              <label className="text-xs text-content-muted">{tLang('ui.phone_1')}</label>
               <input type="tel" className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             </div>
@@ -145,7 +145,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
             {(form.familyMembers || []).map((m, i) => (
               <div key={i} className="bg-surface-subtle rounded-lg p-2 mb-2 grid grid-cols-3 gap-2 items-center">
                 <input className="px-2 py-1 rounded border border-border bg-surface text-content text-xs focus:outline-none"
-                  placeholder="Name" value={m.name} onChange={(e) => updateFamilyMember(i, 'name', e.target.value)} />
+                  placeholder={tLang('ui.name')} value={m.name} onChange={(e) => updateFamilyMember(i, 'name', e.target.value)} />
                 <select className="px-2 py-1 rounded border border-border bg-surface text-content text-xs focus:outline-none"
                   value={m.relationship} onChange={(e) => updateFamilyMember(i, 'relationship', e.target.value)}>
                   {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -160,7 +160,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
           {/* Recent Bookings */}
           {bookings.length > 0 && (
             <div>
-              <label className="text-xs font-bold text-content-muted uppercase tracking-wide mb-2 block">Recent Bookings</label>
+              <label className="text-xs font-bold text-content-muted uppercase tracking-wide mb-2 block">{tLang('ui.recent_bookings')}</label>
               <div className="space-y-1">
                 {bookings.map((b) => (
                   <div key={b.id} className="flex items-center gap-2 bg-surface-subtle rounded-lg px-3 py-1.5">
@@ -223,7 +223,7 @@ export const DevoteeView: React.FC = () => {
   });
 
   const handleAddNew = async () => {
-    if (!newName.trim()) { showToast('Name required', 'error'); return; }
+    if (!newName.trim()) { showToast(tLang('ui.name_required'), 'error'); return; }
     const id = await db.devotees.add({
       name: newName.trim(),
       phone: newPhone.trim() || undefined,
@@ -231,7 +231,7 @@ export const DevoteeView: React.FC = () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     } as Devotee);
-    showToast('Devotee added', 'success');
+    showToast(tLang('ui.devotee_added'), 'success');
     setNewName(''); setNewPhone(''); setShowAddForm(false);
     await load();
     const d = await db.devotees.get(id as number);
@@ -248,20 +248,20 @@ export const DevoteeView: React.FC = () => {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold text-content">{tLang('temple.devotees')}</h1>
-          <p className="text-xs text-content-muted mt-0.5">{devotees.length} devotees on record</p>
+          <p className="text-xs text-content-muted mt-0.5">{devotees.length} {tLang('ui.devotees_on_record')}</p>
         </div>
         <button onClick={() => setShowAddForm(!showAddForm)}
           className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent text-accent-text text-xs font-bold hover:opacity-90">
-          <Plus className="w-3.5 h-3.5" /> Add Devotee
+          <Plus className="w-3.5 h-3.5" /> {tLang('ui.add_devotee')}
         </button>
       </div>
 
       {showAddForm && (
         <div className="bg-surface rounded-xl border border-border p-4 mb-4 flex gap-2">
           <input className="flex-1 px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-            placeholder="Name *" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
+            placeholder={tLang('ui.name_1')} value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
           <input type="tel" className="w-36 px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-            placeholder="Phone" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+            placeholder={tLang('ui.phone_1')} value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
           <button onClick={handleAddNew}
             className="px-4 py-2 rounded-lg bg-accent text-accent-text text-sm font-bold hover:opacity-90">{tLang('salon.add_stylist')}</button>
         </div>
@@ -270,7 +270,7 @@ export const DevoteeView: React.FC = () => {
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-content-muted" />
         <input className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-content text-sm placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-accent"
-          placeholder="Search by name or phone..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          placeholder={tLang('ui.search_by_name_or_phone')} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {loading ? (
@@ -295,7 +295,7 @@ export const DevoteeView: React.FC = () => {
             </button>
           ))}
           {filtered.length === 0 && (
-            <div className="text-center text-content-muted text-sm py-8">No devotees found.</div>
+            <div className="text-center text-content-muted text-sm py-8">{tLang('ui.no_devotees_found')}</div>
           )}
         </div>
       )}

@@ -117,7 +117,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         <div className="space-y-3.5">
           <Input
             label={`${tLang('customer.name')} *`}
-            placeholder="e.g. Rajesh Sharma"
+            placeholder={tLang('ui.e_g_rajesh_sharma')}
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             error={errors.name}
@@ -167,7 +167,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
                   label={tLang('customer.gstin')}
                   required={required('gstin')}
                   maxLength={15}
-                  placeholder="e.g. 27AABCU9603R1ZM"
+                  placeholder={tLang('ui.e_g_27aabcu9603r1zm')}
                   value={formData.gstin || ''}
                   onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
                   error={errors.gstin}
@@ -210,20 +210,20 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               <Input
                 label={tLang('customer.address')}
                 required={required('address')}
-                placeholder="e.g. Shop 5, Market Yard"
+                placeholder={tLang('ui.e_g_shop_5_market_yard')}
                 value={formData.address || ''}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
 
               <Input
                 label={tLang('common.notes')}
-                placeholder="e.g. Regular wholesale customer / weekly settlement"
+                placeholder={tLang('ui.e_g_regular_wholesale_customer_weekly_settlem')}
                 value={formData.notes || ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               />
 
               <Input
-                label="Credit / Udhar Limit (₹) (optional, 0 = unlimited)"
+                label={tLang('ui.credit_udhar_limit_optional_0_unlimited')}
                 type="number"
                 min="0"
                 step="0.01"

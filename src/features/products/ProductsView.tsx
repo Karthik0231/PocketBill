@@ -98,14 +98,14 @@ export const ProductsView: React.FC = () => {
           ...productData,
           updatedAt: now,
         });
-        showToast(`Updated "${productData.name}"`, 'success');
+        showToast(`${tLang('notice.updated')}: ${productData.name}`, 'success');
       } else {
         await db.products.add({
           ...productData,
           createdAt: now,
           updatedAt: now,
         } as Product);
-        showToast(`Added product "${productData.name}"`, 'success');
+        showToast(`${tLang('notice.product_added')}: ${productData.name}`, 'success');
       }
     } catch (e: any) {
       showToast('Error saving product: ' + e.message, 'error');
@@ -117,7 +117,7 @@ export const ProductsView: React.FC = () => {
     if (!product.id) return;
     if (window.confirm(`Are you sure you want to delete "${product.name}"?`)) {
       await db.products.delete(product.id);
-      showToast(`Deleted "${product.name}"`, 'info');
+      showToast(`${tLang('notice.deleted')}: ${product.name}`, 'info');
     }
   };
 
@@ -146,7 +146,7 @@ export const ProductsView: React.FC = () => {
       });
     });
 
-    showToast(`Stock updated for ${adjustingProduct.name}`, 'success');
+    showToast(`${tLang('notice.stock_updated')}: ${adjustingProduct.name}`, 'success');
   };
 
   // Bulk actions
@@ -160,7 +160,7 @@ export const ProductsView: React.FC = () => {
       const ids = selected.map((p) => p.id!).filter(Boolean);
       await db.products.bulkDelete(ids);
       setSelectedProductIds(new Set());
-      showToast(`Deleted ${selected.length} products`, 'info');
+      showToast(`${tLang('notice.products_deleted')}: ${selected.length}`, 'info');
     }
   };
 
@@ -172,7 +172,7 @@ export const ProductsView: React.FC = () => {
       }
     }
     setSelectedProductIds(new Set());
-    showToast(`Toggled status for ${selected.length} products`, 'success');
+    showToast(`${tLang('notice.product_status_changed')}: ${selected.length}`, 'success');
   };
 
   // Columns definition for DataTable
@@ -209,8 +209,8 @@ export const ProductsView: React.FC = () => {
           </span>
           <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-neutral-500">
             {p.sku && <span>SKU: {p.sku}</span>}
-            {p.barcode && <span>• Barcode: {p.barcode}</span>}
-            {p.hsnSac && <span>• HSN: {p.hsnSac}</span>}
+            {p.barcode && <span>{tLang('ui.barcode')} {p.barcode}</span>}
+            {p.hsnSac && <span>{tLang('ui.hsn')} {p.hsnSac}</span>}
           </div>
         </div>
       ),
@@ -291,7 +291,7 @@ export const ProductsView: React.FC = () => {
       accessor: (p) => (allowCostView ? (p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : 0)) : 0),
       render: (p) => {
         if (!allowCostView) {
-          return <div className="text-right text-neutral-400 text-[11px]">Restricted</div>;
+          return <div className="text-right text-neutral-400 text-[11px]">{tLang('ui.restricted')}</div>;
         }
         const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
         return (
@@ -321,7 +321,7 @@ export const ProductsView: React.FC = () => {
       accessor: (p) => p.stockQuantity,
       render: (p) => {
         if (!p.trackInventory) {
-          return <span className="text-[11px] text-neutral-400">Not Tracked</span>;
+          return <span className="text-[11px] text-neutral-400">{tLang('ui.not_tracked')}</span>;
         }
 
         const isOut = p.stockQuantity <= 0;
@@ -410,37 +410,37 @@ export const ProductsView: React.FC = () => {
     },
   ];
 
-  if (!catalogue) return <p className="pb-page text-content-muted" role="status">Loading catalogue…</p>;
+  if (!catalogue) return <p className="pb-page text-content-muted" role="status">{tLang('ui.loading_catalogue_1')}</p>;
 
   return (
     <div className="pb-page pb-20">
       {/* Executive Inventory KPI Strip */}
       {products.length > 0 && <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${tracksStock ? 'lg:grid-cols-4' : ''}`}>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Total Products</span>
+          <span className="pb-label">{tLang('ui.total_products')}</span>
           <div className="text-2xl font-bold text-content tabular-nums">{products.length}</div>
-          <span className="text-[11px] text-content-muted">{Math.max(0, categories.length - 1)} categories</span>
+          <span className="text-[11px] text-content-muted">{Math.max(0, categories.length - 1)} {tLang('ui.categories')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Active SKUs</span>
+          <span className="pb-label">{tLang('ui.active_skus')}</span>
           <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
             {products.filter((p) => p.isActive).length}
           </div>
-          <span className="text-[11px] text-content-muted">Available in POS</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.available_in_pos')}</span>
         </div>
         {tracksStock && <><div className="pb-kpi gap-1.5">
           <span className="pb-label">{tLang('products.low_stock')}</span>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
             {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) > 0 && (p.stockQuantity || 0) <= (p.lowStockThreshold ?? 5)).length}
           </div>
-          <span className="text-[11px] text-content-muted">Above zero, at or below reorder level</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.above_zero_at_or_below_reorder_level')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
           <span className="pb-label">{tLang('products.out_of_stock')}</span>
           <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
             {products.filter((p) => p.trackInventory && (p.stockQuantity || 0) <= 0).length}
           </div>
-          <span className="text-[11px] text-content-muted">Tracked items with no stock left</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.tracked_items_with_no_stock_left')}</span>
         </div></>}
       </div>}
 
@@ -529,7 +529,7 @@ export const ProductsView: React.FC = () => {
             },
           },
           {
-            label: 'Print Labels',
+            label: tLang('ui.print_labels'),
             onClick: (items) => {
               setLabelProducts(items);
             },
@@ -552,10 +552,10 @@ export const ProductsView: React.FC = () => {
                 size="sm"
                 onClick={() => setIsPurchaseModalOpen(true)}
                 className="h-9 gap-1.5 text-xs"
-                title="Record Purchase Bill & Add Stock"
+                title={tLang('ui.record_purchase_bill_add_stock')}
               >
                 <Layers className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="hidden sm:inline">Purchase</span>
+                <span className="hidden sm:inline">{tLang('ui.purchase')}</span>
               </Button>
             )}
             <Button
@@ -585,9 +585,9 @@ export const ProductsView: React.FC = () => {
         }
         emptyState={products.length ? {
           icon: Package,
-          title: 'No items match these filters',
-          description: 'Clear the filters to see your catalogue.',
-          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); setExpiryFilter(null); }}>Clear filters</Button>,
+          title: tLang('ui.no_items_match_these_filters'),
+          description: tLang('ui.clear_the_filters_to_see_your_catalogue'),
+          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); setExpiryFilter(null); }}>{tLang('ui.clear_filters')}</Button>,
         } : {
           icon: Package,
           title: tLang('products.empty_title'),
@@ -630,7 +630,7 @@ export const ProductsView: React.FC = () => {
         onClose={() => setIsImportModalOpen(false)}
         onImportComplete={() => {
           setIsImportModalOpen(false);
-          showToast('CSV import completed successfully', 'success');
+          showToast(tLang('ui.csv_import_completed_successfully'), 'success');
         }}
       />
 
@@ -643,7 +643,7 @@ export const ProductsView: React.FC = () => {
         selectedProducts={bulkPriceItems}
         onUpdated={(count) => {
           setSelectedProductIds(new Set());
-          showToast(`Updated selling prices for ${count} items`, 'success');
+          showToast(`${tLang('notice.selling_prices_updated')}: ${count}`, 'success');
         }}
       />
 

@@ -45,11 +45,11 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
   const handleResume = async (bill: HeldBill) => {
     try {
       await onResumeBill(bill);
-      showToast('Held bill resumed', 'success');
+      showToast(t('ui.held_bill_resumed'), 'success');
       onClose();
     } catch (err) {
       console.error('Failed to resume bill:', err);
-      showToast('Could not resume bill', 'error');
+      showToast(t('ui.could_not_resume_bill'), 'error');
     }
   };
 
@@ -58,10 +58,10 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
     try {
       await db.heldBills.delete(billId);
       setHeldBills((prev) => prev.filter((b) => b.id !== billId));
-      showToast('Parked bill discarded', 'info');
+      showToast(t('ui.parked_bill_discarded'), 'info');
     } catch (err) {
       console.error('Failed to discard held bill:', err);
-      showToast('Could not discard bill', 'error');
+      showToast(t('ui.could_not_discard_bill'), 'error');
     }
   };
 
@@ -75,22 +75,22 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Parked / Held Bills" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('ui.parked_held_bills')} size="lg">
       <div className="space-y-4">
         <p className="text-xs text-neutral-500">
-          Bills held while customers pick extra items or step away. Resume any bill to restore its cart.
+          {t('ui.bills_held_while_customers_pick_extra_items_o')}
         </p>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-neutral-400">Loading held bills...</div>
+          <div className="py-12 text-center text-sm text-neutral-400">{t('ui.loading_held_bills')}</div>
         ) : heldBills.length === 0 ? (
           <div className="py-12 text-center space-y-2">
             <PauseCircle className="w-10 h-10 mx-auto text-neutral-300 dark:text-neutral-600" />
             <p className="text-sm font-medium text-content-muted">
-              No bills currently parked
+              {t('ui.no_bills_currently_parked')}
             </p>
             <p className="text-xs text-neutral-400">
-              Use "Hold Bill" (F6) during billing to park the current cart and serve the next customer.
+              {t('ui.use_hold_bill_f6_during_billing_to_park_the_c')}
             </p>
           </div>
         ) : (
@@ -118,7 +118,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
                       {bill.itemsCount} {bill.itemsCount === 1 ? 'item' : 'items'}
                     </span>
                     {bill.customerPhone && (
-                      <span>Phone: {bill.customerPhone}</span>
+                      <span>{t('ui.phone')} {bill.customerPhone}</span>
                     )}
                     {bill.note && (
                       <span className="italic">"{bill.note}"</span>
@@ -128,7 +128,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                   <div className="text-left sm:text-right">
-                    <p className="text-[11px] text-neutral-400">Est. Total</p>
+                    <p className="text-[11px] text-neutral-400">{t('ui.est_total')}</p>
                     <p className="text-sm font-bold text-brand-700 dark:text-brand-400">
                       {formatCurrency(bill.estimatedTotalPaise)}
                     </p>
@@ -140,7 +140,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
                       variant="outline"
                       onClick={() => handleDelete(bill.id)}
                       className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 p-2"
-                      title="Discard Bill"
+                      title={t('ui.discard_bill')}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
@@ -150,7 +150,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
                       className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
                     >
                       <PlayCircle className="w-4 h-4" />
-                      <span>Resume</span>
+                      <span>{t('ui.resume')}</span>
                     </Button>
                   </div>
                 </div>
@@ -161,7 +161,7 @@ export const HeldBillsModal: React.FC<HeldBillsModalProps> = ({
 
         <div className="pt-2 flex justify-end">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Close
+            {t('btn.close')}
           </Button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
@@ -35,6 +36,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
   printerSettings = DEFAULT_PRINTER_SETTINGS,
   onNewBill,
 }) => {
+  const { t: uiText } = useTranslation();
   const { showToast } = useToast();
   const [isPrinting, setIsPrinting] = useState(false);
   if (!invoice) return null;
@@ -63,7 +65,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
   const handleDownload = async () => {
     try {
       await downloadInvoicePdf(invoice, business, invoiceSettings);
-      showToast('PDF downloaded successfully', 'success');
+      showToast(uiText('ui.pdf_downloaded_successfully'), 'success');
     } catch (e: any) {
       showToast('PDF generation failed: ' + e.message, 'error');
     }
@@ -78,7 +80,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Invoice Finalized Successfully" maxWidth="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.invoice_finalized_successfully')} maxWidth="sm">
       <div className="space-y-4 text-center">
         <div className="w-14 h-14 bg-emerald-100 dark:bg-emerald-950/80 rounded-full flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
           <CheckCircle2 className="w-8 h-8" />
@@ -86,7 +88,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
 
         <div>
           <span className="text-xs uppercase tracking-wider text-neutral-500 font-semibold block">
-            Invoice Number
+            {uiText('ui.invoice_number')}
           </span>
           <h3 className="text-xl font-bold tracking-tight text-accent">
             {invoice.invoiceNumber}
@@ -112,15 +114,15 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
             {isPrinting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Printing Receipt...</span>
+                <span>{uiText('ui.printing_receipt')}</span>
               </>
             ) : (
               <>
                 <Printer className="w-4 h-4" />
-                <span>Print Receipt ({defaultWidth.toUpperCase()})</span>
+                <span>{uiText('ui.print_receipt')}{defaultWidth.toUpperCase()})</span>
                 {printerService.getStatus() === 'connected' && (
                   <span className="text-[10px] bg-emerald-600/60 px-1.5 py-0.5 rounded font-normal ml-1">
-                    Direct
+                    {uiText('ui.direct')}
                   </span>
                 )}
               </>
@@ -131,7 +133,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
         {/* Alternative Size Options */}
         <div className="border-t border-border pt-3 space-y-1.5">
           <span className="text-[11px] font-medium text-neutral-500 block text-left">
-            Other Print Formats:
+            {uiText('ui.other_print_formats')}
           </span>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -139,8 +141,8 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               disabled={isPrinting}
               className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
-              <span className="text-xs font-semibold">80mm POS</span>
-              <span className="text-[9px] text-neutral-400">Counter</span>
+              <span className="text-xs font-semibold">{uiText('ui.80mm_pos')}</span>
+              <span className="text-[9px] text-neutral-400">{uiText('ui.counter')}</span>
             </button>
 
             <button
@@ -148,8 +150,8 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               disabled={isPrinting}
               className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
-              <span className="text-xs font-semibold">58mm Pocket</span>
-              <span className="text-[9px] text-neutral-400">Mobile</span>
+              <span className="text-xs font-semibold">{uiText('ui.58mm_pocket')}</span>
+              <span className="text-[9px] text-neutral-400">{uiText('ui.mobile')}</span>
             </button>
 
             <button
@@ -157,8 +159,8 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               disabled={isPrinting}
               className="flex flex-col items-center justify-center p-2 rounded-lg border border-border hover:bg-surface-subtle transition-colors disabled:opacity-50"
             >
-              <span className="text-xs font-semibold">A4 Full Bill</span>
-              <span className="text-[9px] text-neutral-400">Tax Invoice</span>
+              <span className="text-xs font-semibold">{uiText('ui.a4_full_bill')}</span>
+              <span className="text-[9px] text-neutral-400">{uiText('ui.tax_invoice')}</span>
             </button>
           </div>
         </div>
@@ -173,7 +175,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
             className="flex items-center justify-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-100 font-semibold"
           >
             <Share2 className="w-4 h-4 text-emerald-600" />
-            <span>Share Bill on WhatsApp</span>
+            <span>{uiText('ui.share_bill_on_whatsapp')}</span>
           </Button>
 
           <div className="flex items-center gap-2">
@@ -185,7 +187,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               className="flex items-center gap-1.5"
             >
               <FileDown className="w-4 h-4" />
-              <span>Download PDF</span>
+              <span>{uiText('ui.download_pdf')}</span>
             </Button>
 
             <Button
@@ -196,7 +198,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
               className="flex items-center gap-1.5"
             >
               <Share2 className="w-4 h-4" />
-              <span>Share</span>
+              <span>{uiText('common.share')}</span>
             </Button>
           </div>
         </div>
@@ -204,7 +206,7 @@ export const InvoiceSuccessModal: React.FC<InvoiceSuccessModalProps> = ({
         <div className="pt-2 border-t border-border">
           <Button variant="primary" size="md" fullWidth onClick={onNewBill}>
             <PlusCircle className="w-4 h-4 mr-2" />
-            <span>Start Next Bill</span>
+            <span>{uiText('ui.start_next_bill')}</span>
           </Button>
         </div>
       </div>

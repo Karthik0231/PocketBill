@@ -155,7 +155,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         showToast(tLang('common.error'), 'error');
         return;
       }
-      showToast('UPI payment URI copied to clipboard', 'info');
+      showToast(tLang('ui.upi_payment_uri_copied_to_clipboard'), 'info');
     } else {
       showToast(res.error, 'error');
     }
@@ -218,7 +218,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
     // Block Credit (Udhar) for Walk-in Customer
     if (creditAmountPaise > 0 && !selectedCustomer) {
-      showToast('Please select a customer for Credit (Udhar) billing.', 'error');
+      showToast(tLang('ui.please_select_a_customer_for_credit_udhar_bil'), 'error');
       return;
     }
 
@@ -238,7 +238,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
     // If UPI is selected with active amount, ensure shopkeeper explicitly confirmed receipt
     if (upiPayments.length > 0 && totalUpiPaise > 0 && !upiConfirmed) {
-      showToast('Please confirm UPI receipt before recording payment, or switch to cash/credit.', 'error');
+      showToast(tLang('ui.please_confirm_upi_receipt_before_recording_p'), 'error');
       return;
     }
 
@@ -329,7 +329,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               className="text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Split Payment</span>
+              <span>{tLang('ui.add_split_payment')}</span>
             </button>
           </div>
 
@@ -414,7 +414,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <div className="flex items-center justify-between text-xs font-semibold text-sky-900 dark:text-sky-200">
               <span className="flex items-center gap-1.5">
                 <QrCode className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span>Instant UPI Payment QR</span>
+                <span>{tLang('ui.instant_upi_payment_qr')}</span>
               </span>
               <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                 {formatCurrency(totalUpiPaise)}
@@ -426,16 +426,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 <div className="bg-white p-1 rounded-lg border border-neutral-200 shadow-sm shrink-0">
                   <img
                     src={upiQrUrl}
-                    alt="UPI Payment QR Code"
+                    alt={tLang('ui.upi_payment_qr_code')}
                     className="w-32 h-32 sm:w-36 sm:h-36 block object-contain"
                   />
                 </div>
                 <div className="space-y-1.5 text-center sm:text-left text-xs">
                   <p className="font-semibold text-content">
-                    Scan with any UPI App
+                    {tLang('ui.scan_with_any_upi_app')}
                   </p>
                   <p className="text-[11px] text-neutral-500">
-                    GPay, PhonePe, Paytm, BHIM, Cred, Amazon Pay
+                    {tLang('ui.gpay_phonepe_paytm_bhim_cred_amazon_pay')}
                   </p>
                   <div className="inline-block bg-surface-subtle px-2 py-0.5 rounded text-[11px] text-neutral-700 dark:text-neutral-300 font-medium">
                     UPI ID: {upiId}
@@ -447,14 +447,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       className="text-[11px] text-brand-700 dark:text-brand-400 hover:underline inline-flex items-center gap-1 mt-1 font-medium"
                     >
                       <Copy className="w-3 h-3" />
-                      <span>Copy UPI payment string</span>
+                      <span>{tLang('ui.copy_upi_payment_string')}</span>
                     </button>
                   </div>
                 </div>
               </div>
             ) : upiError ? (
               <div className="p-3 bg-surface-raised rounded-lg border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
-                <strong>UPI Setup Notice:</strong> {upiError} You can still record this payment manually after receiving cash or bank confirmation.
+                <strong>{tLang('ui.upi_setup_notice')}</strong> {upiError} {tLang('ui.you_can_still_record_this_payment_manually_af')}
               </div>
             ) : null}
 
@@ -462,7 +462,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             {upiPayments.length > 0 && totalUpiPaise > 0 && (
               <div className="p-3 bg-surface-raised rounded-lg border border-sky-300 dark:border-sky-800 space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <span>Customer paid via UPI?</span>
+                  <span>{tLang('ui.customer_paid_via_upi')}</span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -491,14 +491,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           : 'bg-surface-subtle border border-border text-content-muted'
                       }`}
                     >
-                      Not Yet
+                      {tLang('ui.not_yet')}
                     </button>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 pt-1">
                   <Input
-                    placeholder="Enter UPI UTR / RRN Ref (Optional)"
+                    placeholder={tLang('ui.enter_upi_utr_rrn_ref_optional')}
                     value={upiRefInput}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -516,7 +516,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
             {upiPayments.length > 0 && totalUpiPaise > 0 && (
               <div className="p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-md text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
-                <strong>Verification Notice:</strong> {tLang('pay.verified_notice')}
+                <strong>{tLang('ui.verification_notice')}</strong> {tLang('pay.verified_notice')}
               </div>
             )}
           </div>
@@ -540,7 +540,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 step="any"
                 min="0"
                 prefixText="₹"
-                placeholder="Amount given by customer"
+                placeholder={tLang('ui.amount_given_by_customer')}
                 aria-label={tLang('pay.tendered')}
                 value={cashTenderedRupees ?? toRupees(cashShare)}
                 onChange={(e) => setCashTenderedRupees(e.target.value)}
@@ -548,7 +548,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap pt-1">
-              <span className="text-[10px] text-neutral-500">Quick cash notes:</span>
+              <span className="text-[10px] text-neutral-500">{tLang('ui.quick_cash_notes')}</span>
               {commonCashNotes.map((note) => (
                 <button
                   key={note}
@@ -580,7 +580,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </span>
           </Button>
           <p className="text-[11px] text-center text-neutral-500 mt-2">
-            Shortcuts: <strong>Ctrl + Enter</strong> to finalize • <strong>Esc</strong> to cancel
+            {tLang('ui.shortcuts')} <strong>Ctrl + Enter</strong> {tLang('ui.to_finalize')} <strong>Esc</strong> {tLang('ui.to_cancel')}
           </p>
         </div>
       </div>

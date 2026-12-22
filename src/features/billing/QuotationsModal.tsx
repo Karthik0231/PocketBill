@@ -42,14 +42,14 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Quotations" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.quotations')} maxWidth="lg">
       <div className="space-y-3 text-xs">
-        {Boolean(quotations?.length) && <p className="text-content-muted">Share an estimate or open it at checkout. Stock changes when you complete the sale.</p>}
+        {Boolean(quotations?.length) && <p className="text-content-muted">{tLang('ui.share_an_estimate_or_open_it_at_checkout_stoc')}</p>}
 
-        {!quotations ? <p role="status">Loading quotations...</p> : quotations.length === 0 ? (
+        {!quotations ? <p role="status">{tLang('ui.loading_quotations')}</p> : quotations.length === 0 ? (
           <div className="py-10 text-center text-neutral-400 space-y-2">
             <FileText className="w-9 h-9 mx-auto opacity-40" />
-            <p>Your saved quotations will appear here. Add items to a bill, then choose Quote.</p>
+            <p>{tLang('ui.your_saved_quotations_will_appear_here_add_it')}</p>
           </div>
         ) : (
           <div className="max-h-[55vh] overflow-y-auto divide-y divide-border border border-border rounded-xl">
@@ -66,12 +66,12 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                     </span>
                   </div>
                   <p className="text-neutral-500 mt-0.5">
-                    {q.date} &middot; {q.customerName || 'Walk-in'} &middot; {q.items.length} {q.items.length === 1 ? 'item' : 'items'} &middot; <strong>{formatCurrency(q.grandTotalPaise)}</strong>
+                    {q.date} {tLang('ui.middot')} {q.customerName || 'Walk-in'} {tLang('ui.middot')} {q.items.length} {q.items.length === 1 ? 'item' : 'items'} {tLang('ui.middot')} <strong>{formatCurrency(q.grandTotalPaise)}</strong>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <Button size="xs" variant="outline" onClick={() => handleShareWhatsApp(q)} title="Share via WhatsApp">
+                  <Button size="xs" variant="outline" onClick={() => handleShareWhatsApp(q)} title={tLang('ui.share_via_whatsapp')}>
                     <Share2 className="w-3.5 h-3.5" />
                   </Button>
                   <Button
@@ -94,11 +94,11 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                     onClick={async () => {
                       if (q.id) {
                         await db.quotations.delete(q.id);
-                        showToast(`Deleted ${q.quoteNumber}`, 'info');
+                        showToast(`${tLang('notice.deleted')}: ${q.quoteNumber}`, 'info');
                       }
                     }}
                     className="p-1.5 text-neutral-400 hover:text-rose-600"
-                    title="Delete quotation"
+                    title={tLang('ui.delete_quotation')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

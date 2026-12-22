@@ -194,7 +194,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         <div className="space-y-3.5">
           <Input
             label={`${tLang('product.name')} *`}
-            placeholder="e.g. Tata Salt 1kg, Basmati Rice, etc."
+            placeholder={tLang('ui.e_g_tata_salt_1kg_basmati_rice_etc')}
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             error={errors.name}
@@ -247,7 +247,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 value={formData.category || ''}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                placeholder="e.g. Grocery, Snacks, Dairy"
+                placeholder={tLang('ui.e_g_grocery_snacks_dairy')}
               />
               <datalist id="categories-list">
                 {categories.map((category) => <option key={String(category)} value={String(category)} />)}
@@ -288,7 +288,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <div className="flex items-center gap-2">
               <Sliders className="w-4 h-4 text-brand-700 dark:text-brand-400" />
               <span className="font-bold text-xs text-content">
-                GST · MRP · {tLang('product.barcode')}
+                {tLang('ui.gst_mrp')} {tLang('product.barcode')}
               </span>
             </div>
             {showAdvanced || needsAdvanced ? (
@@ -302,36 +302,36 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <div className="p-4 space-y-3.5 bg-surface-raised border-t border-border">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
-                  label="MRP (₹)"
+                  label={tLang('ui.mrp')}
                   type="number"
                   step="0.01"
                   min="0"
                   prefixText="₹"
-                  placeholder="Printed MRP"
+                  placeholder={tLang('ui.printed_mrp')}
                   required={required('mrp')}
                   value={formData.mrp ?? ''}
                   onChange={(e) => setFormData({ ...formData, mrp: e.target.value as any })}
-                  helperText="Shows customer savings on bill"
+                  helperText={tLang('ui.shows_customer_savings_on_bill')}
                 />
 
                 <Input
-                  label="Purchase / Cost Price (₹)"
+                  label={tLang('ui.purchase_cost_price')}
                   type="number"
                   step="0.01"
                   min="0"
                   prefixText="₹"
-                  placeholder="Your buying cost"
+                  placeholder={tLang('ui.your_buying_cost')}
                   required={required('costPrice')}
                   value={formData.costPrice ?? ''}
                   onChange={(e) => setFormData({ ...formData, costPrice: e.target.value as any })}
-                  helperText="Used for profit reports"
+                  helperText={tLang('ui.used_for_profit_reports')}
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    GST Tax Rate
+                    {tLang('ui.gst_tax_rate')}
                   </label>
                   <select
                     className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-10 px-3 focus:outline-none focus:ring-1 focus:ring-brand-500 font-medium"
@@ -348,7 +348,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                    Tax Calculation
+                    {tLang('ui.tax_calculation')}
                   </label>
                   <div className="flex rounded-lg border border-border-strong p-0.5 bg-surface-subtle h-10 items-center">
                     <button
@@ -360,7 +360,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           : 'text-neutral-500'
                       }`}
                     >
-                      MRP Inclusive
+                      {tLang('ui.mrp_inclusive')}
                     </button>
                     <button
                       type="button"
@@ -371,7 +371,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           : 'text-neutral-500'
                       }`}
                     >
-                      + Extra Tax
+                      {tLang('ui.extra_tax')}
                     </button>
                   </div>
                 </div>
@@ -380,7 +380,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
                   label={tLang('product.barcode')}
-                  placeholder="Scan or enter barcode"
+                  placeholder={tLang('ui.scan_or_enter_barcode')}
                   required={required('barcode')}
                   value={formData.barcode || ''}
                   onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
@@ -397,8 +397,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
-                  label="SKU / Item Code"
-                  placeholder="e.g. ITEM-001"
+                  label={tLang('ui.sku_item_code')}
+                  placeholder={tLang('ui.e_g_item_001')}
                   required={required('sku')}
                   value={formData.sku || ''}
                   onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
@@ -415,10 +415,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 />}
 
                 {settings.billing.trackInventory && formData.trackInventory && <Input
-                  label="Units per Box / Strip (for Loose Selling)"
+                  label={tLang('ui.units_per_box_strip_for_loose_selling')}
                   type="number"
                   min="1"
-                  placeholder="e.g. 10 or 12"
+                  placeholder={tLang('ui.e_g_10_or_12')}
                   value={formData.domainFields?.unitsPerPack ? String(formData.domainFields.unitsPerPack) : ''}
                   onChange={(e) =>
                     setFormData({
@@ -449,7 +449,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             />
             <span className="flex items-center gap-1">
               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              Pin to Quick Picks
+              {tLang('ui.pin_to_quick_picks')}
             </span>
           </label>
 
@@ -460,7 +460,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
               className="w-4 h-4 accent-brand-600 rounded"
             />
-            <span>Active in Billing</span>
+            <span>{tLang('ui.active_in_billing')}</span>
           </label>
         </div>
 

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
@@ -23,6 +24,7 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
   onDecryptedSuccess,
   onToast,
 }) => {
+  const { t: uiText } = useTranslation();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -124,9 +126,9 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
 
         <div className="space-y-3">
           <Input
-            label="Backup Password"
+            label={uiText('ui.backup_password')}
             type="password"
-            placeholder="Enter secure password"
+            placeholder={uiText('ui.enter_secure_password')}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
@@ -136,9 +138,9 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
 
           {mode === 'export' && (
             <Input
-              label="Confirm Password"
+              label={uiText('ui.confirm_password')}
               type="password"
-              placeholder="Confirm password"
+              placeholder={uiText('ui.confirm_password_1')}
               value={confirmPassword}
               onChange={(e) => {
                 setConfirmPassword(e.target.value);
@@ -150,7 +152,7 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -162,17 +164,17 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Processing...</span>
+                <span>{uiText('ui.processing')}</span>
               </>
             ) : mode === 'export' ? (
               <>
                 <KeyRound className="w-4 h-4" />
-                <span>Encrypt & Download (.pbenc)</span>
+                <span>{uiText('ui.encrypt_download_pbenc')}</span>
               </>
             ) : (
               <>
                 <ShieldCheck className="w-4 h-4" />
-                <span>Decrypt & Preview</span>
+                <span>{uiText('ui.decrypt_preview')}</span>
               </>
             )}
           </Button>

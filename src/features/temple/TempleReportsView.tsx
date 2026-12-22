@@ -95,16 +95,16 @@ export const TempleReportsView: React.FC = () => {
         <input type="date" className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={to} onChange={(e) => setTo(e.target.value)} />
         <button onClick={load} className="px-3 py-2 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle">
-          Apply
+          {tLang('ui.apply')}
         </button>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-3 mb-5">
         <div className="bg-surface rounded-xl border border-border p-3">
-          <p className="text-xs text-content-muted">Seva Collection</p>
+          <p className="text-xs text-content-muted">{tLang('ui.seva_collection')}</p>
           <p className="font-bold text-base text-content mt-0.5">{formatPaiseToRupeeString(totalBookingsPaise)}</p>
-          <p className="text-xs text-content-muted">{bookings.length} bookings</p>
+          <p className="text-xs text-content-muted">{bookings.length} {tLang('ui.bookings')}</p>
         </div>
         <div className="bg-surface rounded-xl border border-border p-3">
           <p className="text-xs text-content-muted">{tLang('temple.donations')}</p>
@@ -114,7 +114,7 @@ export const TempleReportsView: React.FC = () => {
         <div className="bg-surface rounded-xl border border-border p-3">
           <p className="text-xs text-content-muted">{tLang('temple.hundi')}</p>
           <p className="font-bold text-base text-content mt-0.5">{formatPaiseToRupeeString(totalHundiPaise)}</p>
-          <p className="text-xs text-content-muted">{hundis.length} counts</p>
+          <p className="text-xs text-content-muted">{hundis.length} {tLang('ui.counts')}</p>
         </div>
       </div>
 
@@ -149,8 +149,8 @@ export const TempleReportsView: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-surface-subtle">
                   <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Seva</th>
-                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">Bookings</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.seva')}</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.bookings_1')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
                   </tr>
                 </thead>
@@ -163,7 +163,7 @@ export const TempleReportsView: React.FC = () => {
                     </tr>
                   ))}
                   {bySeva.length === 0 && (
-                    <tr><td colSpan={3} className="px-3 py-6 text-center text-xs text-content-muted">No bookings in this period.</td></tr>
+                    <tr><td colSpan={3} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_bookings_in_this_period')}</td></tr>
                   )}
                 </tbody>
                 {bySeva.length > 0 && (
@@ -194,8 +194,8 @@ export const TempleReportsView: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-surface-subtle">
                   <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Head</th>
-                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">Count</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.head')}</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.count')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
                   </tr>
                 </thead>
@@ -208,7 +208,7 @@ export const TempleReportsView: React.FC = () => {
                     </tr>
                   ))}
                   {byHead.length === 0 && (
-                    <tr><td colSpan={3} className="px-3 py-6 text-center text-xs text-content-muted">No donations in this period.</td></tr>
+                    <tr><td colSpan={3} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_donations_in_this_period')}</td></tr>
                   )}
                 </tbody>
                 {byHead.length > 0 && (
@@ -244,11 +244,11 @@ export const TempleReportsView: React.FC = () => {
                 <thead className="bg-surface-subtle">
                   <tr>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Box</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.box')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.counted')}</th>
-                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">Declared</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.declared')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">+/-</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Verifiers</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.verifiers')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,13 +269,13 @@ export const TempleReportsView: React.FC = () => {
                     </tr>
                   ))}
                   {hundis.length === 0 && (
-                    <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">No hundi collections in this period.</td></tr>
+                    <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_hundi_collections_in_this_period')}</td></tr>
                   )}
                 </tbody>
                 {hundis.length > 0 && (
                   <tfoot className="bg-surface-subtle border-t-2 border-border">
                     <tr>
-                      <td colSpan={2} className="px-3 py-2 font-bold text-content">Total ({hundis.length})</td>
+                      <td colSpan={2} className="px-3 py-2 font-bold text-content">{tLang('ui.total_1')}{hundis.length})</td>
                       <td className="px-3 py-2 text-right font-bold font-mono text-content">{formatPaiseToRupeeString(totalHundiPaise)}</td>
                       <td colSpan={3}></td>
                     </tr>
@@ -301,12 +301,12 @@ export const TempleReportsView: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-surface-subtle">
                   <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Receipt</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.receipt')}</th>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Donor</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Head</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.donor')}</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.head')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Method</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.method')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -321,13 +321,13 @@ export const TempleReportsView: React.FC = () => {
                     </tr>
                   ))}
                   {donations.length === 0 && (
-                    <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">No donations in this period.</td></tr>
+                    <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_donations_in_this_period')}</td></tr>
                   )}
                 </tbody>
                 {donations.length > 0 && (
                   <tfoot className="bg-surface-subtle border-t-2 border-border">
                     <tr>
-                      <td colSpan={4} className="px-3 py-2 font-bold text-content">Total ({donations.length})</td>
+                      <td colSpan={4} className="px-3 py-2 font-bold text-content">{tLang('ui.total_1')}{donations.length})</td>
                       <td className="px-3 py-2 text-right font-bold font-mono text-content">{formatPaiseToRupeeString(totalDonationsPaise)}</td>
                       <td></td>
                     </tr>
@@ -359,9 +359,9 @@ export const TempleReportsView: React.FC = () => {
               <table className="w-full text-sm">
                 <thead className="bg-surface-subtle">
                   <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Receipt</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.receipt')}</th>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Donor</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.donor')}</th>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">PAN</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
                   </tr>
@@ -377,7 +377,7 @@ export const TempleReportsView: React.FC = () => {
                     </tr>
                   ))}
                   {donations.filter((d) => d.is80GEligible).length === 0 && (
-                    <tr><td colSpan={5} className="px-3 py-6 text-center text-xs text-content-muted">No 80G donations.</td></tr>
+                    <tr><td colSpan={5} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_80g_donations')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -407,8 +407,8 @@ export const TempleReportsView: React.FC = () => {
                 <thead className="bg-surface-subtle">
                   <tr>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Type</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Description</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.type')}</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.description')}</th>
                     <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
                   </tr>
                 </thead>

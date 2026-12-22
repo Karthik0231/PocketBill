@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -20,6 +21,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
   selectedProducts,
   onUpdated,
 }) => {
+  const { t: uiText } = useTranslation();
   const [mode, setMode] = useState<'percent' | 'fixed'>('percent');
   const [percentValue, setPercentValue] = useState<string>('5');
   const [fixedRupeesValue, setFixedRupeesValue] = useState<string>('10');
@@ -80,7 +82,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
     >
       <div className="space-y-4">
         <p className="text-xs text-neutral-500">
-          Adjust selling prices across all {selectedProducts.length} selected catalog items simultaneously.
+          {uiText('ui.adjust_selling_prices_across_all')} {selectedProducts.length} {uiText('ui.selected_catalog_items_simultaneously')}
         </p>
 
         {error && (
@@ -101,7 +103,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
                 : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
-            + Increase Prices
+            {uiText('ui.increase_prices')}
           </button>
           <button
             type="button"
@@ -112,7 +114,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
                 : 'border-border text-neutral-600 dark:text-neutral-300'
             }`}
           >
-            - Discount / Decrease Prices
+            {uiText('ui.discount_decrease_prices')}
           </button>
         </div>
 
@@ -128,7 +130,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
-            <span>By Percentage (%)</span>
+            <span>{uiText('ui.by_percentage')}</span>
           </button>
           <button
             type="button"
@@ -140,7 +142,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             }`}
           >
             <IndianRupee className="w-3.5 h-3.5" />
-            <span>By Fixed Amount (Rs.)</span>
+            <span>{uiText('ui.by_fixed_amount_rs')}</span>
           </button>
         </div>
 
@@ -167,9 +169,9 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
 
         {/* Sample Preview */}
         <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1 text-xs">
-          <span className="font-semibold text-neutral-700 dark:text-neutral-300">Sample Effect:</span>
+          <span className="font-semibold text-neutral-700 dark:text-neutral-300">{uiText('ui.sample_effect')}</span>
           <div className="text-neutral-500">
-            A product currently at Rs 100.00 will become{' '}
+            {uiText('ui.a_product_currently_at_rs_100_00_will_become')}{' '}
             <span className="font-bold text-content">
               Rs{' '}
               {mode === 'percent'
@@ -189,7 +191,7 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
         {/* Actions */}
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isProcessing}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -201,10 +203,10 @@ export const BulkPriceUpdateModal: React.FC<BulkPriceUpdateModalProps> = ({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Updating...</span>
+                <span>{uiText('ui.updating')}</span>
               </>
             ) : (
-              <span>Apply Price Update</span>
+              <span>{uiText('ui.apply_price_update')}</span>
             )}
           </Button>
         </div>

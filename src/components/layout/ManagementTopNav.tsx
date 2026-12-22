@@ -106,7 +106,7 @@ export const ManagementTopNav: React.FC<ManagementTopNavProps> = ({
           onClick={toggleTheme}
           className="p-2 rounded-lg text-content-muted hover:text-content hover:bg-surface-subtle transition-colors"
           title={tLang('settings.theme')}
-          aria-label="Toggle theme"
+          aria-label={tLang('ui.toggle_theme')}
         >
           {settings.ui.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
         </button>

@@ -121,19 +121,19 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
           {error && <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{error}</p>}
 
           <div>
-            <label className="block text-xs font-medium text-content-muted mb-1">Name (English) *</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.name_english')}</label>
             <input
               className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
               value={form.name}
               onChange={(e) => field('name', e.target.value)}
-              placeholder="e.g. Abhisheka"
+              placeholder={tLang('ui.e_g_abhisheka')}
               autoFocus
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">Name (Kannada)</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.name_kannada')}</label>
               <input
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.nameKn}
@@ -142,7 +142,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">Name (Hindi)</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.name_hindi')}</label>
               <input
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.nameHi}
@@ -169,7 +169,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.deityOrShrine}
                 onChange={(e) => field('deityOrShrine', e.target.value)}
-                placeholder="e.g. Main Sanctum"
+                placeholder={tLang('ui.e_g_main_sanctum')}
               />
             </div>
           </div>
@@ -188,7 +188,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
 
           {!form.isVariableAmount && (
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">Amount (Rs)</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.amount_rs')}</label>
               <input
                 type="number"
                 min="0"
@@ -203,7 +203,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('temple.slot')} / Schedule</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('temple.slot')} {tLang('ui.schedule')}</label>
               <select
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.scheduleType}
@@ -228,7 +228,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
 
           {(form.scheduleType === 'weekly' || form.scheduleType === 'specific_dates' || form.scheduleType === 'festival') && (
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">Schedule Details</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.schedule_details')}</label>
               <input
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.scheduleDetails}
@@ -245,7 +245,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
           )}
 
           <div>
-            <label className="block text-xs font-medium text-content-muted mb-1">Available Slots (one per line)</label>
+            <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.available_slots_one_per_line')}</label>
             <textarea
               className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
               rows={2}
@@ -263,7 +263,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
                 onChange={(e) => field('isActive', e.target.checked)}
                 className="rounded border-border"
               />
-              <span className="text-sm text-content">Active (visible for booking)</span>
+              <span className="text-sm text-content">{tLang('ui.active_visible_for_booking')}</span>
             </label>
           </div>
 
@@ -320,10 +320,10 @@ export const SevaView: React.FC = () => {
   const handleSave = async (data: Omit<SevaItem, 'id'>) => {
     if (modalSeva && modalSeva !== 'new' && (modalSeva as SevaItem).id !== undefined) {
       await db.sevas.update((modalSeva as SevaItem).id!, data);
-      showToast('Seva updated', 'success');
+      showToast(tLang('ui.seva_updated'), 'success');
     } else {
       await db.sevas.add(data as SevaItem);
-      showToast('Seva added', 'success');
+      showToast(tLang('ui.seva_added'), 'success');
     }
     setShowModal(false);
     await load();
@@ -340,14 +340,14 @@ export const SevaView: React.FC = () => {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold text-content">{tLang('temple.seva_master')}</h1>
-          <p className="text-xs text-content-muted mt-0.5">Manage temple sevas and pooja schedules</p>
+          <p className="text-xs text-content-muted mt-0.5">{tLang('ui.manage_temple_sevas_and_pooja_schedules')}</p>
         </div>
         <button
           onClick={() => { setModalSeva('new' as any); setShowModal(true); }}
           className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent text-accent-text text-xs font-bold hover:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
-          Add Seva
+          {tLang('ui.add_seva')}
         </button>
       </div>
 
@@ -371,7 +371,7 @@ export const SevaView: React.FC = () => {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-content-muted" />
         <input
           className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-content text-sm placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-accent"
-          placeholder="Search sevas..."
+          placeholder={tLang('ui.search_sevas')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -381,13 +381,13 @@ export const SevaView: React.FC = () => {
         <div className="flex items-center justify-center h-32 text-content-muted text-sm">{tLang('common.loading')}</div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-content-muted text-sm">
-          <p>No {tab} sevas found.</p>
+          <p>No {tab} {tLang('ui.sevas_found')}</p>
           {tab === 'active' && (
             <button
               onClick={() => { setModalSeva('new' as any); setShowModal(true); }}
               className="mt-2 text-accent text-xs font-semibold underline underline-offset-2"
             >
-              Add first seva
+              {tLang('ui.add_first_seva')}
             </button>
           )}
         </div>
@@ -418,7 +418,7 @@ export const SevaView: React.FC = () => {
                   <span>
                     {tLang(`temple.schedule_${seva.scheduleType === 'specific_dates' ? 'specific' : seva.scheduleType}` as any)}
                   </span>
-                  <span>Cap: {seva.maxCapacityDaily}/day</span>
+                  <span>{tLang('ui.cap')} {seva.maxCapacityDaily}{tLang('ui.day')}</span>
                 </div>
                 {seva.scheduleDetails && (
                   <p className="text-xs text-content-muted mt-0.5">{seva.scheduleDetails}</p>

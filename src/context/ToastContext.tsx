@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { createPortal } from 'react-dom';
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
@@ -29,6 +30,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t: uiText } = useTranslation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const removeToast = useCallback((id: string) => {
@@ -97,7 +99,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 type="button"
                 onClick={() => removeToast(t.id)}
                 className="p-1 hover:bg-white/10 rounded text-white/60 hover:text-white transition-colors"
-                aria-label="Dismiss toast"
+                aria-label={uiText('ui.dismiss_toast')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>

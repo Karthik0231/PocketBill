@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -14,6 +15,7 @@ interface AuditLogModalProps {
 }
 
 export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose }) => {
+  const { t: uiText } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSeverity, setSelectedSeverity] = useState<string>('all');
 
@@ -73,7 +75,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Security & Audit Trail Logs" maxWidth="3xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.security_audit_trail_logs')} maxWidth="3xl">
       <div className="space-y-4">
         {/* Controls: Search, Filter, Export */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -81,7 +83,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
-              placeholder="Search actions, staff or details..."
+              placeholder={uiText('ui.search_actions_staff_or_details')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-subtle rounded-lg border border-border-strong text-content focus:outline-hidden"
@@ -94,10 +96,10 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
               onChange={(e) => setSelectedSeverity(e.target.value)}
               className="text-xs px-2.5 py-1.5 rounded-lg bg-surface-subtle border border-border-strong text-neutral-700 dark:text-neutral-300 focus:outline-hidden"
             >
-              <option value="all">All Severities</option>
-              <option value="critical">Critical</option>
-              <option value="warning">Warning</option>
-              <option value="info">Info</option>
+              <option value="all">{uiText('ui.all_severities')}</option>
+              <option value="critical">{uiText('ui.critical')}</option>
+              <option value="warning">{uiText('ui.warning')}</option>
+              <option value="info">{uiText('ui.info')}</option>
             </select>
 
             <Button
@@ -108,7 +110,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
               className="h-8 gap-1.5 text-xs font-semibold"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export CSV</span>
+              <span>{uiText('temple.export_csv')}</span>
             </Button>
           </div>
         </div>
@@ -117,17 +119,17 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
         <div className="border border-border rounded-xl overflow-hidden max-h-96 overflow-y-auto">
           {filteredLogs.length === 0 ? (
             <div className="p-8 text-center text-xs text-content-muted">
-              No audit log entries recorded matching current criteria.
+              {uiText('ui.no_audit_log_entries_recorded_matching_curren')}
             </div>
           ) : (
             <table className="w-full text-left border-collapse text-xs">
               <thead className="bg-surface-subtle sticky top-0 border-b border-border text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
                 <tr>
-                  <th className="py-2.5 px-3">Timestamp</th>
-                  <th className="py-2.5 px-3">Actor</th>
-                  <th className="py-2.5 px-3">Action</th>
-                  <th className="py-2.5 px-3">Details</th>
-                  <th className="py-2.5 px-3">Severity</th>
+                  <th className="py-2.5 px-3">{uiText('ui.timestamp')}</th>
+                  <th className="py-2.5 px-3">{uiText('ui.actor')}</th>
+                  <th className="py-2.5 px-3">{uiText('ui.action')}</th>
+                  <th className="py-2.5 px-3">{uiText('common.details')}</th>
+                  <th className="py-2.5 px-3">{uiText('ui.severity')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60 font-mono">
@@ -158,7 +160,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({ isOpen, onClose })
 
         {/* Legal Disclaimer */}
         <p className="text-[10px] text-neutral-400 dark:text-neutral-500">
-          Audit logs are permanently recorded in local IndexedDB. Exports are provided for statutory CA and tax compliance verification.
+          {uiText('ui.audit_logs_are_permanently_recorded_in_local')}
         </p>
       </div>
     </Modal>

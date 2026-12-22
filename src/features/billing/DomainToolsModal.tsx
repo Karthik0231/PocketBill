@@ -134,7 +134,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
         {activePack.id === 'pharmacy-retail' && (
           <div className="space-y-4">
             <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300">
-              Schedule H / H1 Compliance: Verify doctor prescription before dispensing scheduled drugs. Confirm statutory register format with your local drug authority.
+              {tLang('ui.schedule_h_h1_compliance_verify_doctor_prescr')}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
@@ -144,7 +144,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 {medicines.map(product => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}
               </select>
               <Input label={tLang('service.batch')} value={batchNo} onChange={e => setBatchNo(e.target.value)} />
-              <Input label="Expiry" type="month" value={batchExpiry} onChange={e => setBatchExpiry(e.target.value)} />
+              <Input label={tLang('ui.expiry')} type="month" value={batchExpiry} onChange={e => setBatchExpiry(e.target.value)} />
               <Input label={tLang('product.stock')} type="number" min="0" step="any" value={batchQty} onChange={e => setBatchQty(e.target.value)} />
               <Button size="sm" onClick={async () => {
                   const product = medicines.find(item => String(item.id) === batchProduct);
@@ -168,17 +168,17 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                   });
                   if (!saved) return showToast(tLang('service.changed'), 'warning');
                   setBatchNo(''); setBatchQty(''); setBatchExpiry('');
-                  showToast('Batch added to FEFO inventory', 'success');
+                  showToast(tLang('ui.batch_added_to_fefo_inventory'), 'success');
                 }}
               >
-                Add Batch
+                {tLang('ui.add_batch')}
               </Button>
             </div>
 
             <div>
-              <h4 className="font-bold text-content mb-1.5">FEFO Batch Priority ({sortedBatches.length})</h4>
+              <h4 className="font-bold text-content mb-1.5">{tLang('ui.fefo_batch_priority')}{sortedBatches.length})</h4>
               {sortedBatches.length === 0 ? (
-                <p className="text-neutral-500">No batches recorded yet.</p>
+                <p className="text-neutral-500">{tLang('ui.no_batches_recorded_yet')}</p>
               ) : (
                 <div className="max-h-40 overflow-y-auto divide-y divide-border border border-border rounded-lg">
                   {sortedBatches.map((b) => {
@@ -187,7 +187,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                       <div key={b.id} className="p-2 flex items-center justify-between">
                         <div>
                           <span className="font-semibold text-content">{b.productName} · {b.batchNumber}</span>
-                          <span className="ml-2 text-neutral-500">Exp: {b.expiryDate}</span>
+                          <span className="ml-2 text-neutral-500">{tLang('ui.exp')} {b.expiryDate}</span>
                         </div>
                         <span className={`px-2 py-0.5 rounded font-bold ${
                           alert.level === 'expired' || alert.level === 'critical_30'
@@ -206,7 +206,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             </div>
 
             <div className="border-t border-border pt-3 space-y-2">
-              <h4 className="font-bold text-content">Schedule H / H1 Register Entry ({scheduleH.length})</h4>
+              <h4 className="font-bold text-content">{tLang('ui.schedule_h_h1_register_entry')}{scheduleH.length})</h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <select aria-label={tLang('service.batch')} className="rounded-md border border-border bg-surface-raised p-2"
                 value={rxBatch} onChange={e => setRxBatch(e.target.value)}>
@@ -217,8 +217,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 </option>)}
               </select>
               <Input label={tLang('product.stock')} type="number" min="0" step="any" value={rxQuantity} onChange={e => setRxQuantity(e.target.value)} />
-              <Input label="Patient Name" value={rxPatient} onChange={(e) => setRxPatient(e.target.value)} />
-                <Input label="Doctor Name" value={rxDoctor} onChange={(e) => setRxDoctor(e.target.value)} />
+              <Input label={tLang('ui.patient_name')} value={rxPatient} onChange={(e) => setRxPatient(e.target.value)} />
+                <Input label={tLang('ui.doctor_name')} value={rxDoctor} onChange={(e) => setRxDoctor(e.target.value)} />
                 <Button
                   size="sm"
                   variant="outline"
@@ -227,7 +227,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                     const medicine = medicines.find(row => row.id === batch?.productId);
                     if (!batch || !medicine || getExpiryAlertLevel(batch.expiryDate).level === 'expired' ||
                         !(Number(rxQuantity) > 0) || !rxPatient.trim() || !rxDoctor.trim()) {
-                      showToast('Enter patient and doctor name', 'error');
+                      showToast(tLang('ui.enter_patient_and_doctor_name'), 'error');
                       return;
                     }
                     await db.scheduleHRegister.add({
@@ -243,10 +243,10 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                     });
                     setRxPatient('');
                     setRxDoctor('');
-                    showToast('Schedule H entry logged', 'success');
+                    showToast(tLang('ui.schedule_h_entry_logged'), 'success');
                   }}
                 >
-                  Log Rx Entry
+                  {tLang('ui.log_rx_entry')}
                 </Button>
               </div>
               {scheduleH.length > 0 && (
@@ -263,7 +263,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             <div>
               <h4 className="font-bold text-content mb-2 flex items-center gap-1.5">
                 <Utensils className="w-3.5 h-3.5" />
-                <span>Dining Tables ({tables.length})</span>
+                <span>{tLang('ui.dining_tables')}{tables.length})</span>
               </h4>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {tables.map((tbl) => {
@@ -320,11 +320,11 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                             if (!sent) return showToast(tLang('service.changed'), 'warning');
                             setKotTable(tbl.tableNumber);
                             if (onClearCartAfterSendToTable) onClearCartAfterSendToTable();
-                            showToast(`Sent cart to ${tbl.tableNumber}`, 'success');
+                            showToast(`${tLang('notice.cart_sent_to_table')}: ${tbl.tableNumber}`, 'success');
                           }}
                           className="w-full py-0.5 rounded bg-brand-700 text-white text-[10px] hover:bg-brand-800"
                         >
-                          + Send Cart
+                          {tLang('ui.send_cart')}
                         </button>
                       )}
                       {tableOrder && onLoadTableOrderToCart && (
@@ -338,7 +338,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                           }}
                           className="w-full py-0.5 rounded bg-emerald-600 text-white text-[10px] hover:bg-emerald-700"
                         >
-                          Bill Table
+                          {tLang('ui.bill_table')}
                         </button>
                       )}
                     </div>
@@ -349,8 +349,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-border pt-3">
               <div className="space-y-2">
-                <h4 className="font-bold text-content">Generate KOT Ticket</h4>
-                <Input label="Table / Token Label" value={kotTable} onChange={(e) => setKotTable(e.target.value)} />
+                <h4 className="font-bold text-content">{tLang('ui.generate_kot_ticket')}</h4>
+                <Input label={tLang('ui.table_token_label')} value={kotTable} onChange={(e) => setKotTable(e.target.value)} />
                 <Button
                   size="sm"
                   onClick={async () => {
@@ -375,10 +375,10 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                       printedAt: nowIso,
                       isReprint: false,
                     });
-                    showToast('KOT generated', 'success');
+                    showToast(tLang('ui.kot_generated'), 'success');
                   }}
                 >
-                  <Printer className="w-3.5 h-3.5 mr-1" /> Generate KOT
+                  <Printer className="w-3.5 h-3.5 mr-1" /> {tLang('ui.generate_kot')}
                 </Button>
                 {kotText && (
                   <pre className="p-2 rounded bg-surface-subtle text-[11px] overflow-x-auto">{kotText}</pre>
@@ -386,12 +386,12 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
               </div>
 
               <div className="space-y-2">
-                <h4 className="font-bold text-content">Split Current Bill ({formatCurrency(grandTotalPaise)})</h4>
-                <Input label="Number of Ways" type="number" min="1" max="20" value={splitWays} onChange={(e) => setSplitWays(parseInt(e.target.value, 10) || 1)} />
+                <h4 className="font-bold text-content">{tLang('ui.split_current_bill')}{formatCurrency(grandTotalPaise)})</h4>
+                <Input label={tLang('ui.number_of_ways')} type="number" min="1" max="20" value={splitWays} onChange={(e) => setSplitWays(parseInt(e.target.value, 10) || 1)} />
                 <div className="flex flex-wrap gap-1.5">
                   {splitParts.map((part, idx) => (
                     <span key={idx} className="px-2 py-1 rounded bg-surface-subtle font-semibold">
-                      Guest {idx + 1}: {formatCurrency(part)}
+                      {tLang('ui.guest')} {idx + 1}: {formatCurrency(part)}
                     </span>
                   ))}
                 </div>
@@ -405,7 +405,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             <div className="space-y-2">
               <h4 className="font-bold text-content flex items-center gap-1.5">
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>IMEI Luhn Check</span>
+                <span>{tLang('ui.imei_luhn_check')}</span>
               </h4>
               <Input label="IMEI" inputMode="numeric" maxLength={15} placeholder="356938035643809" value={imeiInput} onChange={(e) => setImeiInput(e.target.value)} />
               {imeiValid !== null && (
@@ -489,18 +489,18 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
           <div className="space-y-3">
             <h4 className="font-bold text-content flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5" />
-              <span>Size &amp; Color SKU Matrix Generator</span>
+              <span>{tLang('ui.size_color_sku_matrix_generator')}</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <Input label="Base SKU" value={garmentBaseSku} onChange={(e) => setGarmentBaseSku(e.target.value)} />
-              <Input label="Colors (comma-separated)" value={garmentColors} onChange={(e) => setGarmentColors(e.target.value)} />
-              <Input label="MRP (₹)" type="number" value={garmentMrp} onChange={(e) => setGarmentMrp(e.target.value)} />
+              <Input label={tLang('ui.base_sku')} value={garmentBaseSku} onChange={(e) => setGarmentBaseSku(e.target.value)} />
+              <Input label={tLang('ui.colors_comma_separated')} value={garmentColors} onChange={(e) => setGarmentColors(e.target.value)} />
+              <Input label={tLang('ui.mrp')} type="number" value={garmentMrp} onChange={(e) => setGarmentMrp(e.target.value)} />
             </div>
             <div className="max-h-48 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {garmentVariants.map((v) => (
                 <div key={v.sku} className="p-2 rounded border border-border bg-surface-subtle">
                   <div className="font-mono font-bold text-content">{v.sku}</div>
-                  <div className="text-neutral-500">{v.size} / {v.color} • Stock: {v.stockQty}</div>
+                  <div className="text-neutral-500">{v.size} / {v.color} {tLang('ui.stock')} {v.stockQty}</div>
                 </div>
               ))}
             </div>
@@ -511,41 +511,41 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
           <div className="space-y-3">
             <h4 className="font-bold text-content flex items-center gap-1.5">
               <Scissors className="w-3.5 h-3.5" />
-              <span>Pipe / Cable / Plywood Cutting Waste Calculator</span>
+              <span>{tLang('ui.pipe_cable_plywood_cutting_waste_calculator')}</span>
             </h4>
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Stock Length (mtr / ft)" type="number" step="0.1" value={hwStockLen} onChange={(e) => setHwStockLen(e.target.value)} />
-              <Input label="Cut Length Needed" type="number" step="0.1" value={hwCutLen} onChange={(e) => setHwCutLen(e.target.value)} />
+              <Input label={tLang('ui.stock_length_mtr_ft')} type="number" step="0.1" value={hwStockLen} onChange={(e) => setHwStockLen(e.target.value)} />
+              <Input label={tLang('ui.cut_length_needed')} type="number" step="0.1" value={hwCutLen} onChange={(e) => setHwCutLen(e.target.value)} />
             </div>
             <div className="p-3 rounded-lg bg-surface-subtle font-semibold">
-              Remaining Offcut: {hwWaste.remainingOffcut} units ({hwWaste.wastePercentage}% scrap)
+              {tLang('ui.remaining_offcut')} {hwWaste.remainingOffcut} {tLang('ui.units')}{hwWaste.wastePercentage}{tLang('ui.scrap')}
             </div>
           </div>
         )}
 
         {activePack.id === 'supermarket-mart' && (
           <div className="space-y-3">
-            <h4 className="font-bold text-content">Weighing Scale EAN-13 Barcode Decoder (Prefix 20)</h4>
-            <Input label="Scan / Enter 13-digit Scale Barcode" placeholder="2012345005000" value={scaleBarcode} onChange={(e) => setScaleBarcode(e.target.value)} />
+            <h4 className="font-bold text-content">{tLang('ui.weighing_scale_ean_13_barcode_decoder_prefix')}</h4>
+            <Input label={tLang('ui.scan_enter_13_digit_scale_barcode')} placeholder="2012345005000" value={scaleBarcode} onChange={(e) => setScaleBarcode(e.target.value)} />
             {parsedScale ? (
               <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-                Item Code: <strong>{parsedScale.itemCode}</strong> • Weight: <strong>{parsedScale.weightKg} kg</strong>
+                {tLang('ui.item_code')} <strong>{parsedScale.itemCode}</strong> {tLang('ui.weight')} <strong>{parsedScale.weightKg} kg</strong>
               </div>
             ) : scaleBarcode.trim() ? (
-              <p className="text-rose-600">Not a valid 13-digit weighing scale barcode (must start with 20).</p>
+              <p className="text-rose-600">{tLang('ui.not_a_valid_13_digit_weighing_scale_barcode_m')}</p>
             ) : null}
           </div>
         )}
 
         {activePack.id === 'salon-spa' && (
           <div className="space-y-3">
-            <h4 className="font-bold text-content">Stylist Commission &amp; Daily Appointment Slots</h4>
+            <h4 className="font-bold text-content">{tLang('ui.stylist_commission_daily_appointment_slots')}</h4>
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Service Total (₹)" type="number" value={salonServiceTotal} onChange={(e) => setSalonServiceTotal(e.target.value)} />
-              <Input label="Commission (%)" type="number" value={salonCommPct} onChange={(e) => setSalonCommPct(e.target.value)} />
+              <Input label={tLang('ui.service_total')} type="number" value={salonServiceTotal} onChange={(e) => setSalonServiceTotal(e.target.value)} />
+              <Input label={tLang('ui.commission')} type="number" value={salonCommPct} onChange={(e) => setSalonCommPct(e.target.value)} />
             </div>
             <div className="p-2.5 rounded-lg bg-brand-50 dark:bg-brand-950/40 font-semibold">
-              Stylist Payout: {formatCurrency(salonCommissionPaise)}
+              {tLang('ui.stylist_payout')} {formatCurrency(salonCommissionPaise)}
             </div>
             <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
               {salonSlots.map((slot, idx) => (
@@ -559,13 +559,13 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
 
         {(activePack.id === 'kirana-general' || activePack.id === 'blank-custom') && (
           <div className="space-y-3">
-            <h4 className="font-bold text-content">Loose Weight &amp; Quick Item Calculator</h4>
+            <h4 className="font-bold text-content">{tLang('ui.loose_weight_quick_item_calculator')}</h4>
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Rate per Kg (₹)" type="number" value={kiranaPricePerKg} onChange={(e) => setKiranaPricePerKg(e.target.value)} />
-              <Input label="Weight (grams)" type="number" value={kiranaGrams} onChange={(e) => setKiranaGrams(e.target.value)} />
+              <Input label={tLang('ui.rate_per_kg')} type="number" value={kiranaPricePerKg} onChange={(e) => setKiranaPricePerKg(e.target.value)} />
+              <Input label={tLang('ui.weight_grams')} type="number" value={kiranaGrams} onChange={(e) => setKiranaGrams(e.target.value)} />
             </div>
             <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 flex items-center justify-between">
-              <span>Payable Amount: <strong>{formatCurrency(kiranaCalcPaise)}</strong></span>
+              <span>{tLang('ui.payable_amount')} <strong>{formatCurrency(kiranaCalcPaise)}</strong></span>
               {onApplyQuickItem && (
                 <Button
                   size="xs"
@@ -579,7 +579,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                     onClose();
                   }}
                 >
-                  Add to Bill
+                  {tLang('ui.add_to_bill')}
                 </Button>
               )}
             </div>

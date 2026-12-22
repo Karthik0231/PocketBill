@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +19,7 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
   currentMode,
   onSelectMode,
 }) => {
+  const { t: uiText } = useTranslation();
   const modes: {
     id: ExperienceMode;
     title: string;
@@ -27,7 +29,7 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
   }[] = [
     {
       id: 'simple',
-      title: 'Simple Mode',
+      title: uiText('ui.simple_mode_1'),
       badge: 'Speed / Kiosk',
       desc: 'Minimal interface designed for maximum speed. Streamlined controls without distractions.',
       features: [
@@ -39,7 +41,7 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
     },
     {
       id: 'standard',
-      title: 'Standard Mode (Recommended)',
+      title: uiText('ui.standard_mode_recommended_1'),
       badge: 'Everyday Retail',
       desc: 'The ideal balance for Indian Kirana, Supermarkets, Pharmacies, and Retail Stores.',
       features: [
@@ -51,7 +53,7 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
     },
     {
       id: 'advanced',
-      title: 'Advanced Mode',
+      title: uiText('ui.advanced_mode_1'),
       badge: 'Wholesale / B2B',
       desc: 'Expanded controls for distributors, traders, and high-volume billing counters.',
       features: [
@@ -64,10 +66,10 @@ export const ExperienceModeModal: React.FC<ExperienceModeModalProps> = ({
   ];
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Select POS Experience Level" maxWidth="md">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.select_pos_experience_level')} maxWidth="md">
       <div className="space-y-4 text-xs">
         <p className="text-neutral-500">
-          Experience levels adjust the visible controls on your billing screen. All modes maintain 100% accurate Indian GST calculations and local data safety.
+          {uiText('ui.experience_levels_adjust_the_visible_controls')}
         </p>
 
         <div className="space-y-3">

@@ -165,11 +165,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     );
 
     if (alreadyCancelled) {
-      showToast('Invoice was already cancelled', 'warning');
+      showToast(tLang('ui.invoice_was_already_cancelled'), 'warning');
       return;
     }
 
-    showToast(`Invoice #${invoice.invoiceNumber} cancelled & inventory restored`, 'success');
+    showToast(`${tLang('notice.invoice_cancelled_and_stock_restored')}: ${invoice.invoiceNumber}`, 'success');
     auditInvoiceCancel(invoice.invoiceNumber, invoice.grandTotalPaise, reason);
     setViewingInvoice(null);
   };
@@ -337,30 +337,30 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       {/* Executive Invoice KPI Strip */}
       <div className="ledger-summary grid grid-cols-2 lg:grid-cols-4">
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Total Invoices</span>
+          <span className="pb-label">{tLang('ui.total_invoices')}</span>
           <div className="text-2xl font-bold text-content tabular-nums">{filteredInvoices.length}</div>
-          <span className="text-[11px] text-content-muted">In selected view</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.in_selected_view')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Total Billed</span>
+          <span className="pb-label">{tLang('ui.total_billed')}</span>
           <div className="text-2xl font-bold text-content tabular-nums">
             {formatCurrency(filteredInvoices.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.grandTotalPaise, 0))}
           </div>
-          <span className="text-[11px] text-content-muted">Excluding cancelled</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.excluding_cancelled')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Pending Due</span>
+          <span className="pb-label">{tLang('ui.pending_due')}</span>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
             {formatCurrency(filteredInvoices.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + i.balanceDuePaise, 0))}
           </div>
-          <span className="text-[11px] text-content-muted">Unsettled balance</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.unsettled_balance')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Paid Bills</span>
+          <span className="pb-label">{tLang('ui.paid_bills')}</span>
           <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
             {filteredInvoices.filter((i) => i.paymentStatus === 'paid' && i.status !== 'cancelled').length}
           </div>
-          <span className="text-[11px] text-content-muted">Fully settled</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.fully_settled')}</span>
         </div>
       </div>
 
@@ -423,9 +423,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         ]}
         emptyState={dateFilter !== 'all' || statusFilter !== 'all' ? {
           icon: FileText,
-          title: 'No invoices match this view',
-          description: 'Try a different date range or payment status.',
-          action: <Button size="sm" onClick={() => { setDateFilter('all'); setStatusFilter('all'); }}>Show all invoices</Button>,
+          title: tLang('ui.no_invoices_match_this_view'),
+          description: tLang('ui.try_a_different_date_range_or_payment_status'),
+          action: <Button size="sm" onClick={() => { setDateFilter('all'); setStatusFilter('all'); }}>{tLang('ui.show_all_invoices')}</Button>,
         } : {
           icon: FileText,
           title: tLang('invoices.empty_title'),

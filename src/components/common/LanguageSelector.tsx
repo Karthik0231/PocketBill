@@ -12,7 +12,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   variant = 'dark',
   compact = false,
 }) => {
-  const { locale, setLocale, supportedLocales } = useTranslation();
+  const { t: uiText, locale, setLocale, supportedLocales } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -44,8 +44,8 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-semibold transition-all ${buttonStyles}`}
-        title="Switch Interface Language"
-        aria-label="Language selection"
+        title={uiText('ui.switch_interface_language')}
+        aria-label={uiText('ui.language_selection')}
         aria-expanded={isOpen}
       >
         <Languages className="w-3.5 h-3.5 text-gold-300" />
@@ -63,14 +63,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           />
           <div className="absolute right-0 top-full mt-1.5 w-56 bg-surface-raised border border-border rounded-xl shadow-xl z-50 overflow-hidden text-content animate-in fade-in zoom-in-95 duration-100 py-1.5">
             <div className="px-3 py-1.5 border-b border-border text-[10px] font-bold uppercase tracking-wider text-content-muted">
-              Select Language
+              {uiText('ui.select_language')}
             </div>
 
             <div className="max-h-72 overflow-y-auto divide-y divide-border/60">
-              {/* Primary Complete Locales */}
               <div className="py-1">
                 {supportedLocales
-                  .filter((l) => l.isComplete)
                   .map((loc) => {
                     const isSelected = loc.code === locale;
                     return (
@@ -97,38 +95,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                   })}
               </div>
 
-              {/* Indic Language Previews */}
-              <div className="py-1">
-                <div className="px-3 py-1 text-[9px] font-semibold text-neutral-400 dark:text-neutral-500 uppercase">
-                  Other Indic Languages (Preview)
-                </div>
-                {supportedLocales
-                  .filter((l) => !l.isComplete)
-                  .map((loc) => {
-                    const isSelected = loc.code === locale;
-                    return (
-                      <button
-                        key={loc.code}
-                        type="button"
-                        onClick={() => {
-                          setLocale(loc.code as SupportedLocale);
-                          setIsOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 text-xs text-left transition-colors ${
-                          isSelected
-                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-bold'
-                            : 'hover:bg-surface-subtle text-content-muted'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>{loc.name}</span>
-                          <span className="text-[10px] text-neutral-400 font-normal">({loc.englishName})</span>
-                        </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-                      </button>
-                    );
-                  })}
-              </div>
+
             </div>
           </div>
         </>

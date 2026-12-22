@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { usePwa } from '@/context/PwaContext';
 import { Modal } from '@/components/ui/Modal';
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 
 export const PwaInstallModal: React.FC = () => {
+  const { t: uiText } = useTranslation();
   const { isInstallModalOpen, closeInstallGuide, canDirectInstall, promptInstall, isInstalled, platform } = usePwa();
   const [activeTab, setActiveTab] = useState<'auto' | 'android' | 'ios' | 'desktop'>('auto');
 
@@ -25,7 +27,7 @@ export const PwaInstallModal: React.FC = () => {
     <Modal
       isOpen={isInstallModalOpen}
       onClose={closeInstallGuide}
-      title="Install PocketBill on Your Device"
+      title={uiText('ui.install_pocketbill_on_your_device')}
       size="md"
     >
       <div className="space-y-4">
@@ -39,7 +41,7 @@ export const PwaInstallModal: React.FC = () => {
               {isInstalled ? 'PocketBill is already installed!' : 'PocketBill Progressive Web App'}
             </h4>
             <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5 leading-relaxed">
-              Launch directly from home screen or desktop. Works completely offline without internet.
+              {uiText('ui.launch_directly_from_home_screen_or_desktop_w')}
             </p>
           </div>
         </div>
@@ -48,18 +50,18 @@ export const PwaInstallModal: React.FC = () => {
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <WifiOff className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400 mb-1" />
-            <span className="text-[11px] font-bold block text-content">100% Offline</span>
-            <span className="text-[10px] text-neutral-500 block">Zero internet needed</span>
+            <span className="text-[11px] font-bold block text-content">{uiText('pos.offline_status')}</span>
+            <span className="text-[10px] text-neutral-500 block">{uiText('ui.zero_internet_needed')}</span>
           </div>
           <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <Zap className="w-4 h-4 mx-auto text-amber-500 mb-1" />
-            <span className="text-[11px] font-bold block text-content">Instant Launch</span>
-            <span className="text-[10px] text-neutral-500 block">No browser bars</span>
+            <span className="text-[11px] font-bold block text-content">{uiText('ui.instant_launch')}</span>
+            <span className="text-[10px] text-neutral-500 block">{uiText('ui.no_browser_bars')}</span>
           </div>
           <div className="p-2.5 rounded-lg bg-surface-subtle/60 border border-border/60">
             <ShieldCheck className="w-4 h-4 mx-auto text-blue-500 mb-1" />
-            <span className="text-[11px] font-bold block text-content">Data Safe</span>
-            <span className="text-[10px] text-neutral-500 block">Stored locally</span>
+            <span className="text-[11px] font-bold block text-content">{uiText('ui.data_safe')}</span>
+            <span className="text-[10px] text-neutral-500 block">{uiText('ui.stored_locally')}</span>
           </div>
         </div>
 
@@ -67,8 +69,8 @@ export const PwaInstallModal: React.FC = () => {
         {canDirectInstall && !isInstalled && (
           <div className="p-3 bg-neutral-900 dark:bg-neutral-950 rounded-xl text-white flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-white">Direct Installation Ready</p>
-              <p className="text-[11px] text-neutral-300">Click below to install in one tap</p>
+              <p className="text-xs font-bold text-white">{uiText('ui.direct_installation_ready')}</p>
+              <p className="text-[11px] text-neutral-300">{uiText('ui.click_below_to_install_in_one_tap')}</p>
             </div>
             <Button
               variant="primary"
@@ -77,7 +79,7 @@ export const PwaInstallModal: React.FC = () => {
               className="gap-1.5 shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
             >
               <Download className="w-4 h-4" />
-              <span>Install Now</span>
+              <span>{uiText('ui.install_now')}</span>
             </Button>
           </div>
         )}
@@ -107,7 +109,7 @@ export const PwaInstallModal: React.FC = () => {
               }`}
             >
               <Smartphone className="w-3.5 h-3.5 text-blue-600" />
-              <span>iPhone / iPad</span>
+              <span>{uiText('ui.iphone_ipad')}</span>
             </button>
             <button
               type="button"
@@ -119,7 +121,7 @@ export const PwaInstallModal: React.FC = () => {
               }`}
             >
               <Laptop className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
-              <span>PC / Mac</span>
+              <span>{uiText('ui.pc_mac')}</span>
             </button>
           </div>
 
@@ -128,61 +130,61 @@ export const PwaInstallModal: React.FC = () => {
             {selectedPlatform === 'android' && (
               <ol className="space-y-2 text-neutral-700 dark:text-neutral-300 list-decimal pl-4">
                 <li>
-                  Open <span className="font-semibold text-neutral-900 dark:text-white">PocketBill</span> in Chrome or Edge browser.
+                  {uiText('ui.open')} <span className="font-semibold text-neutral-900 dark:text-white">PocketBill</span> {uiText('ui.in_chrome_or_edge_browser')}
                 </li>
                 <li className="flex items-center gap-1.5 flex-wrap">
-                  Tap browser menu
+                  {uiText('ui.tap_browser_menu')}
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-700 font-bold">
-                    <MoreVertical className="w-3.5 h-3.5" /> 3 dots
+                    <MoreVertical className="w-3.5 h-3.5" /> {uiText('ui.3_dots')}
                   </span>
-                  in top-right corner.
+                  {uiText('ui.in_top_right_corner')}
                 </li>
                 <li className="flex items-center gap-1.5 flex-wrap">
-                  Tap
+                  {uiText('ui.tap')}
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    &quot;Install app&quot;
+                    {uiText('ui.quot_install_app_quot')}
                   </span>
                   or
                   <span className="font-bold text-content">
-                    &quot;Add to Home screen&quot;
+                    {uiText('ui.quot_add_to_home_screen_quot')}
                   </span>.
                 </li>
-                <li>Tap <span className="font-semibold text-neutral-900 dark:text-white">&quot;Install&quot;</span> to confirm.</li>
+                <li>{uiText('ui.tap')} <span className="font-semibold text-neutral-900 dark:text-white">{uiText('ui.quot_install_quot')}</span> {uiText('ui.to_confirm')}</li>
               </ol>
             )}
 
             {selectedPlatform === 'ios' && (
               <ol className="space-y-2 text-neutral-700 dark:text-neutral-300 list-decimal pl-4">
                 <li>
-                  Open <span className="font-semibold text-neutral-900 dark:text-white">PocketBill</span> in Safari browser.
+                  {uiText('ui.open')} <span className="font-semibold text-neutral-900 dark:text-white">PocketBill</span> {uiText('ui.in_safari_browser')}
                 </li>
                 <li className="flex items-center gap-1.5 flex-wrap">
-                  Tap Share button
+                  {uiText('ui.tap_share_button')}
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-700 font-bold text-blue-600">
-                    <Share className="w-3.5 h-3.5" /> Share
+                    <Share className="w-3.5 h-3.5" /> {uiText('common.share')}
                   </span>
-                  at bottom of screen.
+                  {uiText('ui.at_bottom_of_screen')}
                 </li>
                 <li className="flex items-center gap-1.5 flex-wrap">
-                  Scroll down and tap
+                  {uiText('ui.scroll_down_and_tap')}
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-700 font-bold text-neutral-900 dark:text-white">
-                    <PlusSquare className="w-3.5 h-3.5" /> Add to Home Screen
+                    <PlusSquare className="w-3.5 h-3.5" /> {uiText('ui.add_to_home_screen')}
                   </span>.
                 </li>
-                <li>Tap <span className="font-semibold text-neutral-900 dark:text-white">&quot;Add&quot;</span> in top-right corner.</li>
+                <li>{uiText('ui.tap')} <span className="font-semibold text-neutral-900 dark:text-white">{uiText('ui.quot_add_quot')}</span> {uiText('ui.in_top_right_corner')}</li>
               </ol>
             )}
 
             {selectedPlatform === 'desktop' && (
               <ol className="space-y-2 text-neutral-700 dark:text-neutral-300 list-decimal pl-4">
-                <li>Open this site in Chrome, Edge, or Brave on your PC or Mac.</li>
+                <li>{uiText('ui.open_this_site_in_chrome_edge_or_brave_on_you')}</li>
                 <li>
-                  Look for the <span className="font-bold text-emerald-700 dark:text-emerald-400">Install icon</span> on the right side of the address bar.
+                  {uiText('ui.look_for_the')} <span className="font-bold text-emerald-700 dark:text-emerald-400">{uiText('ui.install_icon')}</span> {uiText('ui.on_the_right_side_of_the_address_bar')}
                 </li>
                 <li>
-                  Or click browser menu <span className="font-bold">⋮ &gt; Save and share &gt; Install PocketBill</span>.
+                  {uiText('ui.or_click_browser_menu')} <span className="font-bold">{uiText('ui.save_and_share_install_pocketbill')}</span>.
                 </li>
-                <li>PocketBill opens in its own window with dedicated cash-counter shortcuts!</li>
+                <li>{uiText('ui.pocketbill_opens_in_its_own_window_with_dedic')}</li>
               </ol>
             )}
           </div>
@@ -191,12 +193,12 @@ export const PwaInstallModal: React.FC = () => {
         {/* Footer actions */}
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={closeInstallGuide}>
-            Close
+            {uiText('btn.close')}
           </Button>
           {!isInstalled && canDirectInstall && (
             <Button variant="primary" size="sm" onClick={promptInstall} className="gap-1.5 bg-emerald-700 hover:bg-emerald-600">
               <Download className="w-4 h-4" />
-              <span>Install App</span>
+              <span>{uiText('pos.install_app')}</span>
             </Button>
           )}
         </div>

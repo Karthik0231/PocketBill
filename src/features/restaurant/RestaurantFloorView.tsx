@@ -76,12 +76,12 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
     e.preventDefault();
     const tableNumber = newTableNo.trim();
     if (!tableNumber) {
-      showToast('Enter a table number (e.g. T1 or Parcel-1)', 'error');
+      showToast(tLang('ui.enter_a_table_number_e_g_t1_or_parcel_1'), 'error');
       return;
     }
     const existing = tables.find((t) => t.tableNumber.toLowerCase() === tableNumber.toLowerCase());
     if (existing) {
-      showToast(`Table ${tableNumber} already exists`, 'error');
+      showToast(`${tLang('notice.table_already_exists')}: ${tableNumber}`, 'error');
       return;
     }
     const id = await db.diningTables.add({
@@ -91,7 +91,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
     });
     setSelectedTableId(Number(id));
     setNewTableNo('');
-    showToast(`Added table ${tableNumber}`, 'success');
+    showToast(`${tLang('notice.table_added')}: ${tableNumber}`, 'success');
   };
 
   const ensureActiveOrder = async (table: DiningTable): Promise<RunningOrder> => {
@@ -119,7 +119,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const handleAddItemToTable = async (product: Product) => {
     if (!selectedTable) {
-      showToast('Select or add a table first', 'error');
+      showToast(tLang('ui.select_or_add_a_table_first'), 'error');
       return;
     }
     await db.transaction('rw', db.diningTables, db.runningOrders, async () => {
@@ -173,7 +173,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const handleFireKot = async (isReprint = false) => {
     if (!selectedTable || !activeOrder || activeOrder.items.length === 0) {
-      showToast('Add items to the table before firing KOT', 'error');
+      showToast(tLang('ui.add_items_to_the_table_before_firing_kot'), 'error');
       return;
     }
     const itemsToPrint = isReprint
@@ -181,7 +181,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       : activeOrder.items.filter((i) => !i.kotPrinted);
 
     if (itemsToPrint.length === 0) {
-      showToast('No new unprinted items. Use Reprint KOT if needed.', 'info');
+      showToast(tLang('ui.no_new_unprinted_items_use_reprint_kot_if_nee'), 'info');
       return;
     }
 
@@ -231,20 +231,20 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         const bytes = new EscPosBuilder().init().text(formatted).feed(3).cut().toBytes();
         const sent = await printerService.sendRawBytes(bytes);
         if (sent) {
-          showToast(`KOT #${ticketNumber} printed to thermal printer`, 'success');
+          showToast(`${tLang('notice.kitchen_ticket_printed')}: ${ticketNumber}`, 'success');
           return;
         }
       } catch (err: any) {
-        showToast(`KOT saved, printer error: ${err?.message || err}`, 'error');
+        showToast(`${tLang('notice.kitchen_ticket_saved_but_printing_failed')}: ${err?.message || err}`, 'error');
         return;
       }
     }
-    showToast(`KOT #${ticketNumber} · Preview ready`, 'info');
+    showToast(`${tLang('notice.kitchen_ticket_preview_ready')}: ${ticketNumber}`, 'info');
   };
 
   const handleBillTable = async () => {
     if (!selectedTable || !activeOrder || activeOrder.items.length === 0) {
-      showToast('No items on this table to bill', 'error');
+      showToast(tLang('ui.no_items_on_this_table_to_bill'), 'error');
       return;
     }
     try {
@@ -258,7 +258,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       return;
     }
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-    showToast(`Loaded ${selectedTable.tableNumber} into POS billing`, 'success');
+    showToast(`${tLang('notice.table_loaded_for_billing')}: ${selectedTable.tableNumber}`, 'success');
     onNavigate?.('billing');
   };
 
@@ -279,7 +279,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       return true;
     });
     if (!released) return showToast(tLang('service.changed'), 'warning');
-    showToast(`Table ${selectedTable.tableNumber} marked available`, 'success');
+    showToast(`${tLang('notice.table_available')}: ${selectedTable.tableNumber}`, 'success');
   };
 
   const splitShares = useMemo(
@@ -304,18 +304,18 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
         <form onSubmit={handleAddTable} className="floor-setup">
           <Input
-            required aria-label="Table" value={newTableNo}
+            required aria-label={tLang('customers.table_view')} value={newTableNo}
             onChange={(e) => setNewTableNo(e.target.value)}
-            placeholder="Table e.g. T1 or Parcel-1"
+            placeholder={tLang('ui.table_e_g_t1_or_parcel_1')}
             className="w-40"
           />
           <Input
             type="number"
             min={1}
             max={30}
-            required aria-label="Seats" step={1} value={newTableCap}
+            required aria-label={tLang('ui.seats')} step={1} value={newTableCap}
             onChange={(e) => setNewTableCap(e.target.value)}
-            placeholder="Seats"
+            placeholder={tLang('ui.seats')}
             className="w-20"
           />
           <Button type="submit" size="sm" className="gap-1.5">
@@ -329,7 +329,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       <div className="floor-plan">
         {tables.length === 0 ? (
           <div className="col-span-full p-8 text-center rounded-xl border border-dashed border-border-strong text-sm text-neutral-500">
-            No tables configured yet. Add your first table (e.g. T1, T2, Parcel-1) above.
+            {tLang('ui.no_tables_configured_yet_add_your_first_table')}
           </div>
         ) : (
           tables.map((table) => {
@@ -391,14 +391,14 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 <Input
                   value={menuSearch}
                   onChange={(e) => setMenuSearch(e.target.value)}
-                  placeholder="Search menu items..."
+                  placeholder={tLang('ui.search_menu_items')}
                   className="pl-9"
                 />
               </div>
               <Input
                 value={modifierInput}
                 onChange={(e) => setModifierInput(e.target.value)}
-                placeholder="Kitchen note (e.g. Less spicy)"
+                placeholder={tLang('ui.kitchen_note_e_g_less_spicy')}
                 className="sm:w-52"
               />
             </div>
@@ -421,7 +421,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               ))}
               {filteredMenu.length === 0 && (
                 <div className="col-span-full py-6 text-center text-xs text-neutral-500">
-                  No menu items found. Add items in Products first.
+                  {tLang('ui.no_menu_items_found_add_items_in_products_fir')}
                 </div>
               )}
             </div>
@@ -433,10 +433,10 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <div>
                   <h2 className="font-bold text-base text-content">
-                    {selectedTable.tableNumber} Order
+                    {selectedTable.tableNumber} {tLang('ui.order')}
                   </h2>
                   <span className="text-[11px] text-neutral-500">
-                    Status: {selectedTable.status}
+                    {tLang('ui.status')} {selectedTable.status}
                   </span>
                 </div>
                 {selectedTable.status !== 'available' && (
@@ -450,7 +450,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {!activeOrder || activeOrder.items.length === 0 ? (
                   <p className="text-xs text-neutral-500 py-6 text-center">
-                    Tap menu items on the left to add to {selectedTable.tableNumber}.
+                    {tLang('ui.tap_menu_items_on_the_left_to_add_to')} {selectedTable.tableNumber}.
                   </p>
                 ) : (
                   activeOrder.items.map((item) => (
@@ -469,7 +469,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                         </div>
                         {item.modifiers && item.modifiers.length > 0 && (
                           <div className="text-[10px] text-amber-600 dark:text-amber-400">
-                            Note: {item.modifiers.join(', ')}
+                            {tLang('ui.note')} {item.modifiers.join(', ')}
                           </div>
                         )}
                         <div className="text-[11px] text-neutral-500">
@@ -567,7 +567,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         <div className="bg-surface-raised border border-border rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase text-content-muted">
-              Latest KOT Thermal Preview
+              {tLang('ui.latest_kot_thermal_preview')}
             </span>
             <Button variant="outline" size="sm" onClick={() => {
               const ticket = window.open('', '_blank', 'width=420,height=640');

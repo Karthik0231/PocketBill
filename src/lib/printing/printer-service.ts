@@ -314,22 +314,41 @@ export class PrinterService {
   /**
    * Send binary ESC/POS byte payload over connected hardware
    */
-  public async sendRawBytes(bytes: Uint8Array): Promise<boolean> {
+  private printTail: Promise<void> = Promise.resolve();
+
+  public sendRawBytes(bytes: Uint8Array): Promise<boolean> {
+    // Keep kitchen tickets and receipts from interleaving on the same printer.
+    const target = this.bluetoothCharacteristic ?? this.usbDevice;
+    const job = this.printTail.then(() => {
+      if (!target || target !== (this.bluetoothCharacteristic ?? this.usbDevice)) return false;
+      return this.writeReceipt(bytes);
+    });
+    this.printTail = job.then(() => undefined, () => undefined);
+    return job;
+  }
+
+  private async writeReceipt(bytes: Uint8Array): Promise<boolean> {
     // 1. Direct Bluetooth
-    if (this.bluetoothCharacteristic && this.bluetoothDevice?.gatt?.connected) {
+    if (this.bluetoothCharacteristic) {
+      if (!this.bluetoothDevice?.gatt?.connected) return false;
       // Write in 128-byte chunks with 20ms delays to avoid buffer overflow on small thermal printers
+      const connection = this.bluetoothCharacteristic;
       const chunkSize = 128;
       for (let i = 0; i < bytes.length; i += chunkSize) {
         const chunk = bytes.slice(i, i + chunkSize);
-        try {
-          if (this.bluetoothCharacteristic.properties?.writeWithoutResponse && typeof this.bluetoothCharacteristic.writeValueWithoutResponse === 'function') {
-            await this.bluetoothCharacteristic.writeValueWithoutResponse(chunk);
-          } else {
-            await this.bluetoothCharacteristic.writeValue(chunk);
+        const channel = this.bluetoothCharacteristic;
+        if (channel !== connection || !this.bluetoothDevice?.gatt?.connected) return false;
+        if (channel.properties?.writeWithoutResponse && typeof channel.writeValueWithoutResponse === 'function') {
+          try {
+            await channel.writeValueWithoutResponse(chunk);
+          } catch (error) {
+            if (!channel.properties.write || !channel.writeValueWithResponse) throw error;
+            await channel.writeValueWithResponse(chunk);
           }
-        } catch {
-          // Fallback if writeWithoutResponse threw error
-          await this.bluetoothCharacteristic.writeValue(chunk);
+        } else if (channel.writeValueWithResponse) {
+          await channel.writeValueWithResponse(chunk);
+        } else {
+          await channel.writeValue(chunk);
         }
         await new Promise((r) => setTimeout(r, 20));
       }
@@ -338,8 +357,8 @@ export class PrinterService {
 
     // 2. Direct WebUSB
     if (this.usbDevice && this.usbDevice.opened && this.usbEndpointNumber !== null) {
-      await this.usbDevice.transferOut(this.usbEndpointNumber, bytes);
-      return true;
+      const result = await this.usbDevice.transferOut(this.usbEndpointNumber, bytes);
+      return result.status === 'ok' && result.bytesWritten === bytes.byteLength;
     }
 
     return false;

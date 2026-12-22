@@ -18,9 +18,18 @@ describe('Block 1 (D2): Multilingual Engine and Indic Retail Utilities', () => {
     expect(codes).toContain('gu');
     expect(codes).toContain('bn');
 
-    // en, hi, kn must be complete
-    const complete = SUPPORTED_LOCALES.filter((l) => l.isComplete).map((l) => l.code);
-    expect(complete).toEqual(['en', 'hi', 'kn']);
+    expect(SUPPORTED_LOCALES.every(locale => locale.isComplete)).toBe(true);
+  });
+
+  it.each(SUPPORTED_LOCALES)('keeps all labels and variables in $code', ({ code }) => {
+    const translations = LOCALES[code];
+    const tokens = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+    expect(Object.keys(translations).sort()).toEqual(Object.keys(LOCALES.en).sort());
+    const broken = Object.entries(LOCALES.en).filter(([key, english]) => {
+      const value = translations[key];
+      return !value.trim() || /<unk>|\uFFFD/.test(value) || tokens(english) !== tokens(value);
+    });
+    expect(broken).toEqual([]);
   });
 
   it('contains essential POS and retail navigation keys in en, hi, kn', () => {

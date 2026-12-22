@@ -199,7 +199,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
           {/* Mobile Last Backup Indicator in More Drawer */}
           <div className="col-span-3 flex items-center justify-between p-2.5 rounded-xl border border-border bg-surface-subtle">
-            <span className="text-xs font-medium text-content">Database Backup Status:</span>
+            <span className="text-xs font-medium text-content">{tLang('ui.database_backup_status')}</span>
             <BackupBadge />
           </div>
 
@@ -212,7 +212,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               className="flex items-center justify-center gap-2 p-3 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 text-center transition-colors col-span-3 font-bold text-xs"
             >
               <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Install PocketBill App (Offline POS)</span>
+              <span>{tLang('ui.install_pocketbill_app_offline_pos')}</span>
             </button>
           )}
 
@@ -225,7 +225,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           >
             <HelpCircle className="w-4 h-4 text-brand-600 dark:text-brand-400" />
             <span className="text-xs font-bold text-content">
-              Shopkeeper User Guide & Assistance
+              {tLang('ui.shopkeeper_user_guide_assistance')}
             </span>
           </button>
         </div>

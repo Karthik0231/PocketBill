@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { db } from '@/lib/database/db';
 import { IndustryType } from '@/types/models';
@@ -25,6 +26,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t: uiText } = useTranslation();
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
 
@@ -106,7 +108,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
         },
       });
 
-      showToast(`Configured for ${activePreset.name}!`, 'success');
+      showToast(`${uiText('notice.business_configured')}: ${activePreset.name}`, 'success');
       onClose();
     } catch (err: any) {
       console.error('Failed to apply preset:', err);
@@ -117,11 +119,11 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Indian Retail Industry Setup Wizard" size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.indian_retail_industry_setup_wizard')} size="xl">
       <div className="space-y-5">
         <div>
           <p className="text-xs text-neutral-500">
-            Select your business type to instantly optimize default units, GST tax rates, decimal precision, and billing layout for your counter.
+            {uiText('ui.select_your_business_type_to_instantly_optimi')}
           </p>
         </div>
 
@@ -158,7 +160,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
                 </div>
 
                 <div className="mt-2.5 pt-2 border-t border-border flex justify-between text-[10px] text-neutral-500">
-                  <span>Unit: {preset.defaultUnit}</span>
+                  <span>{uiText('ui.unit_1')} {preset.defaultUnit}</span>
                   <span>GST: {preset.defaultGstRate}%</span>
                 </div>
               </button>
@@ -171,29 +173,29 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-              <span>Applied Configuration: {activePreset.name}</span>
+              <span>{uiText('ui.applied_configuration')} {activePreset.name}</span>
             </span>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-300">
-              Mode: {activePreset.experienceMode.toUpperCase()}
+              {uiText('ui.mode')} {activePreset.experienceMode.toUpperCase()}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div className="p-2 bg-surface-raised rounded-lg border border-border">
-              <p className="text-[11px] text-neutral-500">Default Unit</p>
+              <p className="text-[11px] text-neutral-500">{uiText('ui.default_unit')}</p>
               <p className="font-bold text-content">{activePreset.defaultUnit}</p>
             </div>
             <div className="p-2 bg-surface-raised rounded-lg border border-border">
-              <p className="text-[11px] text-neutral-500">Pricing Mode</p>
+              <p className="text-[11px] text-neutral-500">{uiText('ui.pricing_mode')}</p>
               <p className="font-bold text-content capitalize">{activePreset.defaultPricingType} GST</p>
             </div>
             <div className="p-2 bg-surface-raised rounded-lg border border-border">
-              <p className="text-[11px] text-neutral-500">Default GST Rate</p>
+              <p className="text-[11px] text-neutral-500">{uiText('ui.default_gst_rate')}</p>
               <p className="font-bold text-content">{activePreset.defaultGstRate}%</p>
             </div>
             <div className="p-2 bg-surface-raised rounded-lg border border-border">
-              <p className="text-[11px] text-neutral-500">Decimals</p>
-              <p className="font-bold text-content">{activePreset.quantityDecimals} Places</p>
+              <p className="text-[11px] text-neutral-500">{uiText('ui.decimals')}</p>
+              <p className="font-bold text-content">{activePreset.quantityDecimals} {uiText('ui.places')}</p>
             </div>
           </div>
 
@@ -205,7 +207,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
               className="rounded text-brand-700 focus:ring-brand-500"
             />
             <span>
-              Add {activePreset.starterProducts.length} starter sample products to catalog ({activePreset.starterProducts.map((p) => p.name.split(' ')[0]).join(', ')}...)
+              {uiText('salon.add_stylist')} {activePreset.starterProducts.length} {uiText('ui.starter_sample_products_to_catalog')}{activePreset.starterProducts.map((p) => p.name.split(' ')[0]).join(', ')}...)
             </span>
           </label>
         </div>
@@ -213,7 +215,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
         {/* Footer Actions */}
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button
             size="sm"
@@ -221,7 +223,7 @@ export const OnboardingWizardModal: React.FC<OnboardingWizardModalProps> = ({
             disabled={isApplying}
             className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
           >
-            <span>Apply {activePreset.name} Settings</span>
+            <span>{uiText('ui.apply')} {activePreset.name} {uiText('nav.settings')}</span>
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>

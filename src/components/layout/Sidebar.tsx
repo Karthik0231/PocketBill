@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React from 'react';
 import {
   LayoutDashboard,
@@ -33,18 +34,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleQuickBill,
   onOpenHelp,
 }) => {
+  const { t: uiText } = useTranslation();
   const { settings } = useSettings();
   const { showToast } = useToast();
 
   const navItems = [
-    { id: 'billing', label: 'New Bill (POS)', icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: 'Products & Stock', icon: Package },
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'invoices', label: 'Invoice History', icon: FileText },
-    { id: 'reports', label: 'Reports & GST', icon: BarChart3 },
-    { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'help', label: 'Help & User Guide', icon: HelpCircle },
+    { id: 'billing', label: uiText('ui.new_bill_pos'), icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
+    { id: 'overview', label: uiText('nav.overview'), icon: LayoutDashboard },
+    { id: 'products', label: uiText('nav.products'), icon: Package },
+    { id: 'customers', label: uiText('nav.customers'), icon: Users },
+    { id: 'invoices', label: uiText('nav.invoices'), icon: FileText },
+    { id: 'reports', label: uiText('nav.reports'), icon: BarChart3 },
+    { id: 'settings', label: uiText('nav.settings'), icon: Settings },
+    { id: 'help', label: uiText('ui.help_user_guide'), icon: HelpCircle },
   ];
 
   const handleQuickBackup = async () => {
@@ -52,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       const json = await exportDatabaseToJson();
       const date = new Date().toISOString().split('T')[0];
       downloadFile(json, `PocketBill_Backup_${date}.json`, 'application/json');
-      showToast('Local database backup exported successfully!', 'success');
+      showToast(uiText('ui.local_database_backup_exported_successfully'), 'success');
     } catch (e: any) {
       showToast('Export failed: ' + e.message, 'error');
     }
@@ -71,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               PocketBill
             </span>
             <span className="text-[10px] text-brand-700 dark:text-brand-400 font-semibold uppercase tracking-wider block">
-              POS & Invoicing
+              {uiText('ui.pos_invoicing')}
             </span>
           </div>
         </div>
@@ -88,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <div className="flex items-center gap-2">
               <Zap className={`w-4 h-4 ${isQuickBill ? 'text-amber-500 fill-amber-500' : 'text-amber-600 dark:text-amber-400'}`} />
-              <span>Quick Bill Mode</span>
+              <span>{uiText('pos.quick_bill')}</span>
             </div>
             <span className={`text-[10px] px-1.5 py-0.5 rounded ${isQuickBill ? 'bg-amber-500 text-white font-bold' : 'bg-neutral-200 dark:bg-neutral-700'}`}>
               {isQuickBill ? 'ON' : 'OFF'}
@@ -143,14 +145,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <button
             onClick={handleQuickBackup}
-            title="Download full JSON backup of local database"
+            title={uiText('ui.download_full_json_backup_of_local_database')}
             className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
         </div>
         <p className="text-[10px] text-neutral-400 dark:text-neutral-500">
-          100% Offline • IndexedDB Persistent
+          {uiText('ui.100_offline_indexeddb_persistent')}
         </p>
       </div>
     </aside>

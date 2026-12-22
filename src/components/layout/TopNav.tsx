@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { Moon, Sun, Keyboard, ShieldCheck, Zap, HelpCircle } from 'lucide-react';
@@ -17,6 +18,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   isQuickBill,
   onToggleQuickBill,
 }) => {
+  const { t: uiText } = useTranslation();
   const { settings, updateSettings } = useSettings();
 
   const toggleTheme = () => {
@@ -61,23 +63,23 @@ export const TopNav: React.FC<TopNavProps> = ({
               ? 'bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300'
               : 'bg-surface-subtle border-border text-neutral-700 dark:text-neutral-300 hover:bg-border/60 hover:text-content'
           }`}
-          title="Toggle instant Quick Bill mode"
+          title={uiText('ui.toggle_instant_quick_bill_mode')}
         >
           <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-amber-500 fill-amber-500' : ''}`} />
-          <span className="hidden sm:inline">Quick Bill</span>
+          <span className="hidden sm:inline">{uiText('pos.quick_bill_short')}</span>
         </button>
 
         {/* Offline Badge */}
         <div className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
           <ShieldCheck className="w-3 h-3 text-emerald-500" />
-          <span>Local Storage</span>
+          <span>{uiText('ui.local_storage')}</span>
         </div>
 
         {/* Keyboard shortcuts */}
         <button
           onClick={onOpenShortcuts}
           className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
-          title="Keyboard Shortcuts"
+          title={uiText('ui.keyboard_shortcuts')}
         >
           <Keyboard className="w-4 h-4" />
         </button>
@@ -87,7 +89,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             onClick={onOpenHelp}
             className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
-            title="Shopkeeper Help & User Guide"
+            title={uiText('ui.shopkeeper_help_user_guide')}
           >
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -97,7 +99,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         <button
           onClick={toggleTheme}
           className="p-2 rounded-lg text-neutral-500 hover:text-content dark:hover:text-neutral-200 hover:bg-surface-subtle transition-colors"
-          title="Toggle light/dark theme"
+          title={uiText('ui.toggle_light_dark_theme_1')}
         >
           {settings.ui.theme === 'dark' ? (
             <Sun className="w-4 h-4 text-amber-400" />

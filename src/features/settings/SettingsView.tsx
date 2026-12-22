@@ -192,34 +192,34 @@ export const SettingsView: React.FC = () => {
     if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
       const isGranted = await navigator.storage.persist();
       if (isGranted) {
-        showToast('Persistent storage granted! Browser will protect PocketBill data.', 'success');
+        showToast(tLang('ui.persistent_storage_granted_browser_will_prote'), 'success');
       } else {
-        showToast('Browser could not grant persistence. Regular JSON backups recommended.', 'info');
+        showToast(tLang('ui.browser_could_not_grant_persistence_regular_j'), 'info');
       }
       loadStorageMetrics();
     } else {
-      showToast('Storage persistence API not supported on this browser.', 'warning');
+      showToast(tLang('ui.storage_persistence_api_not_supported_on_this'), 'warning');
     }
   };
 
   const handleExportInvoicesCsv = async () => {
     const list = await db.invoices.toArray();
     if (list.length === 0) {
-      showToast('No invoices found to export', 'info');
+      showToast(tLang('ui.no_invoices_found_to_export'), 'info');
       return;
     }
     exportInvoicesToCsv(list);
-    showToast(`Exported ${list.length} invoices to CSV`, 'success');
+    showToast(`${tLang('notice.invoices_exported_to_csv')}: ${list.length}`, 'success');
   };
 
   const handleExportProductsCsv = async () => {
     const list = await db.products.toArray();
     if (list.length === 0) {
-      showToast('No products found to export', 'info');
+      showToast(tLang('ui.no_products_found_to_export'), 'info');
       return;
     }
     exportProductsToCsv(list);
-    showToast(`Exported ${list.length} products to CSV`, 'success');
+    showToast(`${tLang('notice.products_exported_to_csv')}: ${list.length}`, 'success');
   };
 
   const handleSave = async () => {
@@ -230,7 +230,7 @@ export const SettingsView: React.FC = () => {
     }
     try {
       await updateSettings(formData);
-      showToast('Settings saved successfully', 'success');
+      showToast(tLang('ui.settings_saved_successfully'), 'success');
     } catch (e: any) {
       showToast('Error saving settings: ' + e.message, 'error');
     }
@@ -241,7 +241,7 @@ export const SettingsView: React.FC = () => {
       const json = await exportDatabaseToJson();
       const dateStr = new Date().toISOString().split('T')[0];
       downloadFile(json, `PocketBill_Backup_${dateStr}.json`, 'application/json');
-      showToast('Backup JSON downloaded successfully', 'success');
+      showToast(tLang('ui.backup_json_downloaded_successfully'), 'success');
       loadStorageMetrics();
     } catch (e: any) {
       showToast('Backup export failed: ' + e.message, 'error');
@@ -351,7 +351,7 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleClearDemoData = async () => {
-    if (window.confirm('Remove unchanged, unused sample products and customers? Sales and drafts will be preserved.')) {
+    if (window.confirm(tLang('ui.remove_unchanged_unused_sample_products_and_c'))) {
       const count = await clearDemoData();
       showToast('Sample records removed · ' + count, 'info');
     }
@@ -359,12 +359,12 @@ export const SettingsView: React.FC = () => {
 
   const handleFactoryReset = async () => {
     if (
-      window.confirm('FACTORY RESET: This will wipe all local products, customers, and invoice history from IndexedDB. Are you sure?')
+      window.confirm(tLang('ui.factory_reset_this_will_wipe_all_local_produc'))
     ) {
       await resetDatabase();
       const fresh = await db.settings.get('current');
       if (fresh) setFormData(fresh);
-      showToast('Application reset to factory defaults', 'info');
+      showToast(tLang('ui.application_reset_to_factory_defaults'), 'info');
     }
   };
 
@@ -375,10 +375,10 @@ export const SettingsView: React.FC = () => {
         <div>
           <h2 className="font-bold text-sm sm:text-base text-content flex items-center gap-1.5">
             <Store className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-            <span>Store Configuration & Preferences</span>
+            <span>{tLang('ui.store_configuration_preferences')}</span>
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Current Industry: <strong className="capitalize">{formData.billing.industry || 'Kirana'}</strong> • Mode: <strong className="capitalize">{formData.billing.experienceMode || 'Standard'}</strong>
+            {tLang('ui.current_industry')} <strong className="capitalize">{formData.billing.industry || 'Kirana'}</strong> {tLang('ui.mode_1')} <strong className="capitalize">{formData.billing.experienceMode || 'Standard'}</strong>
           </p>
         </div>
 
@@ -390,7 +390,7 @@ export const SettingsView: React.FC = () => {
             className="gap-1.5 border-border text-content hover:bg-surface-subtle font-semibold"
           >
             <Sliders className="w-3.5 h-3.5 text-brand-600" />
-            <span>Customize Pack & Layout</span>
+            <span>{tLang('ui.customize_pack_layout')}</span>
           </Button>
 
           <Button
@@ -400,7 +400,7 @@ export const SettingsView: React.FC = () => {
             className="gap-1.5 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-brand-50/50 dark:bg-brand-950/20 hover:bg-brand-100 font-semibold"
           >
             <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-            <span>Setup Wizard</span>
+            <span>{tLang('ui.setup_wizard')}</span>
           </Button>
         </div>
       </div>
@@ -414,7 +414,7 @@ export const SettingsView: React.FC = () => {
           { id: 'invoice', label: tLang('settings.tab_invoice'), icon: FileText },
           { id: 'tax', label: tLang('settings.tab_tax'), icon: Percent },
           { id: 'billing', label: tLang('settings.tab_billing'), icon: Sliders },
-          { id: 'security', label: 'Security & PIN', icon: ShieldCheck },
+          { id: 'security', label: tLang('ui.security_pin'), icon: ShieldCheck },
           { id: 'data', label: tLang('settings.tab_data'), icon: HardDrive },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -460,10 +460,10 @@ export const SettingsView: React.FC = () => {
                 <div>
                   <h4 className="font-bold text-sm text-content flex items-center gap-1.5">
                     <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                    <span>Business Domain & Industry Pack</span>
+                    <span>{tLang('ui.business_domain_industry_pack')}</span>
                   </h4>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    Click to switch your business pack. This adapts product terminology, invoices, and specialized counters.
+                    {tLang('ui.click_to_switch_your_business_pack_this_adapt')}
                   </p>
                 </div>
                 <Button
@@ -473,7 +473,7 @@ export const SettingsView: React.FC = () => {
                   className="shrink-0 text-xs gap-1 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-surface-raised"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                  <span>Setup Wizard</span>
+                  <span>{tLang('ui.setup_wizard')}</span>
                 </Button>
               </div>
 
@@ -490,7 +490,7 @@ export const SettingsView: React.FC = () => {
                           ...prev,
                           billing: { ...prev.billing, industry: pack.id as import('@/types/models').IndustryType },
                         }));
-                        showToast(`Switched business pack to ${pack.name}`, 'success');
+                        showToast(`${tLang('notice.business_type_changed')}: ${pack.name}`, 'success');
                       }}
                       className={`p-2.5 rounded-lg border text-left flex flex-col justify-between transition-all ${
                         isCurrent
@@ -602,7 +602,7 @@ export const SettingsView: React.FC = () => {
                   onChange={e => setFormData({ ...formData, business: {
                     ...formData.business, trustPan: e.target.value.toUpperCase(),
                   } })} />
-                <Input label="80G · URN" value={formData.business.registration80G || ''}
+                <Input label={tLang('ui.80g_urn')} value={formData.business.registration80G || ''}
                   onChange={e => setFormData({ ...formData, business: {
                     ...formData.business, registration80G: e.target.value.toUpperCase(),
                   } })} />
@@ -638,8 +638,8 @@ export const SettingsView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <Input
-                label="Bank Name"
-                placeholder="e.g. HDFC Bank"
+                label={tLang('ui.bank_name')}
+                placeholder={tLang('ui.e_g_hdfc_bank')}
                 value={formData.business.bankDetails?.bankName || ''}
                 onChange={(e) =>
                   setFormData({
@@ -656,7 +656,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="Account Number"
+                label={tLang('ui.account_number')}
                 placeholder="e.g. 50200012345678"
                 value={formData.business.bankDetails?.accountNumber || ''}
                 onChange={(e) =>
@@ -674,7 +674,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="IFSC Code"
+                label={tLang('ui.ifsc_code')}
                 placeholder="e.g. HDFC0001234"
                 maxLength={11}
                 autoCapitalize="characters"
@@ -714,7 +714,7 @@ export const SettingsView: React.FC = () => {
 
             <div className="pt-2 flex items-center justify-between gap-3">
               <span className="text-xs text-neutral-500">
-                Print a counter UPI QR standee poster for customers to scan &amp; pay.
+                {tLang('ui.print_a_counter_upi_qr_standee_poster_for_cus')}
               </span>
               <Button
                 type="button"
@@ -728,7 +728,7 @@ export const SettingsView: React.FC = () => {
                 }}
               >
                 <Printer className="w-3.5 h-3.5 mr-1.5" />
-                <span>Print Shop UPI Standee</span>
+                <span>{tLang('ui.print_shop_upi_standee')}</span>
               </Button>
             </div>
           </div>
@@ -738,12 +738,12 @@ export const SettingsView: React.FC = () => {
         {activeTab === 'invoice' && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
-              Invoice Formatting & Numbering
+              {tLang('ui.invoice_formatting_numbering')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <Input
-                label="Invoice Prefix"
+                label={tLang('ui.invoice_prefix')}
                 value={formData.invoice.prefix}
                 onChange={(e) =>
                   setFormData({
@@ -754,7 +754,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="Next Invoice Sequence #"
+                label={tLang('ui.next_invoice_sequence')}
                 type="number"
                 min="1"
                 value={formData.invoice.nextNumber}
@@ -768,7 +768,7 @@ export const SettingsView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Default Receipt Format
+                  {tLang('ui.default_receipt_format')}
                 </label>
                 <select
                   className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
@@ -780,15 +780,15 @@ export const SettingsView: React.FC = () => {
                     })
                   }
                 >
-                  <option value="80mm">80mm Thermal (Standard POS)</option>
-                  <option value="58mm">58mm Thermal (Compact Pocket POS)</option>
-                  <option value="a4">A4 Full Sheet (Tax Invoice)</option>
+                  <option value="80mm">{tLang('ui.80mm_thermal_standard_pos')}</option>
+                  <option value="58mm">{tLang('ui.58mm_thermal_compact_pocket_pos')}</option>
+                  <option value="a4">{tLang('ui.a4_full_sheet_tax_invoice')}</option>
                 </select>
               </div>
             </div>
 
             <Input
-              label="Invoice Footer Note"
+              label={tLang('ui.invoice_footer_note')}
               value={formData.invoice.invoiceFooterText}
               onChange={(e) =>
                 setFormData({
@@ -800,7 +800,7 @@ export const SettingsView: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Terms & Conditions
+                {tLang('ui.terms_conditions')}
               </label>
               <textarea
                 rows={3}
@@ -828,7 +828,7 @@ export const SettingsView: React.FC = () => {
                   }
                   className="w-4 h-4 accent-brand-600 rounded"
                 />
-                <span>Show HSN / SAC Codes</span>
+                <span>{tLang('ui.show_hsn_sac_codes')}</span>
               </label>
 
               <label className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
@@ -843,7 +843,7 @@ export const SettingsView: React.FC = () => {
                   }
                   className="w-4 h-4 accent-brand-600 rounded"
                 />
-                <span>Show GSTIN on Receipt</span>
+                <span>{tLang('ui.show_gstin_on_receipt')}</span>
               </label>
 
               <label className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300">
@@ -858,7 +858,7 @@ export const SettingsView: React.FC = () => {
                   }
                   className="w-4 h-4 accent-brand-600 rounded"
                 />
-                <span>Print Bank / UPI Info</span>
+                <span>{tLang('ui.print_bank_upi_info')}</span>
               </label>
             </div>
           </div>
@@ -868,25 +868,25 @@ export const SettingsView: React.FC = () => {
         {activeTab === 'tax' && (
           <div className="space-y-4">
             <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
-              Goods and Services Tax (GST) Engine Settings
+              {tLang('ui.goods_and_services_tax_gst_engine_settings')}
             </h3>
 
             <div className="p-3.5 bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 rounded-lg text-xs space-y-1">
               <span className="font-semibold text-brand-900 dark:text-brand-300 block">
-                Statutory Notice:
+                {tLang('ui.statutory_notice')}
               </span>
               <p className="text-content-muted">
-                Tax calculation rules are configurable. Please verify applicable GST rates, invoice numbering rules, and thresholds with your tax advisor.
+                {tLang('ui.tax_calculation_rules_are_configurable_please')}
               </p>
             </div>
 
             <div className="flex items-center justify-between py-2 border-b border-border">
               <div>
                 <span className="text-xs font-semibold text-content">
-                  Enable GST Calculations
+                  {tLang('ui.enable_gst_calculations')}
                 </span>
                 <p className="text-[11px] text-neutral-500">
-                  When disabled, bills are created without tax breakdowns
+                  {tLang('ui.when_disabled_bills_are_created_without_tax_b')}
                 </p>
               </div>
               <input
@@ -905,7 +905,7 @@ export const SettingsView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Default Product Pricing Mode
+                  {tLang('ui.default_product_pricing_mode')}
                 </label>
                 <select
                   className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
@@ -917,14 +917,14 @@ export const SettingsView: React.FC = () => {
                     })
                   }
                 >
-                  <option value="exclusive">Tax Exclusive (+ GST calculated on top)</option>
-                  <option value="inclusive">Tax Inclusive (GST included in retail price)</option>
+                  <option value="exclusive">{tLang('ui.tax_exclusive_gst_calculated_on_top')}</option>
+                  <option value="inclusive">{tLang('ui.tax_inclusive_gst_included_in_retail_price')}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                  Default GST Slab
+                  {tLang('ui.default_gst_slab')}
                 </label>
                 <select
                   className="w-full rounded-lg border border-border-strong bg-surface-raised text-content text-sm h-9 px-3"
@@ -952,17 +952,17 @@ export const SettingsView: React.FC = () => {
           <div className="space-y-5">
             <div>
               <h3 className="text-sm font-semibold text-content pb-1">
-                Point of Sale Experience Level
+                {tLang('ui.point_of_sale_experience_level')}
               </h3>
               <p className="text-xs text-neutral-500 mb-3">
-                Configure your billing screen complexity to match your store counter workflow:
+                {tLang('ui.configure_your_billing_screen_complexity_to_m')}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: 'simple', title: 'Simple Mode', badge: 'Kiosk / Fast Food', desc: 'Minimal controls, large touch counter, instant payment. Hides discounts & charges.' },
-                  { id: 'standard', title: 'Standard Mode', badge: 'Retail / Kirana', desc: 'Complete product catalogue, customer Khata, bill discounts, round-off, and GST summary.' },
-                  { id: 'advanced', title: 'Advanced Mode', badge: 'Wholesale / B2B', desc: 'Inline price edits, Interstate IGST toggles, delivery/packaging fees, and HSN codes.' },
+                  { id: 'simple', title: tLang('ui.simple_mode_1'), badge: 'Kiosk / Fast Food', desc: 'Minimal controls, large touch counter, instant payment. Hides discounts & charges.' },
+                  { id: 'standard', title: tLang('ui.standard_mode'), badge: 'Retail / Kirana', desc: 'Complete product catalogue, customer Khata, bill discounts, round-off, and GST summary.' },
+                  { id: 'advanced', title: tLang('ui.advanced_mode_1'), badge: 'Wholesale / B2B', desc: 'Inline price edits, Interstate IGST toggles, delivery/packaging fees, and HSN codes.' },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -974,7 +974,7 @@ export const SettingsView: React.FC = () => {
                       };
                       setFormData(next);
                       updateSettings(next);
-                      showToast(`POS Mode set to ${m.title}`, 'info');
+                      showToast(`${tLang('notice.billing_mode')}: ${m.title}`, 'info');
                     }}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       (formData.billing.experienceMode || 'standard') === m.id
@@ -993,16 +993,16 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <h3 className="text-sm font-semibold text-content pb-2 border-b border-border pt-2">
-              Point of Sale Operation Controls
+              {tLang('ui.point_of_sale_operation_controls')}
             </h3>
 
             <div className="space-y-3 divide-y divide-border text-xs">
               <div className="flex items-center justify-between py-2">
                 <div>
                   <span className="font-semibold text-content">
-                    Track Inventory Automatically
+                    {tLang('ui.track_inventory_automatically')}
                   </span>
-                  <p className="text-neutral-500">Auto-deduct stock when invoice is finalized</p>
+                  <p className="text-neutral-500">{tLang('ui.auto_deduct_stock_when_invoice_is_finalized')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1020,9 +1020,9 @@ export const SettingsView: React.FC = () => {
               <div className="flex items-center justify-between py-2">
                 <div>
                   <span className="font-semibold text-content">
-                    Allow Negative Stock
+                    {tLang('ui.allow_negative_stock')}
                   </span>
-                  <p className="text-neutral-500">Allow billing even when stock reaches 0</p>
+                  <p className="text-neutral-500">{tLang('ui.allow_billing_even_when_stock_reaches_0')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1040,9 +1040,9 @@ export const SettingsView: React.FC = () => {
               <div className="flex items-center justify-between py-2">
                 <div>
                   <span className="font-semibold text-content">
-                    Allow Price Editing in POS
+                    {tLang('ui.allow_price_editing_in_pos')}
                   </span>
-                  <p className="text-neutral-500">Cashier can edit unit prices during billing</p>
+                  <p className="text-neutral-500">{tLang('ui.cashier_can_edit_unit_prices_during_billing')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1061,9 +1061,9 @@ export const SettingsView: React.FC = () => {
                 <div>
                   <span className="font-semibold text-content flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4 text-brand-600" />
-                    <span>Virtual Digital Voice Soundbox</span>
+                    <span>{tLang('ui.virtual_digital_voice_soundbox')}</span>
                   </span>
-                  <p className="text-neutral-500">Offline speech voice announces payment amount on successful checkout</p>
+                  <p className="text-neutral-500">{tLang('ui.offline_speech_voice_announces_payment_amount')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1082,9 +1082,9 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center justify-between py-2 pl-6">
                   <div>
                     <span className="font-semibold text-content">
-                      Soundbox Voice Language
+                      {tLang('ui.soundbox_voice_language')}
                     </span>
-                    <p className="text-neutral-500">Language for spoken payment announcements</p>
+                    <p className="text-neutral-500">{tLang('ui.language_for_spoken_payment_announcements')}</p>
                   </div>
                   <select
                     className="rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-8 px-2.5"
@@ -1096,11 +1096,11 @@ export const SettingsView: React.FC = () => {
                       })
                     }
                   >
-                    <option value="en-IN">English (India)</option>
-                    <option value="hi-IN">Hindi (हिंदी)</option>
-                    <option value="ta-IN">Tamil (தமிழ்)</option>
-                    <option value="te-IN">Telugu (తెలుగు)</option>
-                    <option value="mr-IN">Marathi (मराठी)</option>
+                    <option value="en-IN">{tLang('ui.english_india')}</option>
+                    <option value="hi-IN">{tLang('ui.hindi')}</option>
+                    <option value="ta-IN">{tLang('ui.tamil')}</option>
+                    <option value="te-IN">{tLang('ui.telugu')}</option>
+                    <option value="mr-IN">{tLang('ui.marathi')}</option>
                   </select>
                 </div>
               )}
@@ -1108,9 +1108,9 @@ export const SettingsView: React.FC = () => {
               <div className="flex items-center justify-between py-2">
                 <div>
                   <span className="font-semibold text-content">
-                    Display MRP & Customer Savings on Bill
+                    {tLang('ui.display_mrp_customer_savings_on_bill')}
                   </span>
-                  <p className="text-neutral-500">Prints "You Saved ₹XX (X%)" prominently on receipts</p>
+                  <p className="text-neutral-500">{tLang('ui.prints_you_saved_xx_x_prominently_on_receipts')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1132,9 +1132,9 @@ export const SettingsView: React.FC = () => {
               <div className="flex items-center justify-between py-2">
                 <div>
                   <span className="font-semibold text-content">
-                    Audio Feedback
+                    {tLang('ui.audio_feedback')}
                   </span>
-                  <p className="text-neutral-500">Chime on bill checkout and item add</p>
+                  <p className="text-neutral-500">{tLang('ui.chime_on_bill_checkout_and_item_add')}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -1152,9 +1152,9 @@ export const SettingsView: React.FC = () => {
               <div className="flex items-center justify-between py-2 border-t border-border">
                 <div>
                   <span className="font-semibold text-content">
-                    Application Text Size (Accessibility)
+                    {tLang('ui.application_text_size_accessibility')}
                   </span>
-                  <p className="text-neutral-500">Increase font sizes across POS and forms for easier counter viewing</p>
+                  <p className="text-neutral-500">{tLang('ui.increase_font_sizes_across_pos_and_forms_for')}</p>
                 </div>
                 <select
                   className="rounded-lg border border-border-strong bg-surface-raised text-content text-xs h-8 px-2.5 font-medium"
@@ -1166,8 +1166,8 @@ export const SettingsView: React.FC = () => {
                     })
                   }
                 >
-                  <option value="normal">Normal (Standard)</option>
-                  <option value="large">Large (High Readability)</option>
+                  <option value="normal">{tLang('ui.normal_standard')}</option>
+                  <option value="large">{tLang('ui.large_high_readability')}</option>
                 </select>
               </div>
             </div>
@@ -1180,10 +1180,10 @@ export const SettingsView: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border">
               <div>
                 <h3 className="text-sm font-semibold text-content">
-                  Storage Intelligence & Data Management
+                  {tLang('ui.storage_intelligence_data_management')}
                 </h3>
                 <p className="text-xs text-neutral-500">
-                  Inspect real IndexedDB storage footprint, configure browser persistence, and export safety backups.
+                  {tLang('ui.inspect_real_indexeddb_storage_footprint_conf')}
                 </p>
               </div>
 
@@ -1192,7 +1192,7 @@ export const SettingsView: React.FC = () => {
                   {storageMetrics.isPersisted ? (
                     <Pill variant="success" size="sm" className="gap-1.5 font-semibold">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Persistent Storage Active</span>
+                      <span>{tLang('ui.persistent_storage_active')}</span>
                     </Pill>
                   ) : (
                     <Button
@@ -1200,10 +1200,10 @@ export const SettingsView: React.FC = () => {
                       variant="outline"
                       onClick={handleRequestPersistence}
                       className="text-xs py-1 h-7 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 bg-amber-50/50 hover:bg-amber-100"
-                      title="Ask browser to protect IndexedDB data from automatic cleanup under storage pressure"
+                      title={tLang('ui.ask_browser_to_protect_indexeddb_data_from_au')}
                     >
                       <ShieldAlert className="w-3.5 h-3.5 text-amber-600 mr-1" />
-                      <span>Enable Persistent Storage</span>
+                      <span>{tLang('ui.enable_persistent_storage')}</span>
                     </Button>
                   )}
                 </div>
@@ -1219,16 +1219,16 @@ export const SettingsView: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <h4 className="font-bold text-sm text-content">
-                      PocketBill Offline App (PWA)
+                      {tLang('ui.pocketbill_offline_app_pwa')}
                     </h4>
                     {isInstalled ? (
                       <Pill variant="success" size="sm" className="gap-1 font-bold">
                         <CheckCircle2 className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
-                        <span>Installed</span>
+                        <span>{tLang('ui.installed')}</span>
                       </Pill>
                     ) : (
                       <Pill variant="warning" size="sm" className="gap-1 font-bold">
-                        <span>Web Browser Mode</span>
+                        <span>{tLang('ui.web_browser_mode')}</span>
                       </Pill>
                     )}
                   </div>
@@ -1257,7 +1257,7 @@ export const SettingsView: React.FC = () => {
                   onClick={openInstallGuide}
                   className="gap-1.5 shrink-0 text-xs"
                 >
-                  <span>Installation Guide</span>
+                  <span>{tLang('ui.installation_guide')}</span>
                 </Button>
               )}
             </div>
@@ -1265,40 +1265,40 @@ export const SettingsView: React.FC = () => {
             {/* Storage Usage Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
-                <p className="text-[11px] text-neutral-500 font-medium">Product Catalog</p>
+                <p className="text-[11px] text-neutral-500 font-medium">{tLang('ui.product_catalog')}</p>
                 <p className="text-lg font-bold text-content">
                   {storageMetrics?.productsCount || 0}{tLang('pos.items')}</p>
                 <p className="text-[10px] text-neutral-400">
-                  ~{storageMetrics?.productsSizeKB || 0} KB data
+                  ~{storageMetrics?.productsSizeKB || 0} {tLang('ui.kb_data')}
                 </p>
               </div>
 
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
-                <p className="text-[11px] text-neutral-500 font-medium">Invoices & Bills</p>
+                <p className="text-[11px] text-neutral-500 font-medium">{tLang('ui.invoices_bills')}</p>
                 <p className="text-lg font-bold text-content">
-                  {storageMetrics?.invoicesCount || 0} bills
+                  {storageMetrics?.invoicesCount || 0} {tLang('ui.bills')}
                 </p>
                 <p className="text-[10px] text-neutral-400">
-                  ~{storageMetrics?.invoicesSizeKB || 0} KB data
+                  ~{storageMetrics?.invoicesSizeKB || 0} {tLang('ui.kb_data')}
                 </p>
               </div>
 
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
-                <p className="text-[11px] text-neutral-500 font-medium">Customers & Khata</p>
+                <p className="text-[11px] text-neutral-500 font-medium">{tLang('ui.customers_khata')}</p>
                 <p className="text-lg font-bold text-content">
                   {storageMetrics?.customersCount || 0}{tLang('nav.customers')}</p>
                 <p className="text-[10px] text-neutral-400">
-                  {storageMetrics?.khataCount || 0} txns (~{storageMetrics?.customersSizeKB || 0} KB)
+                  {storageMetrics?.khataCount || 0} {tLang('ui.txns')}{storageMetrics?.customersSizeKB || 0} {tLang('ui.kb')}
                 </p>
               </div>
 
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
-                <p className="text-[11px] text-neutral-500 font-medium">Est. PocketBill Footprint</p>
+                <p className="text-[11px] text-neutral-500 font-medium">{tLang('ui.est_pocketbill_footprint')}</p>
                 <p className="text-lg font-bold text-brand-700 dark:text-brand-400">
                   ~{storageMetrics?.totalAppSizeKB || 0} KB
                 </p>
                 <p className="text-[10px] text-neutral-400">
-                  Logo: ~{storageMetrics?.logoSizeKB || 0} KB
+                  {tLang('ui.logo')}{storageMetrics?.logoSizeKB || 0} KB
                 </p>
               </div>
             </div>
@@ -1309,10 +1309,10 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                     <HardDrive className="w-4 h-4 text-emerald-600" />
-                    <span>Browser-Reported Storage Quota</span>
+                    <span>{tLang('ui.browser_reported_storage_quota')}</span>
                   </span>
                   <span className="text-neutral-500">
-                    {storageEstimate.usageMB} MB used of ~{storageEstimate.quotaMB} MB available (
+                    {storageEstimate.usageMB} {tLang('ui.mb_used_of')}{storageEstimate.quotaMB} {tLang('ui.mb_available')}
                     {Math.max(0.01, (storageEstimate.usageMB / storageEstimate.quotaMB) * 100).toFixed(2)}%)
                   </span>
                 </div>
@@ -1325,7 +1325,7 @@ export const SettingsView: React.FC = () => {
                   />
                 </div>
                 <p className="text-[11px] text-neutral-400">
-                  * Note: Browser-reported quota includes cached PWA application shell, fonts, and IndexedDB data.
+                  {tLang('ui.note_browser_reported_quota_includes_cached')}
                 </p>
               </div>
             )}
@@ -1339,11 +1339,11 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
                   <span>
-                    <strong>Backup Notice:</strong> No backup saved in the last 24 hours. Export an encrypted or standard backup now to ensure complete offline safety.
+                    <strong>{tLang('ui.backup_notice')}</strong> {tLang('ui.no_backup_saved_in_the_last_24_hours_export_a')}
                   </span>
                 </div>
                 <Button size="xs" variant="primary" onClick={handleExportBackup} className="shrink-0 bg-red-700 hover:bg-red-800 text-white font-semibold">
-                  Backup Now
+                  {tLang('ui.backup_now')}
                 </Button>
               </div>
             )}
@@ -1352,9 +1352,9 @@ export const SettingsView: React.FC = () => {
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-bold">Zero-Cloud Offline Invariant:</span>
+                <span className="font-bold">{tLang('ui.zero_cloud_offline_invariant')}</span>
                 <p>
-                  All business data lives 100% on your device. Clearing browser history or website cookies may delete local IndexedDB tables. Download regular JSON safety backups to your phone, pendrive, or PC!
+                  {tLang('ui.all_business_data_lives_100_on_your_device_cl')}
                 </p>
               </div>
             </div>
@@ -1363,9 +1363,9 @@ export const SettingsView: React.FC = () => {
             <div className="p-3 bg-surface-subtle border border-border rounded-xl flex items-start gap-2.5 text-xs text-neutral-700 dark:text-neutral-300">
               <ShieldAlert className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
-                <span className="font-semibold text-content">iOS / Mobile Safari Storage Notice:</span>
+                <span className="font-semibold text-content">{tLang('ui.ios_mobile_safari_storage_notice')}</span>
                 <p className="text-neutral-500">
-                  Apple WebKit may automatically purge IndexedDB data after 7 days without user interaction. To ensure permanent data safety, enable Persistent Storage above, add PocketBill to your Home Screen, and export regular offline backups.
+                  {tLang('ui.apple_webkit_may_automatically_purge_indexedd')}
                 </p>
               </div>
             </div>
@@ -1373,19 +1373,19 @@ export const SettingsView: React.FC = () => {
             {/* Backup & Export Hub */}
             <div className="space-y-2 pt-1">
               <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 block">
-                Data Backup & Spreadsheet Exports
+                {tLang('ui.data_backup_spreadsheet_exports')}
               </span>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-content">
-                      Full System JSON Backup
+                      {tLang('ui.full_system_json_backup')}
                     </span>
-                    <span className="text-[10px] text-neutral-400">v2.0 Compatible</span>
+                    <span className="text-[10px] text-neutral-400">{tLang('ui.v2_0_compatible')}</span>
                   </div>
                   <p className="text-[11px] text-neutral-500">
-                    Saves all products, customers, invoices, Khata ledgers, and cash drawer history in one file.
+                    {tLang('ui.saves_all_products_customers_invoices_khata_l')}
                   </p>
                   <Button
                     variant="primary"
@@ -1395,19 +1395,19 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Full Backup (.json)</span>
+                    <span>{tLang('ui.download_full_backup_json')}</span>
                   </Button>
                 </div>
 
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-content">
-                      Restore System from Backup
+                      {tLang('ui.restore_system_from_backup')}
                     </span>
-                    <span className="text-[10px] text-neutral-400">Safe Merge</span>
+                    <span className="text-[10px] text-neutral-400">{tLang('ui.safe_merge')}</span>
                   </div>
                   <p className="text-[11px] text-neutral-500">
-                    Upload a previously saved PocketBill JSON backup to restore all business data.
+                    {tLang('ui.upload_a_previously_saved_pocketbill_json_bac')}
                   </p>
                   <input
                     ref={fileInputRef}
@@ -1424,7 +1424,7 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Upload className="w-4 h-4" />
-                    <span>Select & Restore File (.json / .pbenc)</span>
+                    <span>{tLang('ui.select_restore_file_json_pbenc')}</span>
                   </Button>
                 </div>
 
@@ -1432,12 +1432,12 @@ export const SettingsView: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-content flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-brand-600" />
-                      <span>AES-256 Encrypted Backup</span>
+                      <span>{tLang('ui.aes_256_encrypted_backup')}</span>
                     </span>
-                    <span className="text-[10px] text-brand-600 font-semibold">Protected</span>
+                    <span className="text-[10px] text-brand-600 font-semibold">{tLang('ui.protected')}</span>
                   </div>
                   <p className="text-[11px] text-neutral-500">
-                    Encrypts all business tables with PBKDF2 (200k rounds) and AES-GCM before file download.
+                    {tLang('ui.encrypts_all_business_tables_with_pbkdf2_200k')}
                   </p>
                   <Button
                     variant="primary"
@@ -1450,7 +1450,7 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5 bg-accent hover:bg-accent-hover text-white"
                   >
                     <Lock className="w-4 h-4 text-gold-300" />
-                    <span>Export Encrypted (.pbenc)</span>
+                    <span>{tLang('ui.export_encrypted_pbenc')}</span>
                   </Button>
 
                   <Button
@@ -1465,21 +1465,21 @@ export const SettingsView: React.FC = () => {
                         `PocketBill_CounterSync_${today}.json`,
                         'application/json'
                       );
-                      showToast(`Exported ${pkg.invoices.length} bills for counter/phone sync`, 'success');
+                      showToast(`${tLang('notice.bills_exported_for_synchronization')}: ${pkg.invoices.length}`, 'success');
                     }}
                     className="gap-1.5 mt-1"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Export Today&apos;s Counter Sync (.json)</span>
+                    <span>{tLang('ui.export_today_s_counter_sync_json')}</span>
                   </Button>
                 </div>
 
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <span className="text-xs font-bold text-content block">
-                    Export Invoices to CSV
+                    {tLang('ui.export_invoices_to_csv')}
                   </span>
                   <p className="text-[11px] text-neutral-500">
-                    Spreadsheet of all invoices with customer details, taxable breakdown, and GST.
+                    {tLang('ui.spreadsheet_of_all_invoices_with_customer_det')}
                   </p>
                   <Button
                     variant="outline"
@@ -1489,16 +1489,16 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Invoices Spreadsheet (.csv)</span>
+                    <span>{tLang('ui.invoices_spreadsheet_csv')}</span>
                   </Button>
                 </div>
 
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
                   <span className="text-xs font-bold text-content block">
-                    Export Products to CSV
+                    {tLang('ui.export_products_to_csv')}
                   </span>
                   <p className="text-[11px] text-neutral-500">
-                    Inventory list with selling price, cost price, GST rates, HSN, and stock quantity.
+                    {tLang('ui.inventory_list_with_selling_price_cost_price')}
                   </p>
                   <Button
                     variant="outline"
@@ -1508,7 +1508,7 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Products Spreadsheet (.csv)</span>
+                    <span>{tLang('ui.products_spreadsheet_csv')}</span>
                   </Button>
                 </div>
               </div>
@@ -1516,7 +1516,7 @@ export const SettingsView: React.FC = () => {
 
             {/* Clear Data & Reset */}
             <div className="pt-3 border-t border-border space-y-2.5">
-              <span className="text-xs font-bold text-rose-600 block">Danger Zone</span>
+              <span className="text-xs font-bold text-rose-600 block">{tLang('ui.danger_zone')}</span>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
@@ -1525,7 +1525,7 @@ export const SettingsView: React.FC = () => {
                   className="text-content-muted text-xs"
                 >
                   <Trash2 className="w-3.5 h-3.5 mr-1" />
-                  <span>Clear Demo Products & Customers</span>
+                  <span>{tLang('ui.clear_demo_products_customers')}</span>
                 </Button>
 
                 <Button
@@ -1535,7 +1535,7 @@ export const SettingsView: React.FC = () => {
                   className="text-xs"
                 >
                   <RefreshCw className="w-3.5 h-3.5 mr-1" />
-                  <span>Factory Reset Database</span>
+                  <span>{tLang('ui.factory_reset_database')}</span>
                 </Button>
               </div>
             </div>
@@ -1606,23 +1606,22 @@ export const SettingsView: React.FC = () => {
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div className="flex items-center gap-2">
                 <HardDrive className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-content">Restore Dry-Run Preview</h3>
+                <h3 className="text-base font-bold text-content">{tLang('ui.restore_dry_run_preview')}</h3>
               </div>
               <Pill variant="warning" size="sm" className="font-bold">
-                Pre-Validation Complete
+                {tLang('ui.pre_validation_complete')}
               </Pill>
             </div>
 
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-xs space-y-1">
               <p className="font-bold text-amber-950 dark:text-amber-200">
-                Review Incoming Data Counts
+                {tLang('ui.review_incoming_data_counts')}
               </p>
               <p className="text-amber-900/90 dark:text-amber-300">
-                Backup file date: <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> (DB v{backupPreview.version}, size: {importFileSizeMB} MB).
-                No changes have been written to IndexedDB.
+                {tLang('ui.backup_file_date')} <strong>{new Date(backupPreview.exportedAt).toLocaleString()}</strong> {tLang('ui.db_v')}{backupPreview.version}{tLang('ui.size')} {importFileSizeMB} {tLang('ui.mb_no_changes_have_been_written_to_indexeddb')}
               </p>
               <p className="text-[11px] text-amber-800 dark:text-amber-400">
-                Safety snapshot will be saved in separate IndexedDB database (<code className="font-mono">PocketBill_SafetySnapshots</code>) and auto-downloaded before any overwrite.
+                {tLang('ui.safety_snapshot_will_be_saved_in_separate_ind')}<code className="font-mono">{tLang('ui.pocketbill_safetysnapshots')}</code>{tLang('ui.and_auto_downloaded_before_any_overwrite')}
               </p>
             </div>
 
@@ -1631,7 +1630,7 @@ export const SettingsView: React.FC = () => {
               <div className="p-3 bg-brand-50 dark:bg-brand-950/40 border border-brand-300 dark:border-brand-800 rounded-xl text-xs space-y-2">
                 <div className="flex items-center justify-between font-semibold text-brand-900 dark:text-brand-200">
                   <span className="capitalize">
-                    {restoreProgress.phase}: Table &quot;{restoreProgress.table}&quot;
+                    {restoreProgress.phase}{tLang('ui.table_quot')}{restoreProgress.table}{tLang('ui.quot')}
                   </span>
                   <span>{restoreProgress.percentage}%</span>
                 </div>
@@ -1642,7 +1641,7 @@ export const SettingsView: React.FC = () => {
                   />
                 </div>
                 <div className="text-[11px] text-brand-700 dark:text-brand-300 text-right tabular-nums">
-                  {restoreProgress.processed.toLocaleString()} / {restoreProgress.total.toLocaleString()} records
+                  {restoreProgress.processed.toLocaleString()} / {restoreProgress.total.toLocaleString()} {tLang('ui.records')}
                 </div>
               </div>
             )}
@@ -1653,8 +1652,8 @@ export const SettingsView: React.FC = () => {
                 <thead className="bg-surface-subtle border-b border-border text-content-muted">
                   <tr>
                     <th className="p-2 font-semibold">{tLang('customers.table_view')}</th>
-                    <th className="p-2 font-semibold text-right">Current Records</th>
-                    <th className="p-2 font-semibold text-right text-emerald-700 dark:text-emerald-400">After Restore</th>
+                    <th className="p-2 font-semibold text-right">{tLang('ui.current_records')}</th>
+                    <th className="p-2 font-semibold text-right text-emerald-700 dark:text-emerald-400">{tLang('ui.after_restore')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

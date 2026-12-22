@@ -56,7 +56,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
   const handleSavePurchase = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!billDate || !supplierName.trim() || !billNumber.trim() || !selectedProduct || qtyNum <= 0 || ratePaise <= 0) {
-      showToast('Enter supplier, bill number, product, quantity and rate.', 'error');
+      showToast(tLang('ui.enter_supplier_bill_number_product_quantity_a'), 'error');
       return;
     }
 
@@ -153,7 +153,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         }
       );
 
-      showToast(`Purchase #${billNumber.trim()} recorded & stock updated`, 'success');
+      showToast(`${tLang('notice.purchase_recorded_and_stock_updated')}: ${billNumber.trim()}`, 'success');
       setBillNumber('');
       setQty('1');
       setPurchaseRateRupees('');
@@ -166,15 +166,15 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Purchase Entry & Supplier Ledger" maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.purchase_entry_supplier_ledger')} maxWidth="lg">
       <div className="space-y-4 text-xs">
         <form onSubmit={handleSavePurchase} className="space-y-3 p-3.5 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
-                label="Supplier / Distributor Name *"
+                label={tLang('ui.supplier_distributor_name')}
                 list="supplier-list"
-                placeholder="e.g. Metro Cash & Carry"
+                placeholder={tLang('ui.e_g_metro_cash_carry')}
                 value={supplierName}
                 onChange={(e) => {
                   setSupplierName(e.target.value);
@@ -189,7 +189,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
               </datalist>
             </div>
             <Input
-              label="Supplier GSTIN (for Input Tax Credit)"
+              label={tLang('ui.supplier_gstin_for_input_tax_credit')}
               placeholder="27AABCU9603R1ZM"
               value={supplierGstin}
               onChange={(e) => setSupplierGstin(e.target.value.toUpperCase())}
@@ -197,10 +197,10 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Input label="Supplier Bill No *" placeholder="PUR-001" value={billNumber} onChange={(e) => setBillNumber(e.target.value)} />
-            <Input label="Bill Date" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />
+            <Input label={tLang('ui.supplier_bill_no')} placeholder="PUR-001" value={billNumber} onChange={(e) => setBillNumber(e.target.value)} />
+            <Input label={tLang('ui.bill_date')} type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Product *</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">{tLang('ui.product')}</label>
               <select
                 value={selectedProductId}
                 onChange={(e) => {
@@ -213,7 +213,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
                 }}
                 className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
-                <option value="">Select product...</option>
+                <option value="">{tLang('ui.select_product')}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} ({p.stockQuantity} {p.unit})</option>
                 ))}
@@ -222,8 +222,8 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Input label="Qty *" type="number" step="any" min="0.01" value={qty} onChange={(e) => setQty(e.target.value)} />
-            <Input label="Cost Rate (₹) *" type="number" step="0.01" min="0" value={purchaseRateRupees} onChange={(e) => setPurchaseRateRupees(e.target.value)} />
+            <Input label={tLang('ui.qty_1')} type="number" step="any" min="0.01" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <Input label={tLang('ui.cost_rate')} type="number" step="0.01" min="0" value={purchaseRateRupees} onChange={(e) => setPurchaseRateRupees(e.target.value)} />
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">GST %</label>
               <select
@@ -237,7 +237,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
               </select>
             </div>
             <Input
-              label="Paid Now (₹)"
+              label={tLang('ui.paid_now')}
               type="number"
               step="0.01"
               min="0"
@@ -249,7 +249,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
 
           <div className="flex items-center justify-between pt-2 border-t border-border">
             <div className="text-neutral-600 dark:text-neutral-300">
-              Taxable: <strong>{formatCurrency(gstCalc.taxablePaise)}</strong> • GST: <strong>{formatCurrency(gstCalc.totalTaxPaise)}</strong> • Total: <strong className="text-brand-700 dark:text-brand-400">{formatCurrency(gstCalc.finalLineTotalPaise)}</strong>
+              {tLang('ui.taxable')} <strong>{formatCurrency(gstCalc.taxablePaise)}</strong> {tLang('ui.gst')} <strong>{formatCurrency(gstCalc.totalTaxPaise)}</strong> {tLang('ui.total')} <strong className="text-brand-700 dark:text-brand-400">{formatCurrency(gstCalc.finalLineTotalPaise)}</strong>
             </div>
             <Button type="submit" size="sm" disabled={isSaving} className="gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -261,7 +261,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         {/* Suppliers with Pending Payable */}
         {suppliers.some((s) => (s.outstandingPayablePaise || 0) > 0) && (
           <div className="space-y-1.5">
-            <h4 className="font-bold text-rose-700 dark:text-rose-400">Supplier Payables Due</h4>
+            <h4 className="font-bold text-rose-700 dark:text-rose-400">{tLang('ui.supplier_payables_due')}</h4>
             <div className="divide-y divide-border border border-rose-200 dark:border-rose-900/50 rounded-lg">
               {suppliers
                 .filter((s) => (s.outstandingPayablePaise || 0) > 0)
@@ -283,7 +283,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
                           } catch { showToast(tLang('common.error'), 'error'); }
                         }}
                       >
-                        Mark Paid
+                        {tLang('ui.mark_paid')}
                       </Button>
                     </div>
                   </div>
@@ -296,10 +296,10 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         <div className="space-y-1.5">
           <h4 className="font-bold text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
             <Truck className="w-3.5 h-3.5" />
-            <span>Recent Purchase Bills ({recentPurchases.length})</span>
+            <span>{tLang('ui.recent_purchase_bills')}{recentPurchases.length})</span>
           </h4>
           {recentPurchases.length === 0 ? (
-            <p className="text-neutral-400 py-2">No purchase entries recorded yet.</p>
+            <p className="text-neutral-400 py-2">{tLang('ui.no_purchase_entries_recorded_yet')}</p>
           ) : (
             <div className="max-h-40 overflow-y-auto divide-y divide-border border border-border rounded-lg">
               {recentPurchases.map((pur) => (

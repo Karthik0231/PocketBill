@@ -113,7 +113,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-booking',
               category: 'Navigation' as const,
-              title: 'Seva Booking (POS)',
+              title: t('ui.seva_booking_pos'),
               subtitle: 'Book sevas, generate sankalpa, print slips and tokens',
               icon: CalendarCheck,
               handler: () => onSelectView('temple_booking'),
@@ -121,7 +121,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-seva',
               category: 'Navigation' as const,
-              title: 'Seva Master',
+              title: t('temple.seva_master'),
               subtitle: 'Configure sevas, poojas, schedules and capacity',
               icon: Building2,
               handler: () => onSelectView('temple_seva'),
@@ -129,7 +129,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-donations',
               category: 'Navigation' as const,
-              title: 'Donations & Hundi',
+              title: t('ui.donations_hundi'),
               subtitle: 'Record donations, hundi count, 80G receipts',
               icon: Heart,
               handler: () => onSelectView('temple_donations'),
@@ -137,7 +137,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-devotees',
               category: 'Navigation' as const,
-              title: 'Devotees & Donors',
+              title: t('ui.devotees_donors'),
               subtitle: 'Devotee directory, family sankalpa, WhatsApp reminders',
               icon: Users,
               handler: () => onSelectView('temple_devotees'),
@@ -145,7 +145,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-priests-list',
               category: 'Navigation' as const,
-              title: "Priest's Daily List",
+              title: t('temple.daily_list'),
               subtitle: "Today's booked sevas, tokens, gothra and sankalpa",
               icon: ScrollText,
               handler: () => onSelectView('temple_priest_list'),
@@ -153,7 +153,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-temple-reports',
               category: 'Navigation' as const,
-              title: 'Temple Reports',
+              title: t('temple.reports'),
               subtitle: 'Seva collections, hundi reconciliation, 80G register',
               icon: BarChart3,
               handler: () => onSelectView('temple_reports'),
@@ -165,7 +165,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-restaurant-floor',
               category: 'Navigation' as const,
-              title: 'Restaurant Floor & KOT',
+              title: t('restaurant.title'),
               subtitle: 'Manage dining tables, running orders and KOT tickets',
               icon: UtensilsCrossed,
               handler: () => onSelectView('restaurant_floor'),
@@ -177,7 +177,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             {
               id: 'nav-salon-appointments',
               category: 'Navigation' as const,
-              title: 'Salon Appointments',
+              title: t('ui.salon_appointments'),
               subtitle: 'Stylist daily slots, bookings and commission summary',
               icon: Scissors,
               handler: () => onSelectView('salon_appointments'),
@@ -187,7 +187,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-suppliers',
         category: 'Navigation',
-        title: 'Suppliers & Purchase ITC',
+        title: t('suppliers.title'),
         subtitle: 'Distributor payables, purchase bills and input GST',
         icon: Truck,
         handler: () => onSelectView('suppliers'),
@@ -195,7 +195,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-billing',
         category: 'Navigation',
-        title: 'Billing Terminal (POS)',
+        title: t('ui.billing_terminal_pos'),
         subtitle: 'Switch to active register',
         shortcut: 'F1',
         icon: ShoppingCart,
@@ -204,7 +204,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-products',
         category: 'Navigation',
-        title: 'Products & Inventory',
+        title: t('products.title'),
         subtitle: 'Catalogue, stock and prices',
         icon: Package,
         handler: () => onSelectView('products'),
@@ -212,7 +212,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-customers',
         category: 'Navigation',
-        title: 'Customers & Khata',
+        title: t('ui.customers_khata'),
         subtitle: 'Directory and ledger balances',
         icon: Users,
         handler: () => onSelectView('customers'),
@@ -220,7 +220,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-invoices',
         category: 'Navigation',
-        title: 'Invoice History',
+        title: t('nav.invoices'),
         subtitle: 'Past bills, refunds and duplicates',
         icon: FileText,
         handler: () => onSelectView('invoices'),
@@ -228,7 +228,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-reports',
         category: 'Navigation',
-        title: 'Reports & GST',
+        title: t('nav.reports'),
         subtitle: 'GSTR-1, tax summary and sales',
         icon: BarChart3,
         handler: () => onSelectView('reports'),
@@ -236,7 +236,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-settings',
         category: 'Navigation',
-        title: 'Settings & Hardware',
+        title: t('ui.settings_hardware'),
         subtitle: 'Printer, store details and tax setup',
         icon: Settings,
         handler: () => onSelectView('settings'),
@@ -244,7 +244,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'nav-help',
         category: 'Navigation',
-        title: 'Help Manual',
+        title: t('ui.help_manual'),
         subtitle: 'Operational tutorials and guide',
         icon: HelpCircle,
         handler: () => (onOpenHelp ? onOpenHelp() : onSelectView('help')),
@@ -254,7 +254,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'act-new-bill',
         category: 'Actions',
-        title: 'New Bill (Clear Active Cart)',
+        title: t('ui.new_bill_clear_active_cart'),
         subtitle: 'Reset cart to start a new sale',
         shortcut: 'Ctrl+N',
         icon: Plus,
@@ -265,7 +265,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'act-toggle-quick',
         category: 'Actions',
-        title: 'Toggle Quick Bill Mode',
+        title: t('ui.toggle_quick_bill_mode'),
         subtitle: 'High-speed barcode and cash billing',
         shortcut: 'Ctrl+B',
         icon: Zap,
@@ -276,7 +276,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'act-shortcuts',
         category: 'Actions',
-        title: 'View Keyboard Shortcuts',
+        title: t('ui.view_keyboard_shortcuts'),
         subtitle: 'Complete list of shortcut keys',
         shortcut: '?',
         icon: Layers,
@@ -287,7 +287,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'act-guided-tour',
         category: 'Actions',
-        title: 'Guided Tour for First-Time Users',
+        title: t('ui.guided_tour_for_first_time_users'),
         subtitle: '3 steps: Add product, make bill, print/share',
         icon: HelpCircle,
         handler: () => {
@@ -307,7 +307,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       {
         id: 'act-theme',
         category: 'Settings',
-        title: 'Toggle Light / Dark Theme',
+        title: t('ui.toggle_light_dark_theme'),
         subtitle: 'Currently ' + settings.ui.theme + ' mode',
         icon: settings.ui.theme === 'dark' ? Sun : Moon,
         handler: toggleTheme,

@@ -91,7 +91,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           >
             <div>
               <span className="font-semibold text-sm">{tLang('pos.walk_in')}</span>
-              <p className="text-xs text-neutral-500">Walk-in {tDomain('customer')}</p>
+              <p className="text-xs text-neutral-500">{tLang('ui.walk_in')} {tDomain('customer')}</p>
             </div>
             {!selectedCustomer && <UserCheck className="w-5 h-5 text-brand-600 dark:text-brand-400" />}
           </button>
@@ -119,11 +119,11 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                         {c.name}
                       </div>
                       <div className="text-[11px] text-neutral-500 flex items-center gap-2 mt-0.5">
-                        {c.phone && <span>Ph: {c.phone}</span>}
-                        {c.gstin && <span>• GST: {c.gstin}</span>}
+                        {c.phone && <span>{tLang('ui.ph')} {c.phone}</span>}
+                        {c.gstin && <span>{tLang('ui.gst')} {c.gstin}</span>}
                         {(c.loyaltyPoints || 0) > 0 && (
                           <span className="px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-semibold">
-                            {c.loyaltyPoints} pts
+                            {c.loyaltyPoints} {tLang('ui.pts')}
                           </span>
                         )}
                       </div>
@@ -144,11 +144,11 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                               onClose();
                             }
                           }}
-                          title="Repeat last bill for this customer"
+                          title={tLang('ui.repeat_last_bill_for_this_customer')}
                           className="px-2 py-1 rounded border border-border hover:bg-surface-subtle text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
                         >
                           <RotateCcw className="w-3 h-3" />
-                          <span>Repeat</span>
+                          <span>{tLang('ui.repeat')}</span>
                         </button>
                       )}
                       {isSelected && <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />}

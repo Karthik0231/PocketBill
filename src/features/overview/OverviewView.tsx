@@ -263,7 +263,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-content">{tLang('temple.today_summary')}</h3>
-              <p className="text-xs text-content-muted">Sevas, donations, and daily sankalpa schedule</p>
+              <p className="text-xs text-content-muted">{tLang('ui.sevas_donations_and_daily_sankalpa_schedule')}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => handleNavigate('temple_booking')}>
@@ -279,25 +279,25 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="pb-inset p-3.5">
-              <span className="pb-label">Seva Collections</span>
+              <span className="pb-label">{tLang('ui.seva_collections')}</span>
               <div className="mt-1 text-xl font-bold font-mono text-content tabular-nums">
                 {formatCurrency(todaySevaTotalPaise)}
               </div>
-              <span className="text-[11px] text-content-muted">{todayActiveBookings.length} bookings</span>
+              <span className="text-[11px] text-content-muted">{todayActiveBookings.length} {tLang('ui.bookings')}</span>
             </div>
             <div className="pb-inset p-3.5">
-              <span className="pb-label">80G &amp; General Donations</span>
+              <span className="pb-label">{tLang('ui.80g_general_donations')}</span>
               <div className="mt-1 text-xl font-bold font-mono text-content tabular-nums">
                 {formatCurrency(todayDonationsTotalPaise)}
               </div>
-              <span className="text-[11px] text-content-muted">{templeDonations.length} receipts</span>
+              <span className="text-[11px] text-content-muted">{templeDonations.length} {tLang('ui.receipts')}</span>
             </div>
             <div className="pb-inset p-3.5">
-              <span className="pb-label">Combined Inflow</span>
+              <span className="pb-label">{tLang('ui.combined_inflow')}</span>
               <div className="mt-1 text-xl font-bold font-mono text-accent tabular-nums">
                 {formatCurrency(todaySevaTotalPaise + todayDonationsTotalPaise)}
               </div>
-              <span className="text-[11px] text-content-muted">Today&apos;s total</span>
+              <span className="text-[11px] text-content-muted">{tLang('ui.today_s_total')}</span>
             </div>
           </div>
 
@@ -340,7 +340,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <div className="ledger-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <div className="pb-kpi gap-3">
           <div className="flex items-center justify-between">
-            <span className="pb-label">Total Revenue</span>
+            <span className="pb-label">{tLang('ui.total_revenue')}</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -350,14 +350,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {formatCurrency(metrics.totalSalesPaise)}
             </div>
             <p className="text-[11px] text-content-muted mt-1">
-              {metrics.totalItemsCount} units sold across {metrics.totalBillsCount} bills
+              {metrics.totalItemsCount} {tLang('ui.units_sold_across')} {metrics.totalBillsCount} {tLang('ui.bills')}
             </p>
           </div>
         </div>
 
         <div className="pb-kpi gap-3">
           <div className="flex items-center justify-between">
-            <span className="pb-label">Invoices Issued</span>
+            <span className="pb-label">{tLang('ui.invoices_issued')}</span>
             <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center">
               <Receipt className="w-4 h-4" />
             </div>
@@ -367,14 +367,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {metrics.totalBillsCount}
             </div>
             <p className="text-[11px] text-content-muted mt-1">
-              Avg bill: <span className="font-semibold text-content tabular-nums">{formatCurrency(metrics.avgBillValuePaise)}</span>
+              {tLang('ui.avg_bill')} <span className="font-semibold text-content tabular-nums">{formatCurrency(metrics.avgBillValuePaise)}</span>
             </p>
           </div>
         </div>
 
         <div className="pb-kpi gap-3">
           <div className="flex items-center justify-between">
-            <span className="pb-label">Collected</span>
+            <span className="pb-label">{tLang('ui.collected')}</span>
             <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
               <Wallet className="w-4 h-4" />
             </div>
@@ -383,14 +383,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
               {formatCurrency(metrics.collectedTotal)}
             </div>
-            <p className="text-[11px] text-content-muted mt-1">{tLang('pay.cash')}{pct(metrics.cashCollectedPaise)}% • UPI {pct(metrics.upiCollectedPaise)}%
+            <p className="text-[11px] text-content-muted mt-1">{tLang('pay.cash')}{pct(metrics.cashCollectedPaise)}{tLang('ui.upi')} {pct(metrics.upiCollectedPaise)}%
             </p>
           </div>
         </div>
 
         <div className="pb-kpi gap-3">
           <div className="flex items-center justify-between">
-            <span className="pb-label">Pending Udhar</span>
+            <span className="pb-label">{tLang('ui.pending_udhar')}</span>
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
@@ -400,7 +400,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {formatCurrency(metrics.pendingPaymentsPaise)}
             </div>
             <p className="text-[11px] text-content-muted mt-1">
-              {productsCount} SKUs • {customersCount} {tLang('nav.customers')}</p>
+              {productsCount} {tLang('ui.skus')} {customersCount} {tLang('nav.customers')}</p>
           </div>
         </div>
       </div>
@@ -429,7 +429,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="pb-section-title">{tLang('reports.payment_breakdown')}</h3>
-            <p className="text-[11px] text-content-muted">Distribution of settled collections</p>
+            <p className="text-[11px] text-content-muted">{tLang('ui.distribution_of_settled_collections')}</p>
           </div>
           <span className="text-xs font-bold text-content tabular-nums">
             {formatCurrency(metrics.collectedTotal)}
@@ -471,28 +471,28 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex items-center gap-2 text-xs">
             <Banknote className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <div>
-              <div className="text-content-muted text-[11px]">Cash ({pct(metrics.cashCollectedPaise)}%)</div>
+              <div className="text-content-muted text-[11px]">{tLang('ui.cash')}{pct(metrics.cashCollectedPaise)}%)</div>
               <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.cashCollectedPaise)}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <QrCode className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
             <div>
-              <div className="text-content-muted text-[11px]">UPI ({pct(metrics.upiCollectedPaise)}%)</div>
+              <div className="text-content-muted text-[11px]">{tLang('ui.upi_1')}{pct(metrics.upiCollectedPaise)}%)</div>
               <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.upiCollectedPaise)}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <CreditCard className="w-4 h-4 text-amber-500 shrink-0" />
             <div>
-              <div className="text-content-muted text-[11px]">Card ({pct(metrics.cardCollectedPaise)}%)</div>
+              <div className="text-content-muted text-[11px]">{tLang('ui.card')}{pct(metrics.cardCollectedPaise)}%)</div>
               <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.cardCollectedPaise)}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 text-xs">
             <CheckCircle2 className="w-4 h-4 text-content-muted shrink-0" />
             <div>
-              <div className="text-content-muted text-[11px]">Other ({pct(metrics.otherCollectedPaise)}%)</div>
+              <div className="text-content-muted text-[11px]">{tLang('ui.other_1')}{pct(metrics.otherCollectedPaise)}%)</div>
               <div className="font-bold text-content tabular-nums">{formatCurrency(metrics.otherCollectedPaise)}</div>
             </div>
           </div>
@@ -538,13 +538,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {/* Top Selling Products */}
         <div className="lg:col-span-5 pb-card p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <h3 className="pb-section-title">Top Selling Items</h3>
-            <span className="pb-label">By Revenue</span>
+            <h3 className="pb-section-title">{tLang('ui.top_selling_items')}</h3>
+            <span className="pb-label">{tLang('ui.by_revenue')}</span>
           </div>
 
           {metrics.topProducts.length === 0 ? (
             <div className="py-10 text-center text-xs text-content-muted">
-              No sales recorded in this period
+              {tLang('ui.no_sales_recorded_in_this_period')}
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -585,14 +585,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {/* Recent Transactions */}
         <div className="lg:col-span-7 pb-card p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <h3 className="pb-section-title">Recent Transactions</h3>
+            <h3 className="pb-section-title">{tLang('ui.recent_transactions')}</h3>
             {onSelectView && (
               <button
                 type="button"
                 onClick={() => handleNavigate('invoices')}
                 className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
               >
-                <span>View all</span>
+                <span>{tLang('ui.view_all')}</span>
                 <ArrowRight className="w-3 h-3" />
               </button>
             )}
@@ -600,14 +600,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           {recentInvoices.length === 0 ? (
             <div className="py-10 text-center text-xs text-content-muted">
-              No invoices created yet
+              {tLang('ui.no_invoices_created_yet')}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-border text-content-muted">
-                    <th className="py-2 pr-3 font-semibold">Invoice</th>
+                    <th className="py-2 pr-3 font-semibold">{tLang('ui.invoice')}</th>
                     <th className="py-2 px-3 font-semibold">{tLang('invoices.customer')}</th>
                     <th className="py-2 px-3 font-semibold">{tLang('common.status')}</th>
                     <th className="py-2 pl-3 font-semibold text-right">{tLang('common.amount')}</th>
@@ -643,7 +643,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         ) : inv.paymentStatus === 'paid' ? (
                           <Badge variant="success" size="xs">{tLang('invoices.paid')}</Badge>
                         ) : inv.paymentStatus === 'partially_paid' ? (
-                          <Badge variant="warning" size="xs">Partial</Badge>
+                          <Badge variant="warning" size="xs">{tLang('ui.partial')}</Badge>
                         ) : (
                           <Badge variant="danger" size="xs">{tLang('invoices.unpaid')}</Badge>
                         )}

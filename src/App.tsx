@@ -264,7 +264,7 @@ export const App: React.FC = () => {
       if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'b' || e.code === 'KeyB')) {
         e.preventDefault();
         setIsQuickBill((prev) => !prev);
-        showToast(`Quick Bill Mode: ${!isQuickBill ? 'ON' : 'OFF'}`, 'info');
+        showToast(tLang(!isQuickBill ? 'notice.quick_billing_enabled' : 'notice.quick_billing_disabled'), 'info');
         return;
       }
 
@@ -363,7 +363,7 @@ export const App: React.FC = () => {
     });
     navigateTo('billing');
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-    showToast(`Duplicated Invoice #${invoice.invoiceNumber} to active bill`, 'success');
+    showToast(`${tLang('notice.invoice_copied_to_current_bill')}: ${invoice.invoiceNumber}`, 'success');
   };
 
   const handleBillCustomer = async (customer: Customer) => {
@@ -382,7 +382,7 @@ export const App: React.FC = () => {
       console.error('Failed to attach customer to draft:', err);
     }
     navigateTo('billing');
-    showToast(`Billing customer: ${customer.name}`, 'info');
+    showToast(`${tLang('notice.customer')}: ${customer.name}`, 'info');
   };
 
   const isPosWorkspace = currentView === 'billing';
@@ -541,7 +541,7 @@ export const App: React.FC = () => {
             },
           });
           setIsExperienceModalOpen(false);
-          showToast(`Switched to ${mode.toUpperCase()} billing mode`, 'info');
+          showToast(`${tLang('notice.billing_mode')}: ${mode.toUpperCase()}`, 'info');
         }}
       />
 

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState, useEffect } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -35,6 +36,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
   business,
   onSave,
 }) => {
+  const { t: uiText } = useTranslation();
   const { showToast } = useToast();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -76,7 +78,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
       const res = await printerService.connectBluetooth();
       setIsConnecting(false);
       if (res.success) {
-        showToast(`Connected to ${res.deviceName || 'Bluetooth printer'}!`, 'success');
+        showToast(`${uiText('notice.printer_connected')}: ${res.deviceName || 'Bluetooth'}`, 'success');
         setStep(5);
       } else {
         setErrorMessage(res.error || 'Bluetooth connection failed.');
@@ -85,7 +87,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
       const res = await printerService.connectUsb();
       setIsConnecting(false);
       if (res.success) {
-        showToast(`Connected to ${res.deviceName || 'USB printer'}!`, 'success');
+        showToast(`${uiText('notice.printer_connected')}: ${res.deviceName || 'USB'}`, 'success');
         setStep(5);
       } else {
         setErrorMessage(res.error || 'USB connection failed.');
@@ -109,7 +111,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
       const res = await printerService.printTestReceipt(business, draftSettings);
       showToast(res.message, 'success');
     } catch (err: any) {
-      showToast(`Test print failed: ${err.message}`, 'error');
+      showToast(`${uiText('notice.test_print_failed')}: ${err.message}`, 'error');
     } finally {
       setIsTestPrinting(false);
     }
@@ -124,21 +126,21 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
       savedDeviceName: printerService.getActiveDeviceName() || printerName,
     };
     onSave(updated);
-    showToast('Printer preferences saved successfully', 'success');
+    showToast(uiText('ui.printer_preferences_saved_successfully'), 'success');
     onClose();
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Easy Printer Connection Wizard" maxWidth="md">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.easy_printer_connection_wizard')} maxWidth="md">
       <div className="space-y-5">
         {/* Step Indicator */}
         <div className="flex items-center justify-between border-b border-border pb-3 text-xs">
           {[
-            { num: 1, label: 'Paper' },
-            { num: 2, label: 'Connection' },
-            { num: 3, label: 'Check' },
-            { num: 4, label: 'Connect' },
-            { num: 5, label: 'Test & Done' },
+            { num: 1, label: uiText('ui.paper') },
+            { num: 2, label: uiText('ui.connection') },
+            { num: 3, label: uiText('ui.check') },
+            { num: 4, label: uiText('ui.connect') },
+            { num: 5, label: uiText('ui.test_done') },
           ].map((s) => (
             <div
               key={s.num}
@@ -171,10 +173,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
           <div className="space-y-4">
             <div>
               <h4 className="text-sm font-bold text-content">
-                Step 1: What type of printer are you using?
+                {uiText('ui.step_1_what_type_of_printer_are_you_using')}
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
-                Select your printer's paper size so receipts format cleanly without text cutoff.
+                {uiText('ui.select_your_printer_s_paper_size_so_receipts')}
               </p>
             </div>
 
@@ -192,10 +194,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                   <Printer className="w-4 h-4" />
                 </div>
                 <div className="font-semibold text-xs text-content">
-                  58mm Pocket Thermal
+                  {uiText('ui.58mm_pocket_thermal')}
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
-                  Small 2-inch wireless handheld printer (Everycom, BluPrint, PT-210)
+                  {uiText('ui.small_2_inch_wireless_handheld_printer_everyc')}
                 </div>
               </button>
 
@@ -212,10 +214,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                   <Printer className="w-4 h-4" />
                 </div>
                 <div className="font-semibold text-xs text-content">
-                  80mm Countertop POS
+                  {uiText('ui.80mm_countertop_pos')}
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
-                  Standard 3-inch counter receipt printer (TVS, Epson, Posiflex)
+                  {uiText('ui.standard_3_inch_counter_receipt_printer_tvs_e')}
                 </div>
               </button>
 
@@ -232,17 +234,17 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                   <Monitor className="w-4 h-4" />
                 </div>
                 <div className="font-semibold text-xs text-content">
-                  A4 Office / Laser Printer
+                  {uiText('ui.a4_office_laser_printer')}
                 </div>
                 <div className="text-[11px] text-neutral-500 mt-1">
-                  Full-page tax invoices (HP, Canon, Brother, Epson Inkjet)
+                  {uiText('ui.full_page_tax_invoices_hp_canon_brother_epson')}
                 </div>
               </button>
             </div>
 
             <div className="flex justify-end pt-2">
               <Button size="sm" variant="primary" onClick={() => setStep(2)}>
-                Next: Connection Method <ChevronRight className="w-4 h-4 ml-1" />
+                {uiText('ui.next_connection_method')} <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </div>
@@ -253,10 +255,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
           <div className="space-y-4">
             <div>
               <h4 className="text-sm font-bold text-content">
-                Step 2: How will you connect to this printer?
+                {uiText('ui.step_2_how_will_you_connect_to_this_printer')}
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
-                Choose the connection method supported by your device and operating system.
+                {uiText('ui.choose_the_connection_method_supported_by_you')}
               </p>
             </div>
 
@@ -276,12 +278,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-content">
-                      Bluetooth Wireless (BLE GATT)
+                      {uiText('ui.bluetooth_wireless_ble_gatt')}
                     </span>
-                    <Badge variant="brand" size="xs">Recommended for Mobile</Badge>
+                    <Badge variant="brand" size="xs">{uiText('ui.recommended_for_mobile')}</Badge>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Fast 1-tap wireless printing for BLE (Bluetooth 4.0+) thermal printers. For older Bluetooth 2.0/3.0 Classic printers, pair in device settings and choose System Print.
+                    {uiText('ui.fast_1_tap_wireless_printing_for_ble_bluetoot')}
                   </p>
                 </div>
               </button>
@@ -301,12 +303,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-content">
-                      USB Cable (WebUSB / Android OTG)
+                      {uiText('ui.usb_cable_webusb_android_otg')}
                     </span>
-                    <Badge variant="neutral" size="xs">Desktop / OTG</Badge>
+                    <Badge variant="neutral" size="xs">{uiText('ui.desktop_otg')}</Badge>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Direct USB cable or OTG connection. Note: On Windows, existing printer drivers lock WebUSB; if locked, choose System Print.
+                    {uiText('ui.direct_usb_cable_or_otg_connection_note_on_wi')}
                   </p>
                 </div>
               </button>
@@ -326,12 +328,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-content">
-                      Standard System Print Dialog
+                      {uiText('ui.standard_system_print_dialog')}
                     </span>
-                    <Badge variant="success" size="xs">100% Universal</Badge>
+                    <Badge variant="success" size="xs">{uiText('ui.100_universal')}</Badge>
                   </div>
                   <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Works on all devices (iPhone, iPad, Android, Windows, Mac). Uses your device's built-in print preview.
+                    {uiText('ui.works_on_all_devices_iphone_ipad_android_wind')}
                   </p>
                 </div>
               </button>
@@ -339,10 +341,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
 
             <div className="flex items-center justify-between pt-2">
               <Button size="sm" variant="ghost" onClick={() => setStep(1)}>
-                <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                <ChevronLeft className="w-4 h-4 mr-1" /> {uiText('btn.back')}
               </Button>
               <Button size="sm" variant="primary" onClick={() => setStep(3)}>
-                Next: Check Compatibility <ChevronRight className="w-4 h-4 ml-1" />
+                {uiText('ui.next_check_compatibility')} <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </div>
@@ -353,42 +355,42 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
           <div className="space-y-4">
             <div>
               <h4 className="text-sm font-bold text-content">
-                Step 3: Device & Browser Compatibility
+                {uiText('ui.step_3_device_browser_compatibility')}
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
-                Checking if your browser allows direct printer access.
+                {uiText('ui.checking_if_your_browser_allows_direct_printe')}
               </p>
             </div>
 
             <div className="space-y-2 p-3 bg-surface-subtle rounded-xl border border-border text-xs">
               <div className="flex items-center justify-between py-1 border-b border-border">
-                <span className="text-content-muted">Web Bluetooth Wireless:</span>
+                <span className="text-content-muted">{uiText('ui.web_bluetooth_wireless')}</span>
                 {capabilities.bluetoothSupported ? (
-                  <Badge variant="success" size="xs">Supported (Ready)</Badge>
+                  <Badge variant="success" size="xs">{uiText('ui.supported_ready')}</Badge>
                 ) : (
-                  <Badge variant="warning" size="xs">Not Supported by Browser</Badge>
+                  <Badge variant="warning" size="xs">{uiText('ui.not_supported_by_browser')}</Badge>
                 )}
               </div>
 
               <div className="flex items-center justify-between py-1 border-b border-border">
-                <span className="text-content-muted">WebUSB Cable:</span>
+                <span className="text-content-muted">{uiText('ui.webusb_cable')}</span>
                 {capabilities.usbSupported ? (
-                  <Badge variant="success" size="xs">Supported (Ready)</Badge>
+                  <Badge variant="success" size="xs">{uiText('ui.supported_ready')}</Badge>
                 ) : (
-                  <Badge variant="neutral" size="xs">Not Available</Badge>
+                  <Badge variant="neutral" size="xs">{uiText('ui.not_available')}</Badge>
                 )}
               </div>
 
               <div className="flex items-center justify-between py-1">
-                <span className="text-content-muted">System Print Fallback:</span>
-                <Badge variant="success" size="xs">100% Supported</Badge>
+                <span className="text-content-muted">{uiText('ui.system_print_fallback')}</span>
+                <Badge variant="success" size="xs">{uiText('ui.100_supported')}</Badge>
               </div>
             </div>
 
             {/* Platform notes */}
             <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-lg text-xs space-y-1 text-blue-800 dark:text-blue-300">
               <span className="font-semibold block flex items-center gap-1">
-                <HelpCircle className="w-3.5 h-3.5" /> Note for your device:
+                <HelpCircle className="w-3.5 h-3.5" /> {uiText('ui.note_for_your_device')}
               </span>
               {capabilities.notes.map((n, i) => (
                 <p key={i} className="text-[11px] leading-relaxed">
@@ -399,10 +401,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
 
             <div className="flex items-center justify-between pt-2">
               <Button size="sm" variant="ghost" onClick={() => setStep(2)}>
-                <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                <ChevronLeft className="w-4 h-4 mr-1" /> {uiText('btn.back')}
               </Button>
               <Button size="sm" variant="primary" onClick={() => setStep(4)}>
-                Next: Connect Printer <ChevronRight className="w-4 h-4 ml-1" />
+                {uiText('ui.next_connect_printer')} <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
           </div>
@@ -413,10 +415,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
           <div className="space-y-4">
             <div>
               <h4 className="text-sm font-bold text-content">
-                Step 4: Connect Your Printer
+                {uiText('ui.step_4_connect_your_printer')}
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
-                Turn on your printer and make sure Bluetooth/USB is active.
+                {uiText('ui.turn_on_your_printer_and_make_sure_bluetooth')}
               </p>
             </div>
 
@@ -459,15 +461,15 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                   {isConnecting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Searching Devices...
+                      {uiText('ui.searching_devices')}
                     </>
                   ) : (
-                    <>Pair & Connect Device</>
+                    <>{uiText('ui.pair_connect_device')}</>
                   )}
                 </Button>
               ) : (
                 <Button size="sm" variant="primary" onClick={() => setStep(5)} className="mx-auto">
-                  Proceed to Test Print
+                  {uiText('ui.proceed_to_test_print')}
                 </Button>
               )}
 
@@ -475,7 +477,7 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg text-xs text-rose-700 dark:text-rose-400 flex items-start gap-2 text-left">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold block">Connection Note:</span>
+                    <span className="font-semibold block">{uiText('ui.connection_note')}</span>
                     <span>{errorMessage}</span>
                   </div>
                 </div>
@@ -484,11 +486,11 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
 
             <div className="flex items-center justify-between pt-2">
               <Button size="sm" variant="ghost" onClick={() => setStep(3)}>
-                <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                <ChevronLeft className="w-4 h-4 mr-1" /> {uiText('btn.back')}
               </Button>
               {connectionStatus === 'connected' && (
                 <Button size="sm" variant="primary" onClick={() => setStep(5)}>
-                  Proceed to Test Print <ChevronRight className="w-4 h-4 ml-1" />
+                  {uiText('ui.proceed_to_test_print')} <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               )}
             </div>
@@ -501,16 +503,16 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
             <div>
               <h4 className="text-sm font-bold text-content flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Step 5: Test Print & Save
+                {uiText('ui.step_5_test_print_save')}
               </h4>
               <p className="text-xs text-neutral-500 mt-1">
-                Print a quick test receipt to confirm paper alignment and font readability.
+                {uiText('ui.print_a_quick_test_receipt_to_confirm_paper_a')}
               </p>
             </div>
 
             <div className="space-y-3 p-4 bg-surface-subtle rounded-xl border border-border text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Printer Name:</span>
+                <span className="text-neutral-500">{uiText('ui.printer_name')}</span>
                 <input
                   type="text"
                   value={printerName}
@@ -520,35 +522,35 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Connection Mode:</span>
+                <span className="text-neutral-500">{uiText('ui.connection_mode')}</span>
                 <Badge variant={selectedMethod === 'bluetooth' ? 'brand' : 'neutral'} size="xs">
                   {selectedMethod.toUpperCase()}
                 </Badge>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Paper Width:</span>
+                <span className="text-neutral-500">{uiText('ui.paper_width')}</span>
                 <span className="font-bold text-content">
                   {selectedWidth}
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-neutral-500">Hardware Status:</span>
+                <span className="text-neutral-500">{uiText('ui.hardware_status')}</span>
                 {connectionStatus === 'connected' ? (
-                  <Badge variant="success" size="xs">Connected</Badge>
+                  <Badge variant="success" size="xs">{uiText('ui.connected')}</Badge>
                 ) : (
-                  <Badge variant="neutral" size="xs">Ready (System Fallback)</Badge>
+                  <Badge variant="neutral" size="xs">{uiText('ui.ready_system_fallback')}</Badge>
                 )}
               </div>
             </div>
 
             <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl text-center space-y-2">
               <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">
-                Verify Print Output
+                {uiText('ui.verify_print_output')}
               </span>
               <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                Click below to send a sample receipt with store name, test items, and tax summary.
+                {uiText('ui.click_below_to_send_a_sample_receipt_with_sto')}
               </p>
               <Button
                 size="sm"
@@ -560,12 +562,12 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
                 {isTestPrinting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                    Printing Test Receipt...
+                    {uiText('ui.printing_test_receipt')}
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                    Print Test Receipt
+                    {uiText('ui.print_test_receipt')}
                   </>
                 )}
               </Button>
@@ -573,10 +575,10 @@ export const PrinterConnectionWizardModal: React.FC<PrinterConnectionWizardModal
 
             <div className="flex items-center justify-between pt-2">
               <Button size="sm" variant="ghost" onClick={() => setStep(4)}>
-                <ChevronLeft className="w-4 h-4 mr-1" /> Back
+                <ChevronLeft className="w-4 h-4 mr-1" /> {uiText('btn.back')}
               </Button>
               <Button size="sm" variant="primary" onClick={handleFinish}>
-                Save & Finish Setup
+                {uiText('ui.save_finish_setup')}
               </Button>
             </div>
           </div>

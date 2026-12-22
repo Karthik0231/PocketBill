@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Product } from '@/types/models';
 import { auditStockEdit } from '@/lib/security/permissions';
@@ -18,6 +19,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
   product,
   onAdjust,
 }) => {
+  const { t: uiText } = useTranslation();
   const [type, setType] = useState<'purchase' | 'manual_adjustment' | 'damage'>('purchase');
   const [quantity, setQuantity] = useState<number>(1);
   const [notes, setNotes] = useState('');
@@ -47,20 +49,20 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Stock Adjustment" maxWidth="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.stock_adjustment')} maxWidth="sm">
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
         <div>
-          <span className="text-xs text-neutral-500">Product:</span>
+          <span className="text-xs text-neutral-500">{uiText('ui.product_1')}</span>
           <h4 className="text-sm font-semibold text-content">{product.name}</h4>
           <span className="text-xs text-neutral-500">
-            Current Stock: <strong>{product.stockQuantity} {product.unit}</strong>
+            {uiText('ui.current_stock')} <strong>{product.stockQuantity} {product.unit}</strong>
           </span>
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-            Adjustment Type
+            {uiText('ui.adjustment_type')}
           </label>
           <div className="grid grid-cols-3 gap-2">
             <button
@@ -72,7 +74,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
                   : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
-              + Stock In
+              {uiText('ui.stock_in')}
             </button>
             <button
               type="button"
@@ -83,7 +85,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
                   : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
-              Correction
+              {uiText('ui.correction')}
             </button>
             <button
               type="button"
@@ -94,7 +96,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
                   : 'border-border-strong text-neutral-700 dark:text-neutral-300 hover:bg-surface-subtle'
               }`}
             >
-              - Loss/Damage
+              {uiText('ui.loss_damage')}
             </button>
           </div>
         </div>
@@ -110,22 +112,22 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
         />
 
         <div className="p-3 rounded-lg bg-surface-subtle text-xs flex justify-between items-center">
-          <span className="text-content-muted">Resulting Stock:</span>
+          <span className="text-content-muted">{uiText('ui.resulting_stock')}</span>
           <span className="font-bold text-sm text-content">
             {newStock} {product.unit}
           </span>
         </div>
 
         <Input
-          label="Adjustment Reason / Note"
-          placeholder="e.g. Stock shipment received / supplier invoice #481"
+          label={uiText('ui.adjustment_reason_note')}
+          placeholder={uiText('ui.e_g_stock_shipment_received_supplier_invoice')}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSubmitting || quantity <= 0}>
             {isSubmitting ? 'Updating...' : 'Confirm Adjustment'}

@@ -234,9 +234,9 @@ export const ReportsView: React.FC = () => {
     return (
       <div className="max-w-lg mx-auto mt-12 p-6 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 text-center space-y-2">
         <ShieldAlert className="w-8 h-8 mx-auto text-amber-600 dark:text-amber-400" />
-        <h3 className="font-bold text-sm text-content">Access Restricted</h3>
+        <h3 className="font-bold text-sm text-content">{tLang('ui.access_restricted')}</h3>
         <p className="text-xs text-content-muted">
-          Only Manager or Owner roles can view financial and GST reports. Switch user in Settings &gt; Security &amp; PIN.
+          {tLang('ui.only_manager_or_owner_roles_can_view_financia')}
         </p>
       </div>
     );
@@ -295,7 +295,7 @@ export const ReportsView: React.FC = () => {
             size="sm"
             onClick={() => setIsDayCloseOpen(true)}
             className="flex items-center gap-1.5 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 hover:bg-emerald-100 shrink-0 whitespace-nowrap"
-            title="Daily Cash Drawer Reconciliation & Galla Report"
+            title={tLang('ui.daily_cash_drawer_reconciliation_galla_report')}
           >
             <Banknote className="w-3.5 h-3.5 text-emerald-600" />
             <span>{tLang('reports.day_close')}</span>
@@ -308,7 +308,7 @@ export const ReportsView: React.FC = () => {
             className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export GST CSV</span>
+            <span>{tLang('ui.export_gst_csv')}</span>
           </Button>
 
           <Button
@@ -318,7 +318,7 @@ export const ReportsView: React.FC = () => {
             className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export GSTR-1 CSV</span>
+            <span>{tLang('ui.export_gstr_1_csv')}</span>
           </Button>
         </div>
       </div>
@@ -351,7 +351,7 @@ export const ReportsView: React.FC = () => {
             {formatCurrency(totalTaxPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
-            CGST+SGST: {formatCurrency(cgstPaise + sgstPaise)} • IGST: {formatCurrency(igstPaise)}
+            CGST+SGST: {formatCurrency(cgstPaise + sgstPaise)} {tLang('ui.igst')} {formatCurrency(igstPaise)}
             {inputGstPaise > 0 ? ` • Input ITC: ${formatCurrency(inputGstPaise)} (Net: ${formatCurrency(Math.max(0, totalTaxPaise - inputGstPaise))})` : ''}
           </span>
         </div>
@@ -376,7 +376,7 @@ export const ReportsView: React.FC = () => {
               {tLang('reports.rate_breakdown')}
             </h3>
           </div>
-          <span className="text-xs text-neutral-400">GSTR Summary</span>
+          <span className="text-xs text-neutral-400">{tLang('ui.gstr_summary')}</span>
         </div>
 
         {rateWiseList.length === 0 ? (
@@ -433,11 +433,11 @@ export const ReportsView: React.FC = () => {
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-brand-700 dark:text-brand-400" />
             <h3 className="font-semibold text-sm text-content">
-              HSN / SAC Wise Summary (GSTR-1 Table 12)
+              {tLang('ui.hsn_sac_wise_summary_gstr_1_table_12')}
             </h3>
           </div>
           <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-            Confirm with your CA or tax authority before filing
+            {tLang('ui.confirm_with_your_ca_or_tax_authority_before')}
           </span>
         </div>
 
@@ -452,12 +452,12 @@ export const ReportsView: React.FC = () => {
                 <tr className="bg-[#FAF8F5] dark:bg-neutral-850 border-b border-border text-content-muted font-semibold">
                   <th className="p-2.5">HSN/SAC</th>
                   <th className="p-2.5 text-center">GST %</th>
-                  <th className="p-2.5 text-right">Qty</th>
-                  <th className="p-2.5 text-right">Taxable</th>
+                  <th className="p-2.5 text-right">{tLang('ui.qty')}</th>
+                  <th className="p-2.5 text-right">{tLang('ui.taxable_1')}</th>
                   <th className="p-2.5 text-right">CGST</th>
                   <th className="p-2.5 text-right">SGST</th>
                   <th className="p-2.5 text-right">{tLang('pos.igst')}</th>
-                  <th className="p-2.5 text-right">Total Value</th>
+                  <th className="p-2.5 text-right">{tLang('ui.total_value')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -532,20 +532,20 @@ export const ReportsView: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-sm text-content flex items-center gap-1.5">
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
-                <span>Estimated Gross Profit &amp; Margin</span>
+                <span>{tLang('ui.estimated_gross_profit_margin')}</span>
               </h3>
-              <span className="text-[11px] text-neutral-500">{itemsWithCostCount} cost-tracked lines</span>
+              <span className="text-[11px] text-neutral-500">{itemsWithCostCount} {tLang('ui.cost_tracked_lines')}</span>
             </div>
             <div className="flex items-baseline gap-3 pt-1">
               <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {formatCurrency(grossProfitPaise)}
               </span>
               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-                {grossMarginPct}% Margin
+                {grossMarginPct}{tLang('ui.margin')}
               </span>
             </div>
             <p className="text-[11px] text-neutral-500">
-              Taxable Sales ({formatCurrency(taxableSalesPaise)}) minus COGS ({formatCurrency(estimatedCogsPaise)}) • Expenses: {formatCurrency(operatingExpensesPaise)} • <strong>Net Profit: {formatCurrency(grossProfitPaise - operatingExpensesPaise)}</strong>
+              {tLang('ui.taxable_sales')}{formatCurrency(taxableSalesPaise)}{tLang('ui.minus_cogs')}{formatCurrency(estimatedCogsPaise)}{tLang('ui.expenses')} {formatCurrency(operatingExpensesPaise)} • <strong>{tLang('ui.net_profit')} {formatCurrency(grossProfitPaise - operatingExpensesPaise)}</strong>
             </p>
             <div className="pt-2 border-t border-border">
               {!showExpenseForm ? (
@@ -555,7 +555,7 @@ export const ReportsView: React.FC = () => {
                   className="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-1"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
-                  <span>Record Expense (Rent, Electricity, Salary)</span>
+                  <span>{tLang('ui.record_expense_rent_electricity_salary')}</span>
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -564,18 +564,18 @@ export const ReportsView: React.FC = () => {
                     onChange={(e) => setExpenseCategory(e.target.value)}
                     className="h-8 px-2 rounded border border-border-strong bg-surface-raised text-content"
                   >
-                    <option value="Shop Rent">Shop Rent</option>
-                    <option value="Electricity">Electricity</option>
-                    <option value="Staff Salary">Staff Salary</option>
-                    <option value="Transport / Freight">Transport / Freight</option>
-                    <option value="Tea & Petty Cash">Tea &amp; Petty Cash</option>
-                    <option value="Other Expense">Other Expense</option>
+                    <option value="Shop Rent">{tLang('ui.shop_rent')}</option>
+                    <option value="Electricity">{tLang('ui.electricity')}</option>
+                    <option value="Staff Salary">{tLang('ui.staff_salary')}</option>
+                    <option value="Transport / Freight">{tLang('ui.transport_freight')}</option>
+                    <option value="Tea & Petty Cash">{tLang('ui.tea_petty_cash')}</option>
+                    <option value="Other Expense">{tLang('ui.other_expense')}</option>
                   </select>
                   <input
                     type="number"
                     min="1"
                     step="0.01"
-                    placeholder="₹ Amount"
+                    placeholder={tLang('ui.amount_1')}
                     value={expenseAmountRupees}
                     onChange={(e) => setExpenseAmountRupees(e.target.value)}
                     className="w-24 h-8 px-2 rounded border border-border-strong bg-surface-raised text-content"
@@ -597,7 +597,7 @@ export const ReportsView: React.FC = () => {
                       setShowExpenseForm(false);
                     }}
                   >
-                    Save
+                    {tLang('ui.save')}
                   </Button>
                   <Button size="xs" variant="ghost" onClick={() => setShowExpenseForm(false)}>{tLang('btn.cancel')}</Button>
                 </div>
@@ -609,7 +609,7 @@ export const ReportsView: React.FC = () => {
         <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-content">
-              Low-Stock Reorder List ({lowStockItems.length})
+              {tLang('ui.low_stock_reorder_list')}{lowStockItems.length})
             </h3>
             {lowStockItems.length > 0 && (
               <Button
@@ -625,12 +625,12 @@ export const ReportsView: React.FC = () => {
                 className="gap-1 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
               >
                 <Share2 className="w-3 h-3" />
-                <span>WhatsApp Reorder</span>
+                <span>{tLang('ui.whatsapp_reorder')}</span>
               </Button>
             )}
           </div>
           {lowStockItems.length === 0 ? (
-            <p className="text-xs text-neutral-400 py-2">All active inventory items are above reorder thresholds.</p>
+            <p className="text-xs text-neutral-400 py-2">{tLang('ui.all_active_inventory_items_are_above_reorder')}</p>
           ) : (
             <div className="max-h-32 overflow-y-auto divide-y divide-border text-xs">
               {lowStockItems.slice(0, 15).map((p) => (

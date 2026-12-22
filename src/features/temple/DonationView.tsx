@@ -54,8 +54,8 @@ const RecordDonationTab: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!isAnonymous && !devoteeName.trim()) { showToast('Enter donor name or mark anonymous', 'error'); return; }
-    if (head !== 'in_kind' && (!amountRs || isNaN(parseFloat(amountRs)))) { showToast('Enter a valid amount', 'error'); return; }
+    if (!isAnonymous && !devoteeName.trim()) { showToast(tLang('ui.enter_donor_name_or_mark_anonymous'), 'error'); return; }
+    if (head !== 'in_kind' && (!amountRs || isNaN(parseFloat(amountRs)))) { showToast(tLang('ui.enter_a_valid_amount'), 'error'); return; }
 
     const amtPaise = head === 'in_kind' ? 0 : parseRupeesToPaise(amountRs);
 
@@ -77,7 +77,7 @@ const RecordDonationTab: React.FC = () => {
         is80GEligible: is80G,
       });
 
-      showToast('Donation recorded', 'success');
+      showToast(tLang('ui.donation_recorded'), 'success');
 
       // Print 80G receipt
       if (is80G) {
@@ -107,7 +107,7 @@ const RecordDonationTab: React.FC = () => {
 
       {/* Head */}
       <div>
-        <label className="block text-xs font-medium text-content-muted mb-1">Donation Head</label>
+        <label className="block text-xs font-medium text-content-muted mb-1">{tLang('ui.donation_head')}</label>
         <div className="flex flex-wrap gap-1.5">
           {HEADS.map((h) => (
             <button
@@ -126,7 +126,7 @@ const RecordDonationTab: React.FC = () => {
             className="mt-2 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             value={headCustomName}
             onChange={(e) => setHeadCustomName(e.target.value)}
-            placeholder="Custom head name"
+            placeholder={tLang('ui.custom_head_name')}
           />
         )}
       </div>
@@ -141,14 +141,14 @@ const RecordDonationTab: React.FC = () => {
       {!isAnonymous && (
         <div className="grid grid-cols-2 gap-2">
           <div className="col-span-2">
-            <label className="text-xs text-content-muted">Donor Name</label>
+            <label className="text-xs text-content-muted">{tLang('ui.donor_name')}</label>
             <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-              value={devoteeName} onChange={(e) => setDevoteeName(e.target.value)} placeholder="Full name" />
+              value={devoteeName} onChange={(e) => setDevoteeName(e.target.value)} placeholder={tLang('ui.full_name')} />
           </div>
           <div>
-            <label className="text-xs text-content-muted">Phone</label>
+            <label className="text-xs text-content-muted">{tLang('ui.phone_1')}</label>
             <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-              value={devoteePhone} onChange={(e) => setDevoteePhone(e.target.value)} type="tel" placeholder="Mobile" />
+              value={devoteePhone} onChange={(e) => setDevoteePhone(e.target.value)} type="tel" placeholder={tLang('ui.mobile')} />
           </div>
           <div>
             <label className="text-xs text-content-muted">{tLang('temple.pan')}</label>
@@ -158,7 +158,7 @@ const RecordDonationTab: React.FC = () => {
           <div className="col-span-2">
             <label className="text-xs text-content-muted">{tLang('customer.address')}</label>
             <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-              value={devoteeAddress} onChange={(e) => setDevoteeAddress(e.target.value)} placeholder="Street, City" />
+              value={devoteeAddress} onChange={(e) => setDevoteeAddress(e.target.value)} placeholder={tLang('ui.street_city')} />
           </div>
         </div>
       )}
@@ -166,7 +166,7 @@ const RecordDonationTab: React.FC = () => {
       {/* Amount */}
       {head !== 'in_kind' ? (
         <div>
-          <label className="text-xs text-content-muted">Amount (Rs)</label>
+          <label className="text-xs text-content-muted">{tLang('ui.amount_rs')}</label>
           <input type="number" min="0" step="0.01"
             className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             value={amountRs} onChange={(e) => setAmountRs(e.target.value)} placeholder="0.00" />
@@ -175,13 +175,13 @@ const RecordDonationTab: React.FC = () => {
         <div>
           <label className="text-xs text-content-muted">{tLang('temple.in_kind_details')}</label>
           <textarea className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent resize-none"
-            rows={2} value={inKindDetails} onChange={(e) => setInKindDetails(e.target.value)} placeholder="e.g. 10 kg rice, 5 lt oil" />
+            rows={2} value={inKindDetails} onChange={(e) => setInKindDetails(e.target.value)} placeholder={tLang('ui.e_g_10_kg_rice_5_lt_oil')} />
         </div>
       )}
 
       {/* Payment Method */}
       <div>
-        <label className="text-xs text-content-muted">Payment Method</label>
+        <label className="text-xs text-content-muted">{tLang('ui.payment_method')}</label>
         <div className="flex gap-1.5 mt-1">
           {(['cash', 'upi', 'cheque'] as const).map((m) => (
             <button key={m} onClick={() => setPayMethod(m)}
@@ -209,7 +209,7 @@ const RecordDonationTab: React.FC = () => {
       {/* 80G */}
       <label className="flex items-center gap-2 cursor-pointer">
         <input type="checkbox" checked={is80G} onChange={(e) => setIs80G(e.target.checked)} className="rounded border-border" />
-        <span className="text-sm text-content">{tLang('temple.is_80g_eligible')} — issue 80G receipt</span>
+        <span className="text-sm text-content">{tLang('temple.is_80g_eligible')} {tLang('ui.issue_80g_receipt')}</span>
       </label>
 
       <button
@@ -262,7 +262,7 @@ const HundiCountTab: React.FC = () => {
   const shortageOrSurplus = declaredPaise > 0 ? computedTotalPaise - declaredPaise : 0;
 
   const handleSave = async () => {
-    if (!verifier1.trim() || !verifier2.trim()) { showToast('Both verifier names required', 'error'); return; }
+    if (!verifier1.trim() || !verifier2.trim()) { showToast(tLang('ui.both_verifier_names_required'), 'error'); return; }
     setSaving(true);
     try {
       const denoms: Record<string, number> = {};
@@ -278,7 +278,7 @@ const HundiCountTab: React.FC = () => {
         verifier2Name: verifier2.trim(),
         notes: notes.trim() || undefined,
       });
-      showToast('Hundi collection recorded', 'success');
+      showToast(tLang('ui.hundi_collection_recorded'), 'success');
       setCounts({}); setDeclaredRs(''); setVerifier1(''); setVerifier2(''); setNotes('');
     } catch (err: any) {
       showToast('Failed: ' + err.message, 'error');
@@ -343,7 +343,7 @@ const HundiCountTab: React.FC = () => {
       </div>
 
       <div>
-        <label className="text-xs text-content-muted">{tLang('temple.declared_amount')} (Rs) — optional</label>
+        <label className="text-xs text-content-muted">{tLang('temple.declared_amount')} {tLang('ui.rs_optional')}</label>
         <input type="number" min="0" step="0.01"
           className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={declaredRs} onChange={(e) => setDeclaredRs(e.target.value)} placeholder="0.00" />
@@ -430,7 +430,7 @@ const EightyGRegisterTab: React.FC = () => {
         <input type="date" className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={to} onChange={(e) => setTo(e.target.value)} />
         <button onClick={load} className="px-3 py-2 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle">
-          Apply
+          {tLang('ui.apply')}
         </button>
         {donations.length > 0 && (
           <button onClick={exportCsv} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-subtle border border-border text-content text-xs font-medium hover:bg-surface">
@@ -447,11 +447,11 @@ const EightyGRegisterTab: React.FC = () => {
           <table className="w-full text-sm">
             <thead className="bg-surface-subtle">
               <tr>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Receipt</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.receipt')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Donor</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.donor')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">PAN</th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Head</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.head')}</th>
                 <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
               </tr>
             </thead>
@@ -467,13 +467,13 @@ const EightyGRegisterTab: React.FC = () => {
                 </tr>
               ))}
               {donations.length === 0 && (
-                <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">No 80G donations in this period.</td></tr>
+                <tr><td colSpan={6} className="px-3 py-6 text-center text-xs text-content-muted">{tLang('ui.no_80g_donations_in_this_period')}</td></tr>
               )}
             </tbody>
             {donations.length > 0 && (
               <tfoot className="bg-surface-subtle border-t-2 border-border">
                 <tr>
-                  <td colSpan={5} className="px-3 py-2 font-bold text-sm text-content">Total ({donations.length} donations)</td>
+                  <td colSpan={5} className="px-3 py-2 font-bold text-sm text-content">{tLang('ui.total_1')}{donations.length} {tLang('ui.donations')}</td>
                   <td className="px-3 py-2 text-right font-bold font-mono text-content">{formatPaiseToRupeeString(totalPaise)}</td>
                 </tr>
               </tfoot>
@@ -494,7 +494,7 @@ export const DonationView: React.FC = () => {
     <div className="max-w-4xl mx-auto">
       <div className="mb-5">
         <h1 className="text-lg font-bold text-content">{tLang('temple.donations')}</h1>
-        <p className="text-xs text-content-muted mt-0.5">Record donations, hundi counts and issue 80G receipts</p>
+        <p className="text-xs text-content-muted mt-0.5">{tLang('ui.record_donations_hundi_counts_and_issue_80g_r')}</p>
       </div>
 
       <div className="flex gap-1 mb-5 bg-surface-subtle rounded-lg p-1 w-fit">

@@ -87,7 +87,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const handleDownload = async () => {
     try {
       await downloadInvoicePdf(invoice, business, invoiceSettings);
-      showToast('PDF downloaded', 'success');
+      showToast(tLang('ui.pdf_downloaded'), 'success');
     } catch (e: any) {
       showToast('Download error: ' + e.message, 'error');
     }
@@ -103,7 +103,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
 
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
-      showToast('Please state a reason for cancellation', 'error');
+      showToast(tLang('ui.please_state_a_reason_for_cancellation'), 'error');
       return;
     }
     setIsCancelling(true);
@@ -127,15 +127,15 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         {/* Status banner */}
         <div className="flex items-center justify-between p-3 rounded-lg bg-neutral-100 dark:bg-neutral-850">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-neutral-500">Status:</span>
+            <span className="text-xs text-neutral-500">{tLang('ui.status')}</span>
             {invoice.status === 'cancelled' ? (
               <Badge variant="danger" size="sm">{tLang('invoices.cancelled')}</Badge>
             ) : invoice.paymentStatus === 'paid' ? (
-              <Badge variant="success" size="sm">Paid</Badge>
+              <Badge variant="success" size="sm">{tLang('ui.paid')}</Badge>
             ) : invoice.paymentStatus === 'partially_paid' ? (
-              <Badge variant="warning" size="sm">Partially Paid</Badge>
+              <Badge variant="warning" size="sm">{tLang('ui.partially_paid')}</Badge>
             ) : (
-              <Badge variant="danger" size="sm">Unpaid</Badge>
+              <Badge variant="danger" size="sm">{tLang('ui.unpaid')}</Badge>
             )}
           </div>
 
@@ -149,7 +149,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 border border-border rounded-lg text-xs">
           <div>
             <span className="text-neutral-500 flex items-center gap-1">
-              <User className="w-3 h-3" /> Customer:
+              <User className="w-3 h-3" /> {tLang('ui.customer')}
             </span>
             <div className="font-semibold text-content mt-0.5">
               {invoice.customerName || 'Walk-in Customer'}
@@ -158,7 +158,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           </div>
 
           <div>
-            <span className="text-neutral-500">Tax Info:</span>
+            <span className="text-neutral-500">{tLang('ui.tax_info')}</span>
             <div className="text-content mt-0.5">
               {invoice.customerGstin ? `GSTIN: ${invoice.customerGstin}` : 'Consumer (Unregistered)'}
             </div>
@@ -171,9 +171,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-surface-subtle border-b border-border text-content-muted">
-                <th className="p-2.5">Item</th>
-                <th className="p-2.5 text-right">Qty</th>
-                <th className="p-2.5 text-right">Price</th>
+                <th className="p-2.5">{tLang('ui.item')}</th>
+                <th className="p-2.5 text-right">{tLang('ui.qty')}</th>
+                <th className="p-2.5 text-right">{tLang('ui.price')}</th>
                 <th className="p-2.5 text-right">GST</th>
                 <th className="p-2.5 text-right">{tLang('common.total')}</th>
               </tr>
@@ -198,32 +198,32 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         {/* Totals Breakdown */}
         <div className="p-3 bg-surface-subtle rounded-lg space-y-1 text-xs">
           <div className="flex justify-between">
-            <span className="text-neutral-500">Taxable Amount:</span>
+            <span className="text-neutral-500">{tLang('ui.taxable_amount')}</span>
             <span className="font-semibold">{formatCurrency(invoice.taxableTotalPaise)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Total Tax (GST):</span>
+            <span className="text-neutral-500">{tLang('ui.total_tax_gst')}</span>
             <span className="font-semibold">{formatCurrency(invoice.taxTotalPaise)}</span>
           </div>
           {invoice.roundOffPaise !== 0 && (
             <div className="flex justify-between">
-              <span className="text-neutral-500">Round Off:</span>
+              <span className="text-neutral-500">{tLang('ui.round_off')}</span>
               <span className="font-semibold">
                 {invoice.roundOffPaise > 0 ? '+' : ''}{formatCurrency(invoice.roundOffPaise)}
               </span>
             </div>
           )}
           <div className="flex justify-between text-sm font-bold pt-2 border-t border-border text-accent">
-            <span>Grand Total:</span>
+            <span>{tLang('ui.grand_total')}</span>
             <span className="font-bold">{formatCurrency(invoice.grandTotalPaise)}</span>
           </div>
           <div className="flex justify-between text-xs pt-1">
-            <span className="text-neutral-500">Paid Amount:</span>
+            <span className="text-neutral-500">{tLang('ui.paid_amount')}</span>
             <span className="font-medium">{formatCurrency(invoice.totalPaidPaise)}</span>
           </div>
           {invoice.balanceDuePaise > 0 && (
             <div className="flex justify-between text-xs font-semibold text-rose-600">
-              <span>Balance Due:</span>
+              <span>{tLang('ui.balance_due')}</span>
               <span className="font-bold">{formatCurrency(invoice.balanceDuePaise)}</span>
             </div>
           )}
@@ -237,39 +237,39 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               size="xs"
               onClick={() => handlePrint('80mm')}
               disabled={isPrinting}
-              title="80mm Thermal Receipt"
+              title={tLang('ui.80mm_thermal_receipt')}
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
-              <span>80mm</span>
+              <span>{tLang('ui.80mm')}</span>
             </Button>
             <Button
               variant="outline"
               size="xs"
               onClick={() => handlePrint('58mm')}
               disabled={isPrinting}
-              title="58mm Pocket Thermal"
+              title={tLang('ui.58mm_pocket_thermal')}
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
-              <span>58mm</span>
+              <span>{tLang('ui.58mm')}</span>
             </Button>
             <Button
               variant="outline"
               size="xs"
               onClick={() => handlePrint('a4')}
               disabled={isPrinting}
-              title="A4 GST Tax Invoice"
+              title={tLang('ui.a4_gst_tax_invoice')}
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
-              <span>A4 Print</span>
+              <span>{tLang('ui.a4_print')}</span>
             </Button>
             <Button
               variant="outline"
               size="xs"
               onClick={() => printDeliveryChallan(invoice, business)}
-              title="Print Delivery Challan (quantities only)"
+              title={tLang('ui.print_delivery_challan_quantities_only')}
             >
               <Printer className="w-3.5 h-3.5 mr-1" />
-              <span>Challan</span>
+              <span>{tLang('ui.challan')}</span>
             </Button>
           </div>
 
@@ -279,7 +279,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               size="xs"
               onClick={() => shareInvoiceViaWhatsApp(invoice, business, invoiceSettings)}
               className="text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-              title="Share via WhatsApp"
+              title={tLang('ui.share_via_whatsapp')}
             >
               <Share2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
               <span>WhatsApp</span>
@@ -299,7 +299,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 onDuplicate(invoice);
                 onClose();
               }}
-              title="Copy items into new bill"
+              title={tLang('ui.copy_items_into_new_bill')}
             >
               <Copy className="w-3.5 h-3.5 mr-1" />
               <span>{tLang('invoices.duplicate')}</span>
@@ -311,7 +311,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         {existingCreditNotes.length > 0 && (
           <div className="p-3 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 space-y-1.5 text-xs">
             <span className="font-bold text-amber-800 dark:text-amber-300 block">
-              Credit Notes Issued ({existingCreditNotes.length})
+              {tLang('ui.credit_notes_issued')}{existingCreditNotes.length})
             </span>
             {existingCreditNotes.map((cn) => (
               <div key={cn.id} className="flex items-center justify-between text-neutral-700 dark:text-neutral-300">
@@ -333,7 +333,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   className="text-xs text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 font-medium"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Partial Return / Credit Note</span>
+                  <span>{tLang('ui.partial_return_credit_note')}</span>
                 </button>
                 <button
                   type="button"
@@ -349,13 +349,13 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             {showReturnPanel && (
               <div className="p-3 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg space-y-2.5 text-xs">
                 <span className="font-semibold text-amber-900 dark:text-amber-200 block">
-                  Select Quantities to Return (Credit Note)
+                  {tLang('ui.select_quantities_to_return_credit_note')}
                 </span>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {invoice.items.map((it) => (
                     <div key={it.id} className="flex items-center justify-between gap-2">
                       <span className="truncate flex-1 text-content">
-                        {it.name} (billed: {it.quantity} {it.unit})
+                        {it.name} {tLang('ui.billed')} {it.quantity} {it.unit})
                       </span>
                       <input
                         type="number"
@@ -381,14 +381,14 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     onChange={(e) => setReturnMethod(e.target.value as any)}
                     className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content"
                   >
-                    <option value="cash">Cash Refund</option>
-                    <option value="upi">UPI Refund</option>
-                    {invoice.customerId && <option value="khata_credit">Adjust in Customer Khata</option>}
-                    <option value="other">Other</option>
+                    <option value="cash">{tLang('ui.cash_refund')}</option>
+                    <option value="upi">{tLang('ui.upi_refund')}</option>
+                    {invoice.customerId && <option value="khata_credit">{tLang('ui.adjust_in_customer_khata')}</option>}
+                    <option value="other">{tLang('ui.other')}</option>
                   </select>
                   <input
                     type="text"
-                    placeholder="Return reason (e.g. Damaged)"
+                    placeholder={tLang('ui.return_reason_e_g_damaged')}
                     value={returnReason}
                     onChange={(e) => setReturnReason(e.target.value)}
                     className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content"
@@ -415,7 +415,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           refundMethod: returnMethod,
                           reason: returnReason,
                         });
-                        showToast(`Credit Note ${cn.creditNoteNumber} issued (${formatCurrency(cn.totalRefundPaise)})`, 'success');
+                        showToast(`${tLang('notice.credit_note_issued')}: ${cn.creditNoteNumber} · ${formatCurrency(cn.totalRefundPaise)}`, 'success');
                         setShowReturnPanel(false);
                         setReturnQuantities({});
                         setReturnReason('');
@@ -438,7 +438,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                   {tLang('btn.confirm')} {tLang('invoices.cancel_invoice')}
                 </span>
                 <p className="text-[11px] text-rose-600 dark:text-rose-400">
-                  This will mark the invoice as cancelled and automatically return all billed quantities back to stock.
+                  {tLang('ui.this_will_mark_the_invoice_as_cancelled_and_a')}
                 </p>
                 <input
                   type="text"

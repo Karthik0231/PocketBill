@@ -79,7 +79,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
       const json = await exportDatabaseToJson();
       const date = new Date().toISOString().split('T')[0];
       downloadFile(json, `PocketBill_Backup_${date}.json`, 'application/json');
-      showToast('Database backup downloaded successfully', 'success');
+      showToast(tLang('ui.database_backup_downloaded_successfully'), 'success');
     } catch (e: any) {
       showToast('Export failed: ' + e.message, 'error');
     }
@@ -166,10 +166,10 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                   <div className="p-3 bg-surface-subtle border-b border-border flex items-center justify-between">
                     <div>
                       <span className="font-bold text-xs text-content block">
-                        Management Workspace
+                        {tLang('ui.management_workspace')}
                       </span>
                       <span className="text-[10px] text-content-muted">
-                        Active bill stays preserved in POS
+                        {tLang('ui.active_bill_stays_preserved_in_pos')}
                       </span>
                     </div>
                     {activeItemCount > 0 && (
@@ -192,10 +192,10 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                         </div>
                         <div className="min-w-0">
                           <span className="font-bold text-xs text-emerald-950 dark:text-emerald-100 block leading-tight">
-                            Install PocketBill App
+                            {tLang('ui.install_pocketbill_app')}
                           </span>
                           <span className="text-[10px] text-emerald-700 dark:text-emerald-300 block truncate">
-                            Run offline with home-screen launch
+                            {tLang('ui.run_offline_with_home_screen_launch')}
                           </span>
                         </div>
                       </button>
@@ -231,12 +231,12 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                     <button
                       onClick={handleQuickBackup}
                       className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium py-1 px-2 rounded hover:bg-neutral-200/50 dark:hover:bg-neutral-800 transition-colors"
-                      title="Download local JSON backup"
+                      title={tLang('ui.download_local_json_backup')}
                     >
                       <Download className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Quick JSON Backup</span>
+                      <span>{tLang('ui.quick_json_backup')}</span>
                     </button>
-                    <span className="text-[10px] text-neutral-400">v2.0 Offline</span>
+                    <span className="text-[10px] text-neutral-400">{tLang('ui.v2_0_offline')}</span>
                   </div>
                 </div>
               </>

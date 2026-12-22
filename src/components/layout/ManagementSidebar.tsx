@@ -103,7 +103,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
       const json = await exportDatabaseToJson();
       const date = new Date().toISOString().split('T')[0];
       downloadFile(json, `PocketBill_Backup_${date}.json`, 'application/json');
-      showToast('Database backup downloaded successfully', 'success');
+      showToast(tLang('ui.database_backup_downloaded_successfully'), 'success');
     } catch (e: any) {
       showToast('Export failed: ' + e.message, 'error');
     }
@@ -123,7 +123,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               type="button"
               onClick={() => onSelectView('settings')}
               className="flex items-center gap-2.5 flex-1 min-w-0 text-left p-1.5 rounded-xl hover:bg-surface-subtle transition-colors group"
-              title="Click to change business name, logo, or industry pack in Settings"
+              title={tLang('ui.click_to_change_business_name_logo_or_industr')}
             >
               <div className="w-9 h-9 rounded-xl bg-accent text-accent-text flex items-center justify-center font-bold text-xs tracking-wide shadow-sm shrink-0">
                 {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
@@ -142,8 +142,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               className="w-7 h-7 rounded-lg flex items-center justify-center text-content-muted hover:text-content hover:bg-surface-subtle border border-transparent hover:border-border transition-colors shrink-0"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
+              title={tLang('ui.collapse_sidebar')}
+              aria-label={tLang('ui.collapse_sidebar')}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -153,8 +153,8 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             type="button"
             onClick={onToggleCollapse}
             className="w-10 h-10 mx-auto rounded-xl bg-accent text-accent-text flex items-center justify-center font-bold text-xs shadow-sm hover:bg-accent-hover transition-colors"
-            title="Expand sidebar"
-            aria-label="Expand sidebar"
+            title={tLang('ui.expand_sidebar')}
+            aria-label={tLang('ui.expand_sidebar')}
           >
             {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
           </button>
@@ -169,7 +169,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
           className={`w-full flex items-center justify-center gap-2 rounded-xl font-semibold text-xs transition-all h-10 bg-accent hover:bg-accent-hover text-accent-text shadow-sm active:scale-[0.985] ${
             isCollapsed ? 'px-0' : 'px-3.5'
           }`}
-          title="Open Dedicated POS Billing Terminal [F1]"
+          title={tLang('ui.open_dedicated_pos_billing_terminal_f1')}
         >
           <ShoppingCart className="w-4 h-4 shrink-0" />
           {!isCollapsed && (
@@ -277,15 +277,15 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
-              title="Expand sidebar"
-              aria-label="Expand sidebar"
+              title={tLang('ui.expand_sidebar')}
+              aria-label={tLang('ui.expand_sidebar')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={handleQuickBackup}
-              title="Download full JSON backup of local database"
+              title={tLang('ui.download_full_json_backup_of_local_database')}
               aria-label={tLang('btn.download_backup')}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
             >
@@ -299,7 +299,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 type="button"
                 onClick={openInstallGuide}
                 className="w-full h-9 flex items-center justify-center gap-1.5 px-3 rounded-lg bg-surface-raised border border-border hover:border-accent/40 text-content text-xs font-semibold transition-colors shadow-sm"
-                title="Install PocketBill onto your PC or tablet"
+                title={tLang('ui.install_pocketbill_onto_your_pc_or_tablet')}
               >
                 <Download className="w-3.5 h-3.5 text-accent" />
                 <span>{tLang('pos.install_app')}</span>
@@ -310,7 +310,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 <HardDrive className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-[11px] font-semibold text-content truncate">
-                    Local Storage
+                    {tLang('ui.local_storage')}
                   </div>
                   <div className="text-[10px] text-content-muted truncate">
                     {tLang('pos.offline_status')}
@@ -320,7 +320,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               <button
                 type="button"
                 onClick={handleQuickBackup}
-                title="Download full JSON backup of local database"
+                title={tLang('ui.download_full_json_backup_of_local_database')}
                 aria-label={tLang('btn.download_backup')}
                 className="p-1.5 rounded-md text-content-muted hover:text-accent hover:bg-surface-subtle transition-colors shrink-0"
               >

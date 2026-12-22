@@ -167,14 +167,14 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
       };
 
       await db.cashMovements.add(movement);
-      showToast(`Recorded ${pettyType === 'in' ? 'cash in' : 'petty expense'}`, 'success');
+      showToast(tLang(pettyType === 'in' ? 'notice.cash_received' : 'notice.petty_expense_recorded'), 'success');
       setPettyAmountRupees(0);
       setPettyReason('');
       setShowPettyForm(false);
       await loadDayData();
     } catch (err) {
       console.error('Failed to save petty cash:', err);
-      showToast('Error recording petty cash', 'error');
+      showToast(tLang('ui.error_recording_petty_cash'), 'error');
     }
   };
 
@@ -240,10 +240,10 @@ PocketBill POS Report`;
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <Banknote className="w-4 h-4 text-emerald-600" />
-                <span>Physical Denomination Counter</span>
+                <span>{tLang('ui.physical_denomination_counter')}</span>
               </span>
               <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                Counted: {formatCurrency(countedCashPaise)}
+                {tLang('ui.counted')} {formatCurrency(countedCashPaise)}
               </span>
             </div>
 
@@ -277,7 +277,7 @@ PocketBill POS Report`;
 
               <div className="bg-surface-raised p-2 rounded-lg border border-border">
                 <div className="flex justify-between text-[11px] text-neutral-500 font-semibold mb-1">
-                  <span>Coins (₹)</span>
+                  <span>{tLang('ui.coins')}</span>
                   <span>= ₹{denoms.coins}</span>
                 </div>
                 <Input
@@ -296,12 +296,12 @@ PocketBill POS Report`;
           <div className="lg:col-span-5 space-y-3">
             <div className="p-4 rounded-xl border border-border bg-surface-raised/60 space-y-3">
               <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 block">
-                Drawer Reconciliation
+                {tLang('ui.drawer_reconciliation')}
               </span>
 
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-content-muted">Opening Cash (morning)</span>
+                  <span className="text-content-muted">{tLang('ui.opening_cash_morning')}</span>
                   <div className="w-24">
                     <Input
                       type="number"
@@ -315,28 +315,28 @@ PocketBill POS Report`;
                 </div>
 
                 <div className="flex justify-between py-1 border-t border-border">
-                  <span className="text-content-muted">+ Cash Sales Today</span>
+                  <span className="text-content-muted">{tLang('ui.cash_sales_today')}</span>
                   <span className="font-semibold text-content">
                     +{formatCurrency(cashSalesPaise)}
                   </span>
                 </div>
 
                 <div className="flex justify-between py-1 border-t border-border">
-                  <span className="text-content-muted">+ Cash In (Recoveries/Deposit)</span>
+                  <span className="text-content-muted">{tLang('ui.cash_in_recoveries_deposit')}</span>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                     +{formatCurrency(cashInPaise)}
                   </span>
                 </div>
 
                 <div className="flex justify-between py-1 border-t border-border">
-                  <span className="text-content-muted">- Cash Out (Petty Expenses)</span>
+                  <span className="text-content-muted">{tLang('ui.cash_out_petty_expenses')}</span>
                   <span className="font-semibold text-rose-700 dark:text-rose-400">
                     -{formatCurrency(cashOutPaise)}
                   </span>
                 </div>
 
                 <div className="flex justify-between py-1.5 border-t border-border font-bold">
-                  <span>Expected Drawer Cash:</span>
+                  <span>{tLang('ui.expected_drawer_cash')}</span>
                   <span className="text-brand-700 dark:text-brand-400">{formatCurrency(expectedCashPaise)}</span>
                 </div>
 
@@ -354,7 +354,7 @@ PocketBill POS Report`;
                     {differencePaise === 0 ? (
                       <>
                         <CheckCircle className="w-4 h-4 text-emerald-600" />
-                        <span>Drawer Matches Exactly</span>
+                        <span>{tLang('ui.drawer_matches_exactly')}</span>
                       </>
                     ) : (
                       <>
@@ -375,7 +375,7 @@ PocketBill POS Report`;
             <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                  Petty Cash & Expenses
+                  {tLang('ui.petty_cash_expenses')}
                 </span>
                 <Button
                   size="sm"
@@ -397,7 +397,7 @@ PocketBill POS Report`;
                         pettyType === 'out' ? 'bg-rose-600 text-white border-rose-600' : 'bg-surface-raised'
                       }`}
                     >
-                      Cash Out (Expense)
+                      {tLang('ui.cash_out_expense')}
                     </button>
                     <button
                       type="button"
@@ -406,14 +406,14 @@ PocketBill POS Report`;
                         pettyType === 'in' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-surface-raised'
                       }`}
                     >
-                      Cash In (Added)
+                      {tLang('ui.cash_in_added')}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       type="number"
                       min="1"
-                      placeholder="Amount ₹"
+                      placeholder={tLang('ui.amount')}
                       value={pettyAmountRupees || ''}
                       onChange={(e) => setPettyAmountRupees(parseFloat(e.target.value) || 0)}
                       required
@@ -421,7 +421,7 @@ PocketBill POS Report`;
                     />
                     <Input
                       type="text"
-                      placeholder="Reason (e.g. Tea / Courier)"
+                      placeholder={tLang('ui.reason_e_g_tea_courier')}
                       value={pettyReason}
                       onChange={(e) => setPettyReason(e.target.value)}
                       required
@@ -429,7 +429,7 @@ PocketBill POS Report`;
                     />
                   </div>
                   <Button type="submit" size="sm" className="w-full h-8 text-xs bg-brand-700 text-white">
-                    Save Entry
+                    {tLang('ui.save_entry')}
                   </Button>
                 </form>
               )}
@@ -459,7 +459,7 @@ PocketBill POS Report`;
             className="gap-1.5 border-emerald-400 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Share Galla Report on WhatsApp</span>
+            <span>{tLang('ui.share_galla_report_on_whatsapp')}</span>
           </Button>
 
           <Button size="sm" onClick={onClose} className="bg-brand-700 hover:bg-brand-800 text-white font-medium">

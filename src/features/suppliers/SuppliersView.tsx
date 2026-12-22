@@ -71,7 +71,7 @@ export const SuppliersView: React.FC = () => {
     if (!payingSupplier?.id) return;
     const payPaise = parseRupeesToPaise(payRupees || 0);
     if (!Number.isSafeInteger(payPaise) || payPaise <= 0) {
-      showToast('Enter a valid payment amount', 'error');
+      showToast(tLang('ui.enter_a_valid_payment_amount'), 'error');
       return;
     }
 
@@ -86,7 +86,7 @@ export const SuppliersView: React.FC = () => {
       showToast(tLang('common.error'), 'error');
       return;
     }
-    showToast(`Paid ${formatCurrency(payPaise)} to ${payingSupplier.name}`, 'success');
+    showToast(`${tLang('notice.supplier_payment_made')}: ${formatCurrency(payPaise)} · ${payingSupplier.name}`, 'success');
     setPayingSupplier(null);
     setPayRupees('');
   };
@@ -98,7 +98,7 @@ export const SuppliersView: React.FC = () => {
     const qty = parseFloat(returnQty);
     const ratePaise = parseRupeesToPaise(returnRateRupees || 0);
     if (!qty || qty <= 0 || ratePaise <= 0 || !returnReason.trim()) {
-      showToast('Enter valid quantity, rate, and reason', 'error');
+      showToast(tLang('ui.enter_valid_quantity_rate_and_reason'), 'error');
       return;
     }
     try {
@@ -111,7 +111,7 @@ export const SuppliersView: React.FC = () => {
         gstRate: returnGst,
         reason: returnReason,
       });
-      showToast(`Debit Note ${res.debitNoteNumber} issued (${formatCurrency(res.totalReturnPaise)})`, 'success');
+      showToast(`${tLang('notice.debit_note_issued')}: ${res.debitNoteNumber} · ${formatCurrency(res.totalReturnPaise)}`, 'success');
       setReturnSupplier(null);
       setReturnProductId('');
       setReturnQty('1');
@@ -163,12 +163,12 @@ export const SuppliersView: React.FC = () => {
           </div>
         </div>
         <div className="bg-surface-raised border border-border rounded-xl p-4">
-          <span className="text-xs text-content-muted">Net Est. GST Payable</span>
+          <span className="text-xs text-content-muted">{tLang('ui.net_est_gst_payable')}</span>
           <div className="text-lg font-bold text-content mt-1">
             {formatCurrency(totals.netGstPayablePaise)}
           </div>
           <div className="text-[10px] text-neutral-500 mt-0.5">
-            Output {formatCurrency(totals.outputGstPaise)} - ITC {formatCurrency(totals.inputItcPaise)}
+            {tLang('ui.output')} {formatCurrency(totals.outputGstPaise)} - ITC {formatCurrency(totals.inputItcPaise)}
           </div>
         </div>
       </div>
@@ -187,7 +187,7 @@ export const SuppliersView: React.FC = () => {
         >
           <div className="flex-1 w-full">
             <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 mb-1">
-              Pay {payingSupplier.name} (Pending: {formatCurrency(payingSupplier.outstandingPayablePaise)})
+              {tLang('ui.pay')} {payingSupplier.name} {tLang('ui.pending')} {formatCurrency(payingSupplier.outstandingPayablePaise)})
             </label>
             <Input
               type="number"
@@ -196,7 +196,7 @@ export const SuppliersView: React.FC = () => {
               max={payingSupplier.outstandingPayablePaise / 100}
             value={payRupees}
               onChange={(e) => setPayRupees(e.target.value)}
-              placeholder="Amount in Rupees"
+              placeholder={tLang('ui.amount_in_rupees')}
               required
             />
           </div>
@@ -218,7 +218,7 @@ export const SuppliersView: React.FC = () => {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-content">
-              Purchase Return / Debit Note — {returnSupplier.name}
+              {tLang('ui.purchase_return_debit_note')} {returnSupplier.name}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={() => setReturnSupplier(null)}>{tLang('btn.cancel')}</Button>
           </div>
@@ -228,10 +228,10 @@ export const SuppliersView: React.FC = () => {
               onChange={(e) => setReturnProductId(e.target.value)}
               className="px-2.5 py-2 text-xs rounded-lg border border-border-strong bg-white dark:bg-neutral-950 text-content"
             >
-              <option value="">Other / Non-tracked item</option>
+              <option value="">{tLang('ui.other_non_tracked_item')}</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} (Stock: {p.stockQuantity ?? 0})
+                  {p.name} {tLang('ui.stock_2')} {p.stockQuantity ?? 0})
                 </option>
               ))}
             </select>
@@ -241,7 +241,7 @@ export const SuppliersView: React.FC = () => {
               step="0.01"
               value={returnQty}
               onChange={(e) => setReturnQty(e.target.value)}
-              placeholder="Qty *"
+              placeholder={tLang('ui.qty_1')}
               required
             />
             <Input
@@ -250,7 +250,7 @@ export const SuppliersView: React.FC = () => {
               step="0.01"
               value={returnRateRupees}
               onChange={(e) => setReturnRateRupees(e.target.value)}
-              placeholder="Rate (Rs) *"
+              placeholder={tLang('ui.rate_rs')}
               required
             />
             <select
@@ -267,14 +267,14 @@ export const SuppliersView: React.FC = () => {
             <Input
               value={returnReason}
               onChange={(e) => setReturnReason(e.target.value)}
-              placeholder="Reason *"
+              placeholder={tLang('ui.reason')}
               required
             />
           </div>
           <div className="flex justify-end">
             <Button type="submit" size="sm" className="gap-1.5">
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Issue Debit Note</span>
+              <span>{tLang('ui.issue_debit_note')}</span>
             </Button>
           </div>
         </form>
@@ -285,14 +285,14 @@ export const SuppliersView: React.FC = () => {
         <div className="lg:col-span-6 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-bold text-sm text-content">
-              Suppliers ({filteredSuppliers.length})
+              {tLang('ui.suppliers')}{filteredSuppliers.length})
             </h2>
             <div className="relative w-52">
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name or GSTIN..."
+                placeholder={tLang('ui.search_name_or_gstin')}
                 className="pl-8 h-8 text-xs"
               />
             </div>
@@ -301,7 +301,7 @@ export const SuppliersView: React.FC = () => {
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {filteredSuppliers.length === 0 ? (
               <p className="text-xs text-neutral-500 py-8 text-center">
-                No suppliers yet. Record a Purchase Entry to auto-create suppliers.
+                {tLang('ui.no_suppliers_yet_record_a_purchase_entry_to_a')}
               </p>
             ) : (
               filteredSuppliers.map((sup) => (
@@ -322,7 +322,7 @@ export const SuppliersView: React.FC = () => {
                       <div className="text-xs font-bold text-content">
                         {formatCurrency(sup.outstandingPayablePaise || 0)}
                       </div>
-                      <div className="text-[10px] text-neutral-500">Payable</div>
+                      <div className="text-[10px] text-neutral-500">{tLang('ui.payable')}</div>
                     </div>
                     {(sup.outstandingPayablePaise || 0) > 0 && (
                       <Button
@@ -335,7 +335,7 @@ export const SuppliersView: React.FC = () => {
                         className="h-7 px-2 text-xs gap-1"
                       >
                         <IndianRupee className="w-3 h-3" />
-                        <span>Pay</span>
+                        <span>{tLang('ui.pay')}</span>
                       </Button>
                     )}
                     <Button
@@ -343,10 +343,10 @@ export const SuppliersView: React.FC = () => {
                       variant="ghost"
                       onClick={() => setReturnSupplier(sup)}
                       className="h-7 px-2 text-xs gap-1"
-                      title="Purchase Return / Debit Note"
+                      title={tLang('ui.purchase_return_debit_note_1')}
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>Return</span>
+                      <span>{tLang('ui.return')}</span>
                     </Button>
                   </div>
                 </div>
@@ -359,12 +359,12 @@ export const SuppliersView: React.FC = () => {
         <div className="lg:col-span-6 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
           <h2 className="font-bold text-sm text-content flex items-center gap-1.5">
             <FileSpreadsheet className="w-4 h-4 text-brand-600" />
-            <span>Purchase Bills ({purchases.length})</span>
+            <span>{tLang('ui.purchase_bills')}{purchases.length})</span>
           </h2>
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {purchases.length === 0 ? (
               <p className="text-xs text-neutral-500 py-8 text-center">
-                No purchase bills recorded yet.
+                {tLang('ui.no_purchase_bills_recorded_yet')}
               </p>
             ) : (
               purchases.map((p) => (
@@ -377,7 +377,7 @@ export const SuppliersView: React.FC = () => {
                       {p.billNumber} — {p.supplierName}
                     </div>
                     <div className="text-[11px] text-neutral-500">
-                      {p.date} | ITC GST: {formatCurrency(p.taxTotalPaise || 0)}
+                      {p.date} {tLang('ui.itc_gst')} {formatCurrency(p.taxTotalPaise || 0)}
                     </div>
                   </div>
                   <div className="text-right shrink-0">

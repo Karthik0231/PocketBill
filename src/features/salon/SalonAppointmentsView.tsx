@@ -129,7 +129,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     const name = newStylist.trim();
     if (!name) return;
     if (stylistRecords.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
-      showToast(`${name} already exists`, 'error');
+      showToast(`${tLang('notice.name_already_exists')}: ${name}`, 'error');
       return;
     }
     await db.salonStylists.add({
@@ -139,12 +139,12 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       createdAt: new Date().toISOString(),
     });
     setNewStylist('');
-    showToast(`Added stylist ${name}`, 'success');
+    showToast(`${tLang('notice.stylist_added')}: ${name}`, 'success');
   };
 
   const handleRemoveStylist = async (name: string) => {
     if (stylistRecords.length <= 1) {
-      showToast('Keep at least one stylist', 'error');
+      showToast(tLang('ui.keep_at_least_one_stylist'), 'error');
       return;
     }
     const target = stylistRecords.find((s) => s.name === name);
@@ -161,7 +161,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     e.preventDefault();
     if (!bookingTarget) return;
     if (!clientName.trim()) {
-      showToast('Enter client name', 'error');
+      showToast(tLang('ui.enter_client_name'), 'error');
       return;
     }
     const svc = services.find((s) => String(s.id) === selectedServiceId);
@@ -189,7 +189,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       return true;
     });
     if (!booked) return showToast(tLang('service.changed'), 'error');
-    showToast(`Booked ${bookingTarget.slotTime} with ${bookingTarget.stylistName}`, 'success');
+    showToast(`${tLang('notice.appointment_booked')}: ${bookingTarget.slotTime} · ${bookingTarget.stylistName}`, 'success');
     setBookingTarget(null);
     setClientName('');
     setClientPhone('');
@@ -228,7 +228,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       return;
     }
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
-    showToast('Loaded service into POS billing', 'success');
+    showToast(tLang('ui.loaded_service_into_pos_billing'), 'success');
     onNavigate?.('billing');
   };
 
@@ -278,7 +278,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <Input
               value={newStylist}
               onChange={(e) => setNewStylist(e.target.value)}
-              placeholder="Stylist name"
+              placeholder={tLang('ui.stylist_name')}
               className="w-36"
             />
             <Button type="submit" size="sm" className="gap-1">
@@ -302,11 +302,11 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                 <span className="font-bold text-sm text-content">{stylistName}</span>
               </div>
               <div className="text-[11px] text-neutral-500 mt-1">
-                {stat.completedCount} completed | Rev {formatCurrency(stat.revenuePaise)}
+                {stat.completedCount} {tLang('ui.completed_rev')} {formatCurrency(stat.revenuePaise)}
               </div>
               <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1">
                 <IndianRupee className="w-3 h-3" />
-                <span>Comm ({commissionPct}%): {formatCurrency(stat.commissionPaise)}</span>
+                <span>{tLang('ui.comm')}{commissionPct}%): {formatCurrency(stat.commissionPaise)}</span>
               </div>
             </div>
             {stylistRecords.length > 1 && (
@@ -353,14 +353,14 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <Input
               autoFocus value={clientName}
               onChange={(e) => setClientName(e.target.value)}
-              placeholder="Client name *"
+              placeholder={tLang('ui.client_name')}
               required
             />
             <Input
               type="tel" autoComplete="tel" inputMode="tel" pattern="[+]?[0-9 ]{7,18}"
               value={clientPhone}
               onChange={(e) => setClientPhone(e.target.value)}
-              placeholder="Phone number (optional)"
+              placeholder={tLang('ui.phone_number_optional')}
             />
             <select
               required value={selectedServiceId}
@@ -399,7 +399,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border bg-surface">
-              <th className="p-3 text-xs font-bold text-content-muted w-28">Time</th>
+              <th className="p-3 text-xs font-bold text-content-muted w-28">{tLang('ui.time')}</th>
               {visibleStaff.map((st) => (
                 <th key={st} className="p-3 text-xs font-bold text-content min-w-[180px]">
                   {st}
@@ -449,7 +449,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                                 type="button"
                                 disabled={!!slot.invoiceNumber} onClick={() => cycleStatus(slot)}
                                 className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/80 dark:bg-neutral-900 border border-border-strong"
-                                title="Click to advance status"
+                                title={tLang('ui.click_to_advance_status')}
                               >
                                 {slot.status}
                               </button>

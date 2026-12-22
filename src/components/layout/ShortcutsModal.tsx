@@ -49,7 +49,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
   const q = query.trim().toLowerCase();
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Keyboard Shortcuts & Speed Keys" maxWidth="md">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('ui.keyboard_shortcuts_speed_keys')} maxWidth="md">
       <div className="space-y-3">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -57,7 +57,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search shortcuts (e.g. payment, undo, language)..."
+            placeholder={t('ui.search_shortcuts_e_g_payment_undo_language')}
             autoFocus
             className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-border-strong bg-surface-raised text-content focus:outline-none focus:ring-2 focus:ring-brand-500"
           />

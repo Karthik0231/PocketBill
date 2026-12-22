@@ -50,10 +50,10 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="₹ to Quantity Calculator" size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.to_quantity_calculator')} size="sm">
       <div className="space-y-4">
         <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
-          <p className="text-xs text-neutral-500 font-medium">Selected Product</p>
+          <p className="text-xs text-neutral-500 font-medium">{tLang('ui.selected_product')}</p>
           <div className="flex items-center justify-between">
             <span className="font-semibold text-sm text-content">
               {productName}
@@ -66,7 +66,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
 
         <div className="space-y-2">
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            Customer Requested Rupee Amount (₹)
+            {tLang('ui.customer_requested_rupee_amount')}
           </label>
           <Input
             type="number"
@@ -107,7 +107,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
         {/* Calculated Result Box */}
         <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 text-center space-y-1">
           <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">
-            Calculated Quantity for ₹{targetRupees}
+            {tLang('ui.calculated_quantity_for')}{targetRupees}
           </p>
           <p className="text-2xl font-extrabold text-emerald-900 dark:text-emerald-200">
             {calculation.formattedDisplay} {unit}

@@ -498,7 +498,7 @@ export const HelpView: React.FC = () => {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-800/60 text-emerald-200 text-xs font-semibold">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>PocketBill Knowledge Base & Manual</span>
+              <span>{tLang('ui.pocketbill_knowledge_base_manual')}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               {tLang('help.title')}
@@ -546,7 +546,7 @@ export const HelpView: React.FC = () => {
           <div className="bg-surface-raised border border-border rounded-xl divide-y divide-border shadow-sm max-h-[640px] overflow-y-auto">
             {filteredTopics.length === 0 ? (
               <div className="p-6 text-center text-xs text-neutral-500">
-                No guides matching "{searchQuery}"
+                {tLang('ui.no_guides_matching')}{searchQuery}"
               </div>
             ) : (
               filteredTopics.map((topic) => {
@@ -597,7 +597,7 @@ export const HelpView: React.FC = () => {
           <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-content">
               <Keyboard className="w-4 h-4 text-brand-700" />
-              <span>Keyboard POS Shortcuts</span>
+              <span>{tLang('ui.keyboard_pos_shortcuts')}</span>
             </div>
             <div className="divide-y divide-border text-xs">
               {KEYBOARD_SHORTCUTS.map((sc, i) => (
@@ -636,7 +636,7 @@ export const HelpView: React.FC = () => {
             {/* Step-by-Step Instructions */}
             <div className="space-y-4">
               <h3 className="text-sm font-bold text-content uppercase tracking-wide">
-                Action Steps:
+                {tLang('ui.action_steps')}
               </h3>
 
               <div className="space-y-3">
@@ -666,7 +666,7 @@ export const HelpView: React.FC = () => {
               <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide">
                   <AlertCircle className="w-4 h-4 text-amber-600" />
-                  <span>Shopkeeper Pro Tips:</span>
+                  <span>{tLang('ui.shopkeeper_pro_tips')}</span>
                 </div>
                 <ul className="list-disc list-inside space-y-1 text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
                   {activeTopic.tips.map((tip, idx) => (
@@ -681,7 +681,7 @@ export const HelpView: React.FC = () => {
           <div className="bg-surface-raised border border-border rounded-xl p-5 shadow-sm space-y-3">
             <h3 className="text-sm font-bold text-content flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-brand-700" />
-              <span>Frequently Asked Questions (FAQ)</span>
+              <span>{tLang('ui.frequently_asked_questions_faq')}</span>
             </h3>
 
             <div className="divide-y divide-border text-xs">

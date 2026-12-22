@@ -83,6 +83,7 @@ try {
       for (const route of routes.split(' ')) {
         await page.goto(new URL('/' + route, origin).href, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.querySelector('main')?.innerText.trim().length > 10);
+        await page.waitForFunction(code => document.documentElement.lang === code, {}, locale);
         await page.evaluate(() => document.fonts.ready);
         for (const width of [390, 820, 1440]) {
           await page.setViewport({ width, height: 880 });

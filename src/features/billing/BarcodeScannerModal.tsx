@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +16,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   onClose,
   onDetected,
 }) => {
+  const { t: uiText } = useTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -147,7 +149,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Scan Product Barcode" size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.scan_product_barcode')} size="sm">
       <div className="space-y-4">
         {/* Viewfinder Camera Box */}
         <div className="relative aspect-video sm:aspect-4/3 bg-black rounded-xl overflow-hidden flex items-center justify-center border border-neutral-800">
@@ -161,7 +163,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               <div className="w-56 h-36 border-2 border-emerald-500 rounded-lg relative flex items-center justify-center shadow-lg">
                 <div className="w-full h-0.5 bg-emerald-400 animate-pulse" />
                 <span className="absolute -bottom-6 text-[10px] text-white/90 font-medium bg-black/60 px-2 py-0.5 rounded-full">
-                  Align Barcode in box
+                  {uiText('ui.align_barcode_in_box')}
                 </span>
               </div>
             </div>
@@ -172,11 +174,11 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               <Camera className="w-8 h-8 mx-auto text-neutral-500" />
               {cameraError ? (
                 <div className="text-xs text-rose-400 max-w-xs mx-auto">
-                  <p className="font-semibold">Camera Unavailable</p>
+                  <p className="font-semibold">{uiText('ui.camera_unavailable')}</p>
                   <p className="text-[11px] mt-0.5">{cameraError}</p>
                 </div>
               ) : (
-                <p className="text-xs text-neutral-400">Starting camera viewfinder...</p>
+                <p className="text-xs text-neutral-400">{uiText('ui.starting_camera_viewfinder')}</p>
               )}
             </div>
           )}
@@ -185,7 +187,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         {/* Manual or Physical Barcode Input */}
         <form onSubmit={handleManualSubmit} className="space-y-2 pt-1">
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            Manual Barcode / Physical Scanner Input:
+            {uiText('ui.manual_barcode_physical_scanner_input')}
           </label>
           <div className="flex gap-2">
             <Input
@@ -197,7 +199,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               autoFocus={!cameraActive}
             />
             <Button type="submit" size="sm" className="bg-brand-700 hover:bg-brand-800 text-white shrink-0">
-              Lookup
+              {uiText('ui.lookup')}
             </Button>
           </div>
         </form>
@@ -211,11 +213,11 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
             className="text-xs gap-1"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Restart Camera</span>
+            <span>{uiText('ui.restart_camera')}</span>
           </Button>
 
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
         </div>
       </div>

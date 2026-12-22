@@ -26,6 +26,7 @@ interface DevoteePickerProps {
 }
 
 const DevoteePicker: React.FC<DevoteePickerProps> = ({ value, onSelect, onAddNew }) => {
+  const { t: uiText } = useTranslation();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Devotee[]>([]);
   const [open, setOpen] = useState(false);
@@ -47,7 +48,7 @@ const DevoteePicker: React.FC<DevoteePickerProps> = ({ value, onSelect, onAddNew
         <div className="flex-1 min-w-0">
           <span className="font-semibold text-sm text-content">{value.name}</span>
           {value.phone && <span className="ml-2 text-xs text-content-muted">{value.phone}</span>}
-          {value.gothra && <span className="ml-2 text-xs text-content-muted">Gothra: {value.gothra}</span>}
+          {value.gothra && <span className="ml-2 text-xs text-content-muted">{uiText('ui.gothra')} {value.gothra}</span>}
         </div>
         <button onClick={() => onSelect(null)} className="text-content-muted hover:text-content">
           <XCircle className="w-4 h-4" />
@@ -61,7 +62,7 @@ const DevoteePicker: React.FC<DevoteePickerProps> = ({ value, onSelect, onAddNew
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-content-muted pointer-events-none" />
       <input
         className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-surface text-content text-sm placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-accent"
-        placeholder="Search devotee by name or phone..."
+        placeholder={uiText('ui.search_devotee_by_name_or_phone')}
         value={q}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 200)}
@@ -81,12 +82,12 @@ const DevoteePicker: React.FC<DevoteePickerProps> = ({ value, onSelect, onAddNew
           ))}
           {results.length === 0 && (
             <div className="px-3 py-2 text-xs text-content-muted">
-              No match.{' '}
+              {uiText('ui.no_match')}{' '}
               <button
                 onMouseDown={() => { onAddNew(q); setQ(''); setOpen(false); }}
                 className="text-accent font-semibold underline underline-offset-1"
               >
-                Add &quot;{q}&quot; as new devotee
+                {uiText('ui.add_quot')}{q}{uiText('ui.quot_as_new_devotee')}
               </button>
             </div>
           )}
@@ -220,17 +221,17 @@ export const SevaBookingView: React.FC = () => {
     : ['Morning 06:00 AM', 'Afternoon 12:00 PM', 'Evening 06:00 PM'];
 
   const handleSave = async () => {
-    if (!selectedSeva?.id) { showToast('Select a seva', 'error'); return; }
-    if (!devoteeName.trim()) { showToast('Enter devotee name', 'error'); return; }
+    if (!selectedSeva?.id) { showToast(tLang('ui.select_a_seva'), 'error'); return; }
+    if (!devoteeName.trim()) { showToast(tLang('ui.enter_devotee_name'), 'error'); return; }
     if (capacity?.isFull) { showToast(tLang('temple.full_warning'), 'error'); return; }
-    if (!selectedSlot) { showToast('Select a slot', 'error'); return; }
-    if (payMethod === 'upi' && !upiConfirmed) { showToast('Confirm UPI payment first', 'error'); return; }
+    if (!selectedSlot) { showToast(tLang('ui.select_a_slot'), 'error'); return; }
+    if (payMethod === 'upi' && !upiConfirmed) { showToast(tLang('ui.confirm_upi_payment_first'), 'error'); return; }
 
     const amtPaise = selectedSeva.isVariableAmount
       ? parseRupeesToPaise(amountRs)
       : selectedSeva.pricePaise;
 
-    if (amtPaise <= 0 && !selectedSeva.isVariableAmount) { showToast('Amount is 0', 'error'); return; }
+    if (amtPaise <= 0 && !selectedSeva.isVariableAmount) { showToast(tLang('ui.amount_is_0'), 'error'); return; }
 
     setSaving(true);
     try {
@@ -276,7 +277,7 @@ export const SevaBookingView: React.FC = () => {
       });
 
       playTempleBellChime();
-      showToast(`Booking saved — Token ${booking.tokenNo}`, 'success');
+      showToast(`${tLang('notice.booking_saved_token_number')}: ${booking.tokenNo}`, 'success');
 
       // Print receipt
       const receiptHtml = generateSevaReceiptHtml(booking, settings, settings.invoice.receiptSize || 'a4');
@@ -317,14 +318,14 @@ export const SevaBookingView: React.FC = () => {
   });
 
   const handleCancel = async () => {
-    if (!cancelModal || !cancelReason.trim()) { showToast('Reason required', 'error'); return; }
+    if (!cancelModal || !cancelReason.trim()) { showToast(tLang('ui.reason_required'), 'error'); return; }
     try {
       if (cancelModal.mode === 'cancel') {
         await cancelSevaBookingAtomically(cancelModal.booking.id!, cancelReason, 'owner');
-        showToast('Booking cancelled', 'success');
+        showToast(tLang('ui.booking_cancelled'), 'success');
       } else {
         await rescheduleSevaBookingAtomically(cancelModal.booking.id!, rescheduleDate, rescheduleSlot || cancelModal.booking.slot, cancelReason, 'owner');
-        showToast('Booking rescheduled', 'success');
+        showToast(tLang('ui.booking_rescheduled'), 'success');
       }
       setCancelModal(null);
       setCancelReason('');
@@ -342,7 +343,7 @@ export const SevaBookingView: React.FC = () => {
   };
 
   const sendWaReminder = (booking: SevaBooking) => {
-    if (!booking.devoteePhone) { showToast('No phone number', 'error'); return; }
+    if (!booking.devoteePhone) { showToast(tLang('ui.no_phone_number'), 'error'); return; }
     const result = generateDevoteeWhatsAppReminder(booking.devoteeName, booking.devoteePhone, booking, settings.business.name);
     window.open(result.waUrl, '_blank');
   };
@@ -351,7 +352,7 @@ export const SevaBookingView: React.FC = () => {
     <div className="max-w-6xl mx-auto">
       <div className="mb-5">
         <h1 className="text-lg font-bold text-content">{tLang('temple.seva_booking')}</h1>
-        <p className="text-xs text-content-muted mt-0.5">Book sevas and record payments [F8 to save]</p>
+        <p className="text-xs text-content-muted mt-0.5">{tLang('ui.book_sevas_and_record_payments_f8_to_save')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -368,21 +369,21 @@ export const SevaBookingView: React.FC = () => {
             {!devotee && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs text-content-muted">Name *</label>
+                  <label className="text-xs text-content-muted">{tLang('ui.name_1')}</label>
                   <input
                     className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                     value={devoteeName}
                     onChange={(e) => setDevoteeName(e.target.value)}
-                    placeholder="Devotee name"
+                    placeholder={tLang('ui.devotee_name')}
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-content-muted">Phone</label>
+                  <label className="text-xs text-content-muted">{tLang('ui.phone_1')}</label>
                   <input
                     className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                     value={devoteePhone}
                     onChange={(e) => setDevoteePhone(e.target.value)}
-                    placeholder="10-digit mobile"
+                    placeholder={tLang('ui.10_digit_mobile')}
                     type="tel"
                   />
                 </div>
@@ -395,7 +396,7 @@ export const SevaBookingView: React.FC = () => {
               </div>
               <div>
                 <label className="text-xs text-content-muted">{tLang('temple.nakshatra')}</label>
-                <Combobox options={NAKSHATRA_LIST} value={nakshatra} onChange={setNakshatra} placeholder="Nakshatra" />
+                <Combobox options={NAKSHATRA_LIST} value={nakshatra} onChange={setNakshatra} placeholder={tLang('ui.nakshatra')} />
               </div>
               <div>
                 <label className="text-xs text-content-muted">{tLang('temple.rashi')}</label>
@@ -403,12 +404,12 @@ export const SevaBookingView: React.FC = () => {
               </div>
             </div>
             <div className="mt-2">
-              <label className="text-xs text-content-muted">{tLang('temple.names_for_sankalpa')} (comma-separated)</label>
+              <label className="text-xs text-content-muted">{tLang('temple.names_for_sankalpa')} {tLang('ui.comma_separated')}</label>
               <input
                 className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={namesForSankalpa}
                 onChange={(e) => setNamesForSankalpa(e.target.value)}
-                placeholder="Name 1, Name 2..."
+                placeholder={tLang('ui.name_1_name_2')}
               />
             </div>
           </section>
@@ -418,7 +419,7 @@ export const SevaBookingView: React.FC = () => {
             <h3 className="text-xs font-bold text-content-muted uppercase tracking-wide mb-3">{tLang('temple.seva')}</h3>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <div>
-                <label className="text-xs text-content-muted">Select Seva</label>
+                <label className="text-xs text-content-muted">{tLang('ui.select_seva')}</label>
                 <select
                   className="mt-0.5 w-full px-2.5 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                   value={selectedSeva?.id || ''}
@@ -430,7 +431,7 @@ export const SevaBookingView: React.FC = () => {
                     else setAmountRs('');
                   }}
                 >
-                  <option value="">-- Select --</option>
+                  <option value="">{tLang('ui.select')}</option>
                   {sevas.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}{s.nameKn ? ` / ${s.nameKn}` : ''}{!s.isVariableAmount ? ` — ${formatPaiseToRupeeString(s.pricePaise)}` : ' (Variable)'}
@@ -456,17 +457,17 @@ export const SevaBookingView: React.FC = () => {
                   value={selectedSlot}
                   onChange={(e) => setSelectedSlot(e.target.value)}
                 >
-                  <option value="">-- Select Slot --</option>
+                  <option value="">{tLang('ui.select_slot')}</option>
                   {slotOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-                  <option value="__custom__">Other (type below)</option>
+                  <option value="__custom__">{tLang('ui.other_type_below')}</option>
                 </select>
               </div>
               {selectedSlot === '__custom__' && (
                 <div>
-                  <label className="text-xs text-content-muted">Custom Slot</label>
+                  <label className="text-xs text-content-muted">{tLang('ui.custom_slot')}</label>
                   <input
                     className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                    placeholder="e.g. Pradosha"
+                    placeholder={tLang('ui.e_g_pradosha')}
                     onChange={(e) => setSelectedSlot(e.target.value)}
                   />
                 </div>
@@ -492,7 +493,7 @@ export const SevaBookingView: React.FC = () => {
 
             {selectedSeva?.isVariableAmount && (
               <div className="mt-2">
-                <label className="text-xs text-content-muted">Amount (Rs)</label>
+                <label className="text-xs text-content-muted">{tLang('ui.amount_rs')}</label>
                 <input
                   type="number"
                   min="0"
@@ -521,7 +522,7 @@ export const SevaBookingView: React.FC = () => {
 
           {/* Payment */}
           <section className="bg-surface rounded-xl border border-border p-4">
-            <h3 className="text-xs font-bold text-content-muted uppercase tracking-wide mb-3">Payment</h3>
+            <h3 className="text-xs font-bold text-content-muted uppercase tracking-wide mb-3">{tLang('ui.payment')}</h3>
             <div className="flex gap-2 mb-3">
               {(['cash', 'upi'] as const).map((m) => (
                 <button
@@ -543,7 +544,7 @@ export const SevaBookingView: React.FC = () => {
                   className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                   value={upiRef}
                   onChange={(e) => setUpiRef(e.target.value)}
-                  placeholder="UTR / Reference number"
+                  placeholder={tLang('ui.utr_reference_number')}
                 />
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -552,7 +553,7 @@ export const SevaBookingView: React.FC = () => {
                     onChange={(e) => setUpiConfirmed(e.target.checked)}
                     className="rounded border-border"
                   />
-                  <span className="text-sm text-content">Customer has paid via UPI — confirm</span>
+                  <span className="text-sm text-content">{tLang('ui.customer_has_paid_via_upi_confirm')}</span>
                 </label>
               </div>
             )}
@@ -576,7 +577,7 @@ export const SevaBookingView: React.FC = () => {
           <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
             {todayBookings.length === 0 ? (
               <div className="bg-surface rounded-xl border border-border p-6 text-center text-sm text-content-muted">
-                No bookings for today yet.
+                {tLang('ui.no_bookings_for_today_yet')}
               </div>
             ) : todayBookings.map((b) => (
               <div
@@ -650,12 +651,12 @@ export const SevaBookingView: React.FC = () => {
               {cancelModal.mode === 'cancel' ? tLang('temple.cancel_booking') : tLang('temple.reschedule')}
             </h3>
             <p className="text-sm text-content-muted mb-3">
-              {cancelModal.booking.devoteeName} — {cancelModal.booking.sevaName} — Token {cancelModal.booking.tokenNo}
+              {cancelModal.booking.devoteeName} — {cancelModal.booking.sevaName} {tLang('ui.token')} {cancelModal.booking.tokenNo}
             </p>
             {cancelModal.mode === 'reschedule' && (
               <div className="grid grid-cols-2 gap-2 mb-3">
                 <div>
-                  <label className="text-xs text-content-muted">New Date</label>
+                  <label className="text-xs text-content-muted">{tLang('ui.new_date')}</label>
                   <input
                     type="date"
                     className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm"
@@ -664,7 +665,7 @@ export const SevaBookingView: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-content-muted">New Slot</label>
+                  <label className="text-xs text-content-muted">{tLang('ui.new_slot')}</label>
                   <input
                     className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm"
                     value={rescheduleSlot}

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -56,6 +57,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
   onClose,
   onNavigate,
 }) => {
+  const { t: uiText } = useTranslation();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
   if (!isOpen) return null;
@@ -82,7 +84,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Getting Started with PocketBill"
+      title={uiText('ui.getting_started_with_pocketbill')}
       maxWidth="md"
     >
       <div className="space-y-4">
@@ -107,7 +109,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
             ))}
           </div>
           <span className="text-xs font-semibold text-neutral-500">
-            Step {currentStepIndex + 1} of {TOUR_STEPS.length}
+            {uiText('ui.step')} {currentStepIndex + 1} of {TOUR_STEPS.length}
           </span>
         </div>
 
@@ -145,7 +147,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({
             className="gap-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Previous</span>
+            <span>{uiText('ui.previous')}</span>
           </Button>
 
           <div className="flex items-center gap-2">

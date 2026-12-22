@@ -63,7 +63,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           ...data,
           updatedAt: now,
         });
-        showToast(`Updated customer "${data.name}"`, 'success');
+        showToast(`${tLang('notice.customer_updated')}: ${data.name}`, 'success');
       } else {
         await db.customers.add({
           ...data,
@@ -72,7 +72,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           createdAt: now,
           updatedAt: now,
         } as Customer);
-        showToast(`Added customer "${data.name}"`, 'success');
+        showToast(`${tLang('notice.customer_added')}: ${data.name}`, 'success');
       }
     } catch (e: any) {
       showToast('Error saving customer: ' + e.message, 'error');
@@ -84,7 +84,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     if (!customer.id) return;
     if (window.confirm(`Delete customer "${customer.name}"?`)) {
       await db.customers.delete(customer.id);
-      showToast(`Deleted "${customer.name}"`, 'info');
+      showToast(`${tLang('notice.deleted')}: ${customer.name}`, 'info');
     }
   };
 
@@ -98,7 +98,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       const ids = selected.map((c) => c.id!).filter(Boolean);
       await db.customers.bulkDelete(ids);
       setSelectedCustomerIds(new Set());
-      showToast(`Deleted ${selected.length} customers`, 'info');
+      showToast(`${tLang('notice.customers_deleted')}: ${selected.length}`, 'info');
     }
   };
 
@@ -229,7 +229,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               variant="outline"
               onClick={() => onSelectForBilling(c)}
               className="h-7 px-2 text-xs gap-1 font-semibold"
-              title="Start new bill for this customer"
+              title={tLang('ui.start_new_bill_for_this_customer')}
             >
               <ShoppingCart className="w-3 h-3" />
               <span>{t('bill', 'Bill')}</span>
@@ -241,7 +241,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
             variant="outline"
             onClick={() => setSelectedKhataCustomer(c)}
             className="h-7 px-2 text-xs gap-1"
-            title="Open Khata Ledger and record repayments"
+            title={tLang('ui.open_khata_ledger_and_record_repayments')}
           >
             <BookOpen className="w-3 h-3 text-amber-600" />
             <span>{tLang('customers.khata_ledger')}</span>
@@ -277,19 +277,19 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       {/* Executive Customer & Khata KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Total Customers</span>
+          <span className="pb-label">{tLang('ui.total_customers')}</span>
           <div className="text-2xl font-bold text-content tabular-nums">{customers.length}</div>
-          <span className="text-[11px] text-content-muted">Registered directory</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.registered_directory')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Accounts with Udhar</span>
+          <span className="pb-label">{tLang('ui.accounts_with_udhar')}</span>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
             {customers.filter((c) => (c.outstandingBalancePaise !== undefined ? c.outstandingBalancePaise : toPaise(c.outstandingBalance || 0)) > 0).length}
           </div>
-          <span className="text-[11px] text-content-muted">Pending collection</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.pending_collection')}</span>
         </div>
         <div className="pb-kpi gap-1.5">
-          <span className="pb-label">Total Receivable</span>
+          <span className="pb-label">{tLang('ui.total_receivable')}</span>
           <div className="text-2xl font-bold text-rose-600 dark:text-rose-400 tabular-nums">
             {formatCurrency(
               customers.reduce(
@@ -298,7 +298,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
               )
             )}
           </div>
-          <span className="text-[11px] text-content-muted">Across all khata accounts</span>
+          <span className="text-[11px] text-content-muted">{tLang('ui.across_all_khata_accounts')}</span>
         </div>
       </div>
 
@@ -414,9 +414,9 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
           }
           emptyState={customers.length && balanceFilter !== 'all' ? {
             icon: Users,
-            title: 'No customers match this balance filter',
-            description: 'Show the full customer directory to continue.',
-            action: <Button size="sm" onClick={() => setBalanceFilter('all')}>Show all customers</Button>,
+            title: tLang('ui.no_customers_match_this_balance_filter'),
+            description: tLang('ui.show_the_full_customer_directory_to_continue'),
+            action: <Button size="sm" onClick={() => setBalanceFilter('all')}>{tLang('ui.show_all_customers')}</Button>,
           } : {
             icon: Users,
             title: tLang('customers.empty_title'),
@@ -508,7 +508,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                 <div className="pt-2 border-t border-border flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase tracking-wider text-neutral-400 block font-medium">
-                      Outstanding
+                      {tLang('ui.outstanding')}
                     </span>
                     <span
                       className={`font-bold text-sm tabular-nums ${
@@ -529,7 +529,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                       className="h-7 text-xs gap-1"
                     >
                       <BookOpen className="w-3 h-3 text-amber-600" />
-                      <span>Khata</span>
+                      <span>{tLang('ui.khata')}</span>
                     </Button>
                     {onSelectForBilling && (
                       <Button
@@ -538,7 +538,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                         onClick={() => onSelectForBilling(c)}
                         className="h-7 text-xs font-semibold"
                       >
-                        Bill
+                        {tLang('ui.bill')}
                       </Button>
                     )}
                   </div>

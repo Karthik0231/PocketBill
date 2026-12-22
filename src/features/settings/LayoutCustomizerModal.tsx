@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { useDomain } from '@/context/DomainContext';
 import { ModuleId, TerminologyDict } from '@/types/domain-pack';
@@ -38,6 +39,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t: uiText } = useTranslation();
   const {
     activePack,
     overrides,
@@ -115,10 +117,10 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
             <Sliders className="w-5 h-5 text-brand-600" />
             <div>
               <h2 className="text-base sm:text-lg font-bold text-content">
-                Layout & Pack Customizer
+                {uiText('ui.layout_pack_customizer')}
               </h2>
               <p className="text-xs text-content-muted">
-                Active Pack: <strong>{activePack.name}</strong>
+                {uiText('ui.active_pack')} <strong>{activePack.name}</strong>
               </p>
             </div>
           </div>
@@ -153,7 +155,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
           {activeTab === 'modules' && (
             <div className="space-y-5">
               <div className="space-y-2">
-                <span className="font-bold text-content block">Screen Density & Experience Mode</span>
+                <span className="font-bold text-content block">{uiText('ui.screen_density_experience_mode')}</span>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -164,7 +166,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
                         : 'border-border bg-surface text-content'
                     }`}
                   >
-                    Comfortable (Standard touch spacing)
+                    {uiText('ui.comfortable_standard_touch_spacing')}
                   </button>
                   <button
                     type="button"
@@ -175,7 +177,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
                         : 'border-border bg-surface text-content'
                     }`}
                   >
-                    Compact (Dense data view)
+                    {uiText('ui.compact_dense_data_view')}
                   </button>
                 </div>
 
@@ -187,18 +189,18 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
                     className="w-4 h-4 accent-brand-600 rounded"
                   />
                   <span className="font-medium text-content">
-                    Easy Mode (Larger buttons, simplified actions for non-technical staff)
+                    {uiText('ui.easy_mode_larger_buttons_simplified_actions_f')}
                   </span>
                 </label>
               </div>
 
               <div className="space-y-2 pt-2 border-t border-border">
-                <span className="font-bold text-content block">Billing View Default Layout</span>
+                <span className="font-bold text-content block">{uiText('ui.billing_view_default_layout')}</span>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { id: 'grid', label: 'Grid of Cards', icon: LayoutGrid },
-                    { id: 'list', label: 'List Rows', icon: List },
-                    { id: 'quick-table', label: 'Quick-Entry Table', icon: Table },
+                    { id: 'grid', label: uiText('ui.grid_of_cards'), icon: LayoutGrid },
+                    { id: 'list', label: uiText('ui.list_rows'), icon: List },
+                    { id: 'quick-table', label: uiText('ui.quick_entry_table'), icon: Table },
                   ].map((lay) => {
                     const Icon = lay.icon;
                     const isSel = overrides.billingLayout === lay.id;
@@ -222,7 +224,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
               </div>
 
               <div className="space-y-2 pt-2 border-t border-border">
-                <span className="font-bold text-content block">Navigation Modules</span>
+                <span className="font-bold text-content block">{uiText('ui.navigation_modules')}</span>
                 <div className="space-y-2">
                   {ALL_MODULES.map((mod) => {
                     const isPackEnabled = activePack.enabledModules.includes(mod.id);
@@ -236,7 +238,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
                           <span className="font-medium text-content">{mod.label}</span>
                           {!isPackEnabled && (
                             <span className="text-[10px] text-content-muted ml-2">
-                              (Inactive in {activePack.name})
+                              {uiText('ui.inactive_in')} {activePack.name})
                             </span>
                           )}
                         </div>
@@ -265,15 +267,15 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
           {activeTab === 'fields' && (
             <div className="space-y-5">
               <div className="space-y-2">
-                <span className="font-bold text-content block">Product Form Fields</span>
+                <span className="font-bold text-content block">{uiText('ui.product_form_fields')}</span>
                 <div className="space-y-2">
                   {[
-                    { key: 'barcode', label: 'Barcode / EAN' },
-                    { key: 'hsnSac', label: 'HSN / SAC Code' },
-                    { key: 'mrp', label: 'Printed MRP' },
-                    { key: 'costPrice', label: 'Cost / Purchase Price' },
-                    { key: 'sku', label: 'SKU / Item Code' },
-                    { key: 'lowStockThreshold', label: 'Low Stock Limit Alert' },
+                    { key: 'barcode', label: uiText('product.barcode') },
+                    { key: 'hsnSac', label: uiText('product.hsn') },
+                    { key: 'mrp', label: uiText('ui.printed_mrp') },
+                    { key: 'costPrice', label: uiText('ui.cost_purchase_price') },
+                    { key: 'sku', label: uiText('ui.sku_item_code') },
+                    { key: 'lowStockThreshold', label: uiText('ui.low_stock_limit_alert') },
                   ].map((field) => {
                     const isHidden = overrides.hiddenProductFields.includes(field.key);
                     return (
@@ -301,14 +303,14 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
               </div>
 
               <div className="space-y-2 pt-2 border-t border-border">
-                <span className="font-bold text-content block">Customer Form Fields</span>
+                <span className="font-bold text-content block">{uiText('ui.customer_form_fields')}</span>
                 <div className="space-y-2">
                   {[
-                    { key: 'phone', label: 'Phone Number' },
-                    { key: 'gstin', label: 'GSTIN (15 Digits)' },
-                    { key: 'email', label: 'Email Address' },
-                    { key: 'address', label: 'Street Address' },
-                    { key: 'notes', label: 'Private Customer Notes' },
+                    { key: 'phone', label: uiText('ui.phone_number') },
+                    { key: 'gstin', label: uiText('ui.gstin_15_digits') },
+                    { key: 'email', label: uiText('ui.email_address') },
+                    { key: 'address', label: uiText('ui.street_address') },
+                    { key: 'notes', label: uiText('ui.private_customer_notes') },
                   ].map((field) => {
                     const isHidden = overrides.hiddenCustomerFields.includes(field.key);
                     return (
@@ -341,20 +343,20 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
           {activeTab === 'terminology' && (
             <div className="space-y-4">
               <p className="text-xs text-content-muted">
-                Rename terms to match your workflow (e.g. rename Item to Medicine, or Bill to Seva Slip).
+                {uiText('ui.rename_terms_to_match_your_workflow_e_g_renam')}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {[
-                  { key: 'item', label: 'Item (Singular)' },
-                  { key: 'itemPlural', label: 'Items (Plural)' },
-                  { key: 'customer', label: 'Customer (Singular)' },
-                  { key: 'customerPlural', label: 'Customers (Plural)' },
-                  { key: 'bill', label: 'Bill / Invoice (Singular)' },
-                  { key: 'billPlural', label: 'Bills / Invoices (Plural)' },
-                  { key: 'stock', label: 'Stock / Inventory' },
-                  { key: 'supplier', label: 'Supplier / Vendor' },
-                  { key: 'staff', label: 'Staff / Personnel' },
-                  { key: 'discount', label: 'Discount' },
+                  { key: 'item', label: uiText('ui.item_singular') },
+                  { key: 'itemPlural', label: uiText('ui.items_plural') },
+                  { key: 'customer', label: uiText('ui.customer_singular') },
+                  { key: 'customerPlural', label: uiText('ui.customers_plural') },
+                  { key: 'bill', label: uiText('ui.bill_invoice_singular') },
+                  { key: 'billPlural', label: uiText('ui.bills_invoices_plural') },
+                  { key: 'stock', label: uiText('ui.stock_inventory') },
+                  { key: 'supplier', label: uiText('ui.supplier_vendor') },
+                  { key: 'staff', label: uiText('ui.staff_personnel') },
+                  { key: 'discount', label: uiText('pos.discount') },
                 ].map((term) => (
                   <div key={term.key}>
                     <label className="block text-xs font-semibold text-content mb-1">
@@ -376,20 +378,20 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
           {activeTab === 'import-export' && (
             <div className="space-y-4">
               <div className="p-4 rounded-xl border border-border bg-surface-subtle space-y-3">
-                <span className="font-bold text-xs text-content block">Export Active Pack Configuration</span>
+                <span className="font-bold text-xs text-content block">{uiText('ui.export_active_pack_configuration')}</span>
                 <p className="text-xs text-content-muted">
-                  Downloads current terminology, field visibility, and layout as a standalone configuration file (&quot;My Pack&quot;).
+                  {uiText('ui.downloads_current_terminology_field_visibilit')}
                 </p>
                 <Button variant="outline" size="sm" onClick={handleExportDownload}>
                   <Download className="w-4 h-4 mr-1.5" />
-                  <span>Download My Pack JSON</span>
+                  <span>{uiText('ui.download_my_pack_json')}</span>
                 </Button>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-surface space-y-3">
-                <span className="font-bold text-xs text-content block">Import Pack Configuration</span>
+                <span className="font-bold text-xs text-content block">{uiText('ui.import_pack_configuration')}</span>
                 <p className="text-xs text-content-muted">
-                  Paste pack JSON configuration (maximum size: 200 KB). Checked for security and schema validity before activation.
+                  {uiText('ui.paste_pack_json_configuration_maximum_size_20')}
                 </p>
                 <textarea
                   className="w-full font-mono text-[11px] p-2.5 rounded-lg border border-border bg-surface-subtle text-content focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -400,7 +402,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
                 />
                 <Button variant="primary" size="sm" onClick={handleImport}>
                   <Upload className="w-4 h-4 mr-1.5" />
-                  <span>Validate & Import Pack</span>
+                  <span>{uiText('ui.validate_import_pack')}</span>
                 </Button>
 
                 {importStatus && (
@@ -426,18 +428,18 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
             variant="outline"
             size="sm"
             onClick={async () => {
-              if (window.confirm('Reset all layout and terminology customizations back to domain defaults?')) {
+              if (window.confirm(uiText('ui.reset_all_layout_and_terminology_customizatio'))) {
                 await resetToDomainDefault();
               }
             }}
             className="text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1" />
-            <span>Reset to Default</span>
+            <span>{uiText('btn.reset')}</span>
           </Button>
 
           <Button variant="primary" size="sm" onClick={onClose}>
-            Done
+            {uiText('ui.done')}
           </Button>
         </div>
       </div>

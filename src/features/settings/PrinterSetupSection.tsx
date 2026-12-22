@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState, useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -36,6 +37,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
   settings,
   onUpdatePrinterSettings,
 }) => {
+  const { t: uiText } = useTranslation();
   const { showToast } = useToast();
   const printer = React.useMemo<PrinterSettings>(() => settings.printer || {
     printerName: 'System Default Printer',
@@ -88,7 +90,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       const res = await printerService.printTestReceipt(settings.business, formData);
       showToast(res.message, 'success');
     } catch (err: any) {
-      showToast(`Test print failed: ${err.message}`, 'error');
+      showToast(`${uiText('notice.test_print_failed')}: ${err.message}`, 'error');
     } finally {
       setIsTestPrinting(false);
     }
@@ -102,16 +104,16 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       if (connectionStatus === 'connected') {
         const sent = await printerService.sendRawBytes(testBytes);
         if (sent) {
-          showToast('Printer Doctor diagnostic print sent to hardware printer', 'success');
+          showToast(uiText('ui.printer_doctor_diagnostic_print_sent_to_hardw'), 'success');
         } else {
-          showToast('Printer Doctor: Unable to send bytes to printer', 'error');
+          showToast(uiText('ui.printer_doctor_unable_to_send_bytes_to_printe'), 'error');
         }
       } else {
         const res = await printerService.printTestReceipt(settings.business, formData);
-        showToast('Printer Doctor: System printer verified OK', 'success');
+        showToast(uiText('ui.printer_doctor_system_printer_verified_ok'), 'success');
       }
     } catch (err: any) {
-      showToast(`Printer Doctor test failed: ${err.message}`, 'error');
+      showToast(`${uiText('notice.printer_diagnostics_failed')}: ${err.message}`, 'error');
     } finally {
       setIsTestPrinting(false);
     }
@@ -119,7 +121,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
 
   const handleDisconnect = async () => {
     await printerService.disconnect();
-    showToast('Printer disconnected', 'info');
+    showToast(uiText('ui.printer_disconnected'), 'info');
   };
 
   return (
@@ -143,13 +145,13 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                   {printerService.getActiveDeviceName() || formData.printerName || 'Default Printer'}
                 </h3>
                 {connectionStatus === 'connected' ? (
-                  <Badge variant="success" size="xs">Connected</Badge>
+                  <Badge variant="success" size="xs">{uiText('ui.connected')}</Badge>
                 ) : connectionStatus === 'connecting' ? (
-                  <Badge variant="brand" size="xs">Connecting...</Badge>
+                  <Badge variant="brand" size="xs">{uiText('ui.connecting')}</Badge>
                 ) : connectionStatus === 'searching' ? (
-                  <Badge variant="brand" size="xs">Searching...</Badge>
+                  <Badge variant="brand" size="xs">{uiText('ui.searching')}</Badge>
                 ) : connectionStatus === 'error' ? (
-                  <Badge variant="danger" size="xs">Disconnected / Error</Badge>
+                  <Badge variant="danger" size="xs">{uiText('ui.disconnected_error')}</Badge>
                 ) : (
                   <Badge variant="neutral" size="xs">
                     {formData.connectionType === 'system' ? 'System Print Ready' : 'Not Connected'}
@@ -157,11 +159,11 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                 )}
               </div>
               <div className="flex items-center gap-2 text-xs text-neutral-500 mt-1">
-                <span>Mode: <strong className="text-neutral-700 dark:text-neutral-300 capitalize">{formData.connectionType}</strong></span>
+                <span>{uiText('ui.mode')} <strong className="text-neutral-700 dark:text-neutral-300 capitalize">{formData.connectionType}</strong></span>
                 <span>•</span>
-                <span>Width: <strong className="text-neutral-700 dark:text-neutral-300">{formData.paperWidth}</strong></span>
+                <span>{uiText('ui.width')} <strong className="text-neutral-700 dark:text-neutral-300">{formData.paperWidth}</strong></span>
                 <span>•</span>
-                <span>Auto-cut: <strong className="text-neutral-700 dark:text-neutral-300">{formData.autoCut ? 'Yes' : 'No'}</strong></span>
+                <span>{uiText('ui.auto_cut')} <strong className="text-neutral-700 dark:text-neutral-300">{formData.autoCut ? 'Yes' : 'No'}</strong></span>
               </div>
             </div>
           </div>
@@ -169,7 +171,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {connectionStatus === 'connected' ? (
               <Button size="xs" variant="outline" onClick={handleDisconnect}>
-                Disconnect
+                {uiText('ui.disconnect')}
               </Button>
             ) : null}
 
@@ -179,10 +181,10 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               onClick={handlePrinterDoctor}
               disabled={isTestPrinting}
               className="border-border-strong"
-              title="Print self-test diagnostics barcode, alignment check, and hardware verification"
+              title={uiText('ui.print_self_test_diagnostics_barcode_alignment')}
             >
               <Activity className="w-3.5 h-3.5 mr-1.5 text-blue-500" />
-              Printer Doctor
+              {uiText('ui.printer_doctor')}
             </Button>
 
             <Button
@@ -195,12 +197,12 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               {isTestPrinting ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                  Printing...
+                  {uiText('ui.printing')}
                 </>
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
-                  Test Print
+                  {uiText('ui.test_print')}
                 </>
               )}
             </Button>
@@ -211,7 +213,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               onClick={() => setIsWizardOpen(true)}
             >
               <Settings2 className="w-3.5 h-3.5 mr-1.5" />
-              Easy Connection Wizard
+              {uiText('ui.easy_connection_wizard')}
             </Button>
           </div>
         </div>
@@ -222,19 +224,19 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
         <div>
           <h4 className="text-sm font-bold text-content flex items-center gap-2">
             <FileText className="w-4 h-4 text-brand-600" />
-            Receipt Paper Size & Layout
+            {uiText('ui.receipt_paper_size_layout')}
           </h4>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Select your receipt paper width. Output automatically formats to fit the exact column count.
+            {uiText('ui.select_your_receipt_paper_width_output_automa')}
           </p>
         </div>
 
         {/* Paper Width Pills */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
-            { id: '58mm', title: '58mm Pocket Thermal', desc: '2-inch roll (32 chars) • Mobile & Bluetooth POS' },
-            { id: '80mm', title: '80mm Counter POS', desc: '3-inch roll (48 chars) • Supermarket & Kirana standard' },
-            { id: 'a4', title: 'A4 Full Tax Invoice', desc: 'Full sheet page • Office laser & inkjet printers' },
+            { id: '58mm', title: uiText('ui.58mm_pocket_thermal'), desc: '2-inch roll (32 chars) • Mobile & Bluetooth POS' },
+            { id: '80mm', title: uiText('ui.80mm_counter_pos'), desc: '3-inch roll (48 chars) • Supermarket & Kirana standard' },
+            { id: 'a4', title: uiText('ui.a4_full_tax_invoice'), desc: 'Full sheet page • Office laser & inkjet printers' },
           ].map((w) => (
             <button
               key={w.id}
@@ -256,13 +258,13 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
           <div>
             <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block mb-1.5">
-              Receipt Content Density:
+              {uiText('ui.receipt_content_density')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'standard', label: 'Standard' },
-                { id: 'compact', label: 'Compact' },
-                { id: 'detailed', label: 'Detailed' },
+                { id: 'standard', label: uiText('table.normal') },
+                { id: 'compact', label: uiText('table.compact') },
+                { id: 'detailed', label: uiText('ui.detailed') },
               ].map((l) => (
                 <button
                   key={l.id}
@@ -282,13 +284,13 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
 
           <div>
             <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block mb-1.5">
-              Receipt Font Size:
+              {uiText('ui.receipt_font_size')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'small', label: 'Small (Tighter)' },
-                { id: 'medium', label: 'Medium (Standard)' },
-                { id: 'large', label: 'Large (Clearer)' },
+                { id: 'small', label: uiText('ui.small_tighter') },
+                { id: 'medium', label: uiText('ui.medium_standard') },
+                { id: 'large', label: uiText('ui.large_clearer') },
               ].map((f) => (
                 <button
                   key={f.id}
@@ -313,10 +315,10 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h4 className="text-sm font-bold text-content">
-              Receipt Header & Field Toggles
+              {uiText('ui.receipt_header_field_toggles')}
             </h4>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Customize which details print on customer bills to save thermal paper.
+              {uiText('ui.customize_which_details_print_on_customer_bil')}
             </p>
           </div>
           <Button
@@ -331,16 +333,16 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
           {[
-            { key: 'showBusinessName', label: 'Store / Business Name' },
-            { key: 'showContactDetails', label: 'Phone & Store Address' },
-            { key: 'showGstin', label: 'GSTIN & State Code' },
-            { key: 'showInvoiceNumber', label: 'Invoice # & Timestamp' },
-            { key: 'showCustomerDetails', label: 'Customer Name & Phone' },
-            { key: 'showTaxBreakdown', label: 'Tax (GST) Breakdown' },
-            { key: 'showQrCode', label: 'Payment / UPI QR Code' },
-            { key: 'autoCut', label: 'Auto Paper Cut (Hardware)' },
-            { key: 'cashDrawerKick', label: 'Cash Drawer Kick Pulse' },
-            { key: 'autoPrintOnFinalize', label: 'Auto-Print Upon Bill Finalize' },
+            { key: 'showBusinessName', label: uiText('ui.store_business_name') },
+            { key: 'showContactDetails', label: uiText('ui.phone_store_address') },
+            { key: 'showGstin', label: uiText('ui.gstin_state_code') },
+            { key: 'showInvoiceNumber', label: uiText('ui.invoice_timestamp') },
+            { key: 'showCustomerDetails', label: uiText('ui.customer_name_phone') },
+            { key: 'showTaxBreakdown', label: uiText('ui.tax_gst_breakdown') },
+            { key: 'showQrCode', label: uiText('ui.payment_upi_qr_code') },
+            { key: 'autoCut', label: uiText('ui.auto_paper_cut_hardware') },
+            { key: 'cashDrawerKick', label: uiText('ui.cash_drawer_kick_pulse') },
+            { key: 'autoPrintOnFinalize', label: uiText('ui.auto_print_upon_bill_finalize') },
           ].map((item) => (
             <label
               key={item.key}
@@ -360,13 +362,13 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
         {/* Footer text */}
         <div className="pt-2">
           <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 block mb-1">
-            Receipt Footer Message:
+            {uiText('ui.receipt_footer_message')}
           </label>
           <input
             type="text"
             value={formData.footerMessage}
             onChange={(e) => handleChange('footerMessage', e.target.value)}
-            placeholder="Thank you for your business! Please visit again."
+            placeholder={uiText('ui.thank_you_for_your_business_please_visit_agai')}
             className="w-full text-xs h-9 px-3 rounded-lg border border-border-strong bg-surface-raised"
           />
         </div>
@@ -376,8 +378,8 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
       {showLivePreview && (
         <div className="bg-neutral-100 dark:bg-neutral-850 border border-border-strong rounded-xl p-4 space-y-2">
           <div className="flex items-center justify-between pb-2 border-b border-border text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-            <span>Simulated Output ({formData.paperWidth}):</span>
-            <Badge variant="neutral" size="xs">Live Mockup</Badge>
+            <span>{uiText('ui.simulated_output')}{formData.paperWidth}):</span>
+            <Badge variant="neutral" size="xs">{uiText('ui.live_mockup')}</Badge>
           </div>
           <div className="flex justify-center py-2">
             <div
@@ -394,7 +396,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               )}
               {formData.showContactDetails && (
                 <div className="text-[10px] text-neutral-600">
-                  {settings.business.address} • Ph: {settings.business.phone}
+                  {settings.business.address} {uiText('ui.ph_1')} {settings.business.phone}
                 </div>
               )}
               {formData.showGstin && settings.business.gstin && (
@@ -409,18 +411,18 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
               </div>
               {formData.showCustomerDetails && (
                 <div className="flex justify-between text-[11px] text-neutral-600">
-                  <span>Customer: Walk-in</span>
+                  <span>{uiText('ui.customer_walk_in')}</span>
                   <span>9876543210</span>
                 </div>
               )}
               <div className="border-b border-dashed border-neutral-300 my-1" />
               <div className="text-left space-y-1 text-[11px]">
                 <div className="flex justify-between">
-                  <span>Basmati Rice 1kg (x2)</span>
+                  <span>{uiText('ui.basmati_rice_1kg_x2')}</span>
                   <span className="font-medium">₹240.00</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Sunflower Oil 1L (x1)</span>
+                  <span>{uiText('ui.sunflower_oil_1l_x1')}</span>
                   <span className="font-medium">₹135.00</span>
                 </div>
               </div>
@@ -430,7 +432,7 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                 <span>₹375.00</span>
               </div>
               <div className="flex justify-between text-[10px] text-neutral-500">
-                <span>Paid via CASH:</span>
+                <span>{uiText('ui.paid_via_cash')}</span>
                 <span>₹375.00</span>
               </div>
               <div className="border-b border-dashed border-neutral-300 my-1" />
@@ -447,10 +449,10 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
         <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl p-4 flex items-center justify-between gap-3 text-xs">
           <div>
             <p className="font-bold text-amber-900 dark:text-amber-200">
-              {failedPrintJobs.length} Failed Thermal Print Job(s) in Queue
+              {failedPrintJobs.length} {uiText('ui.failed_thermal_print_job_s_in_queue')}
             </p>
             <p className="text-amber-700 dark:text-amber-300">
-              Reconnect your Bluetooth/USB printer and tap Retry to print pending receipts.
+              {uiText('ui.reconnect_your_bluetooth_usb_printer_and_tap')}
             </p>
           </div>
           <Button
@@ -462,20 +464,20 @@ export const PrinterSetupSection: React.FC<PrinterSetupSectionProps> = ({
                 settings.invoice,
                 formData
               );
-              showToast(`Retried ${res.retried} print(s): ${res.succeeded} succeeded`, res.succeeded > 0 ? 'success' : 'warning');
+              showToast(`${uiText('notice.print_attempts_and_successful_prints')}: ${res.retried} · ${res.succeeded}`, res.succeeded > 0 ? 'success' : 'warning');
             }}
           >
-            Retry Failed Prints
+            {uiText('ui.retry_failed_prints')}
           </Button>
         </div>
       )}
       <div className="bg-surface-raised border border-border rounded-xl p-4 sm:p-5 shadow-sm space-y-3">
         <h4 className="text-sm font-bold text-content flex items-center gap-1.5">
           <HelpCircle className="w-4 h-4 text-brand-600" />
-          Printer Troubleshooting & Practical Help
+          {uiText('ui.printer_troubleshooting_practical_help')}
         </h4>
         <p className="text-xs text-neutral-500">
-          Click any common issue below for immediate 10-second solutions:
+          {uiText('ui.click_any_common_issue_below_for_immediate_10')}
         </p>
 
         <div className="divide-y divide-border text-xs">

@@ -92,7 +92,7 @@ ${bookings.map((b) => `<tr>
     ].join('\n');
 
     if (navigator.share) {
-      navigator.share({ title: 'Priest Daily List', text }).catch(() => {});
+      navigator.share({ title: tLang('ui.priest_daily_list'), text }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text).then(() => {});
     }
@@ -103,7 +103,7 @@ ${bookings.map((b) => `<tr>
       <div className="flex items-center justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold text-content">{tLang('temple.daily_list')}</h1>
-          <p className="text-xs text-content-muted mt-0.5">{bookings.length} bookings for {date}</p>
+          <p className="text-xs text-content-muted mt-0.5">{bookings.length} {tLang('ui.bookings_for')} {date}</p>
         </div>
         <div className="flex gap-2">
           <button onClick={printList}
@@ -127,13 +127,13 @@ ${bookings.map((b) => `<tr>
         <select
           className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={filterSeva} onChange={(e) => setFilterSeva(e.target.value)}>
-          <option value="">All Sevas</option>
+          <option value="">{tLang('ui.all_sevas')}</option>
           {sevas.map((s) => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
         </select>
         <select
           className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={filterSlot} onChange={(e) => setFilterSlot(e.target.value)}>
-          <option value="">All Slots</option>
+          <option value="">{tLang('ui.all_slots')}</option>
           {slots.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
@@ -141,14 +141,14 @@ ${bookings.map((b) => `<tr>
       {loading ? (
         <div className="text-center text-content-muted text-sm py-12">{tLang('common.loading')}</div>
       ) : bookings.length === 0 ? (
-        <div className="text-center text-content-muted text-sm py-12">No bookings found for the selected filters.</div>
+        <div className="text-center text-content-muted text-sm py-12">{tLang('ui.no_bookings_found_for_the_selected_filters')}</div>
       ) : (
         <div className="bg-surface rounded-xl border border-border overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-surface-subtle">
               <tr>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted w-10">{tLang('temple.token')}</th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Devotee</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('ui.devotee')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.seva')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.slot')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.gothra')}</th>

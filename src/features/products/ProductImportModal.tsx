@@ -1,3 +1,4 @@
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { db } from '@/lib/database/db';
 import { Product, TaxRate, UnitType } from '@/types/models';
@@ -19,6 +20,7 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({
   onClose,
   onImportComplete,
 }) => {
+  const { t: uiText } = useTranslation();
   const { showToast } = useToast();
   const [csvText, setCsvText] = useState('');
   const [parsedRows, setParsedRows] = useState<CsvProductRow[]>([]);
@@ -55,7 +57,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
           const rows = await parseCsvAsync(content, (pct) => setParseProgress(pct));
           setParsedRows(rows);
         } catch {
-          showToast('Failed to parse CSV file', 'error');
+          showToast(uiText('ui.failed_to_parse_csv_file'), 'error');
         } finally {
           setIsProcessing(false);
         }
@@ -93,12 +95,12 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
       }));
 
       await db.products.bulkAdd(newProducts);
-      showToast(`Imported ${newProducts.length} products successfully`, 'success');
+      showToast(uiText('ui.products_imported', { count: newProducts.length }), 'success');
       onImportComplete();
       onClose();
     } catch (err) {
       console.error('Failed to import products:', err);
-      showToast('Error importing products', 'error');
+      showToast(uiText('ui.error_importing_products'), 'error');
     } finally {
       setIsProcessing(false);
     }
@@ -107,10 +109,10 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
   const validCount = parsedRows.filter((r) => r.isValid).length;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Bulk Product CSV Import" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={uiText('ui.bulk_product_csv_import')} size="lg">
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-surface-subtle rounded-xl border border-border text-xs text-content-muted">
-          <span>Upload an existing inventory spreadsheet or use our sample template.</span>
+          <span>{uiText('ui.upload_an_existing_inventory_spreadsheet_or_u')}</span>
           <Button
             size="sm"
             variant="outline"
@@ -118,7 +120,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
             className="gap-1.5 shrink-0 text-brand-700 dark:text-brand-400"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Sample CSV</span>
+            <span>{uiText('ui.sample_csv')}</span>
           </Button>
         </div>
 
@@ -126,16 +128,16 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
         <label className="border-2 border-dashed border-border-strong hover:border-brand-500 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-surface-raised/40">
           <Upload className="w-8 h-8 text-neutral-400 mb-2" />
           <span className="text-xs font-semibold text-content">
-            Click to choose CSV file or drag and drop
+            {uiText('ui.click_to_choose_csv_file_or_drag_and_drop')}
           </span>
-          <span className="text-[11px] text-neutral-500 mt-1">.csv format only</span>
+          <span className="text-[11px] text-neutral-500 mt-1">{uiText('ui.csv_format_only')}</span>
           <input type="file" accept=".csv" onChange={handleFileUpload} className="hidden" />
         </label>
 
         {/* Direct Paste textarea */}
         <div>
           <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-            Or Paste CSV Text directly:
+            {uiText('ui.or_paste_csv_text_directly')}
           </label>
           <textarea
             value={csvText}
@@ -148,7 +150,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
                 setParsedRows([]);
               }
             }}
-            placeholder="Name,Category,Unit,SellingPrice,MRP,CostPrice,GSTRate,Barcode,Stock..."
+            placeholder={sampleCsvContent.split('\n')[0]}
             rows={3}
             className="w-full text-xs p-2.5 rounded-lg border border-border-strong bg-surface-raised text-content resize-none focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
@@ -159,7 +161,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className="text-neutral-700 dark:text-neutral-300">
-                Preview: {validCount} of {parsedRows.length} valid items ready to import
+                {uiText('ui.preview')} {validCount} of {parsedRows.length} {uiText('ui.valid_items_ready_to_import')}
               </span>
             </div>
 
@@ -167,12 +169,12 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
               <table className="w-full text-left text-xs">
                 <thead className="bg-surface-subtle sticky top-0 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
                   <tr>
-                    <th className="p-2">Status</th>
-                    <th className="p-2">Name</th>
-                    <th className="p-2">Category</th>
-                    <th className="p-2 text-right">Price (₹)</th>
-                    <th className="p-2 text-right">MRP (₹)</th>
-                    <th className="p-2 text-right">Stock</th>
+                    <th className="p-2">{uiText('common.status')}</th>
+                    <th className="p-2">{uiText('ui.name')}</th>
+                    <th className="p-2">{uiText('product.category')}</th>
+                    <th className="p-2 text-right">{uiText('ui.price_1')}</th>
+                    <th className="p-2 text-right">{uiText('ui.mrp')}</th>
+                    <th className="p-2 text-right">{uiText('ui.stock_1')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -206,7 +208,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
-            Cancel
+            {uiText('btn.cancel')}
           </Button>
           <Button
             size="sm"
@@ -215,7 +217,7 @@ Good Day Butter Biscuits,Snacks,pkt,45,50,38,18,890123456704,60`;
             className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Import {validCount} Products</span>
+            <span>{uiText('ui.import')} {validCount} {uiText('ui.products')}</span>
           </Button>
         </div>
       </div>

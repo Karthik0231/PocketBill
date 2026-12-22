@@ -129,14 +129,14 @@ export const KhataModal: React.FC<KhataModalProps> = ({
         }
       });
 
-      showToast(`Collected ${formatCurrency(paidPaise)} from ${customer.name}`, 'success');
+      showToast(`${tLang('notice.payment_received')}: ${formatCurrency(paidPaise)} · ${customer.name}`, 'success');
       setShowCollectForm(false);
       setCollectNote('');
       await loadTransactions();
       onCustomerUpdated();
     } catch (err) {
       console.error('Failed to collect payment:', err);
-      showToast('Error recording payment', 'error');
+      showToast(tLang('ui.error_recording_payment'), 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -244,7 +244,7 @@ Phone: ${settings.business.phone}`;
               className="gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print Statement</span>
+              <span>{tLang('ui.print_statement')}</span>
             </Button>
 
             <Button
@@ -328,7 +328,7 @@ Phone: ${settings.business.phone}`;
                 type="text"
                 value={collectNote}
                 onChange={(e) => setCollectNote(e.target.value)}
-                placeholder="e.g. Cleared Diwali Udhar / GPay ref #1234"
+                placeholder={tLang('ui.e_g_cleared_diwali_udhar_gpay_ref_1234')}
               />
             </div>
 
@@ -360,13 +360,13 @@ Phone: ${settings.business.phone}`;
           </p>
 
           {loading ? (
-            <div className="py-8 text-center text-xs text-neutral-400">Loading ledger...</div>
+            <div className="py-8 text-center text-xs text-neutral-400">{tLang('ui.loading_ledger')}</div>
           ) : transactions.length === 0 ? (
             <div className="py-8 text-center space-y-1">
               <BookOpen className="w-8 h-8 mx-auto text-neutral-300 dark:text-neutral-600" />
-              <p className="text-xs text-neutral-500">No ledger transactions recorded yet</p>
+              <p className="text-xs text-neutral-500">{tLang('ui.no_ledger_transactions_recorded_yet')}</p>
               <p className="text-[11px] text-neutral-400">
-                Credit sales from billing and customer repayments will appear here.
+                {tLang('ui.credit_sales_from_billing_and_customer_repaym')}
               </p>
             </div>
           ) : (
@@ -415,7 +415,7 @@ Phone: ${settings.business.phone}`;
                       {formatCurrency(tx.amountPaise)}
                     </p>
                     <p className="text-[10px] text-neutral-400">
-                      Balance: {formatCurrency(tx.balanceAfterPaise)}
+                      {tLang('ui.balance')} {formatCurrency(tx.balanceAfterPaise)}
                     </p>
                   </div>
                 </div>
