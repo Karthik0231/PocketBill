@@ -1,3 +1,4 @@
+import { createSearchMatcher } from '@/lib/utils/transliteration';
 import { pricePaise, orderPrice, stageTable } from '@/lib/domain-packs/checkout';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -60,12 +61,19 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
     return orders.find((o) => o.tableNumber === selectedTable.tableNumber && o.status !== 'settled') || null;
   }, [selectedTable, orders]);
 
+  const [category, setCategory] = useState('');
+  const [menuPage, setMenuPage] = useState(0);
+  const categories = useMemo(() => Array.from(new Set(products.map(p => p.category).filter(Boolean))).sort(), [products]);
   const filteredMenu = useMemo(() => {
     const q = menuSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products
-      .filter((p) => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
-  }, [products, menuSearch]);
+    const matches = createSearchMatcher(q);
+    return products.filter(p => (!category || p.category === category) &&
+      (!q || matches(p.name) || matches(p.category || '') || p.barcode?.includes(q) || p.sku?.toLowerCase().includes(q)));
+  }, [products, menuSearch, category]);
+  const pageSize = 24;
+  const pageCount = Math.max(1, Math.ceil(filteredMenu.length / pageSize));
+  const page = Math.min(menuPage, pageCount - 1);
+
 
   const orderTotalPaise = useMemo(() => {
     if (!activeOrder) return 0;
@@ -390,7 +398,17 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   value={menuSearch}
-                  onChange={(e) => setMenuSearch(e.target.value)}
+                  data-workspace-search
+                  aria-keyshortcuts="/"
+                  type="search"
+                  onChange={(e) => { setMenuSearch(e.target.value); setMenuPage(0); }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' && !event.repeat && !event.nativeEvent.isComposing &&
+                        menuSearch.trim() && filteredMenu.length === 1) {
+                      event.preventDefault();
+                      void handleAddItemToTable(filteredMenu[0]);
+                    }
+                  }}
                   placeholder={tLang('ui.search_menu_items')}
                   className="pl-9"
                 />
@@ -403,15 +421,29 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-y-auto">
-              {filteredMenu.map((item) => (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select aria-label={tLang('product.category')} value={category}
+                className="flex-1 rounded-lg border border-border bg-surface-raised p-2"
+                onChange={event => { setCategory(event.target.value); setMenuPage(0); }}>
+                <option value="">{tLang('products.all_categories')}</option>
+                {categories.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+              <span className="tabular-nums text-content-muted">{filteredMenu.length} {tLang('pos.items')}</span>
+              {pageCount > 1 && <>
+                <Button size="sm" variant="outline" disabled={!page} onClick={() => setMenuPage(page - 1)}>{tLang('ui.previous')}</Button>
+                <span>{page + 1} / {pageCount}</span>
+                <Button size="sm" variant="outline" disabled={page + 1 >= pageCount} onClick={() => setMenuPage(page + 1)}>{tLang('ui.next')}</Button>
+              </>}
+            </div>
+            <div key={page} className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-80 overflow-y-auto">
+              {filteredMenu.slice(page * pageSize, (page + 1) * pageSize).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleAddItemToTable(item)}
                   className="p-2.5 rounded-lg border border-border hover:border-brand-500 bg-surface text-left transition-colors"
                 >
-                  <div className="text-xs font-semibold text-content truncate">
+                  <div className="text-xs font-semibold text-content break-words">
                     {item.name}
                   </div>
                   <div className="text-xs font-bold text-brand-600 mt-1">
@@ -459,7 +491,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                       className="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface border border-border"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-content truncate flex items-center gap-1.5">
+                        <div className="text-xs font-semibold text-content break-words flex items-center gap-1.5">
                           <span>{item.name}</span>
                           {item.kotPrinted ? (
                             <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />

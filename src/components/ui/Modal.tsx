@@ -7,6 +7,8 @@ export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: React.ReactNode;
+  framedBody?: boolean;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
@@ -16,6 +18,8 @@ export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
   title,
+  subtitle,
+  framedBody,
   children,
   maxWidth,
   size,
@@ -60,13 +64,14 @@ export const Modal: React.FC<ModalProps> = ({
     >
       <div className="flex max-h-[92dvh] flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-border bg-surface-subtle/70">
-          <h3 id={heading} className="text-sm sm:text-base font-bold text-content tracking-tight">
+        <div className="dialog-heading flex shrink-0 items-center gap-3 justify-between px-5 sm:px-6 py-3.5 border-b border-border bg-surface-subtle/70">
+          <div className="min-w-0"><h3 id={heading} className="text-sm sm:text-base font-bold text-content tracking-tight">
             {title}
           </h3>
+          {subtitle && <div className="mt-1 text-xs text-content-muted">{subtitle}</div>}</div>
           <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
+            type="button" onClick={onClose}
+            className="shrink-0 p-2.5 rounded-lg text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
             aria-label={t('btn.close')}
           >
             <X className="w-4 h-4" />
@@ -74,9 +79,9 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto overscroll-contain flex-1 text-content">
+        {framedBody ? children : <div className="dialog-body p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 overflow-y-auto overscroll-contain flex-1 text-content">
           {children}
-        </div>
+        </div>}
       </div>
     </dialog>
   );

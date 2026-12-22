@@ -1,3 +1,4 @@
+import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { useDomain } from '@/context/DomainContext';
@@ -6,7 +7,6 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Pill } from '@/components/ui/Pill';
 import {
-  Sliders,
   Eye,
   EyeOff,
   Download,
@@ -16,7 +16,6 @@ import {
   List,
   Table,
   Check,
-  X,
   AlertTriangle,
 } from 'lucide-react';
 
@@ -109,29 +108,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-2xl bg-surface-raised border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-content">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle">
-          <div className="flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-brand-600" />
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-content">
-                {uiText('ui.layout_pack_customizer')}
-              </h2>
-              <p className="text-xs text-content-muted">
-                {uiText('ui.active_pack')} <strong>{activePack.name}</strong>
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Modal isOpen={isOpen} onClose={onClose} framedBody size="xl" title={uiText('ui.layout_pack_customizer')} subtitle={<> {uiText('ui.active_pack')} {activePack.name} </>}>
         {/* Tab Navigation */}
         <div className="flex border-b border-border bg-surface text-xs font-semibold px-5 sm:px-6 overflow-x-auto gap-2">
           {(['modules', 'fields', 'terminology', 'import-export'] as const).map((tab) => (
@@ -442,8 +419,7 @@ export const LayoutCustomizerModal: React.FC<LayoutCustomizerModalProps> = ({
             {uiText('ui.done')}
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

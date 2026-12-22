@@ -314,6 +314,8 @@ export const App: React.FC = () => {
 
   // Auto-open first-run wizard ONLY on clean/empty databases
   useEffect(() => {
+    if (loadingSettings) return;
+    let cancelled = false;
     async function checkFirstRun() {
       if (settings.onboardingCompleted) return;
 
@@ -328,11 +330,12 @@ export const App: React.FC = () => {
         return;
       }
 
-      setIsFirstRunWizardOpen(true);
+      if (!cancelled) setIsFirstRunWizardOpen(true);
     }
 
     checkFirstRun();
-  }, [settings.onboardingCompleted]);
+    return () => { cancelled = true; };
+  }, [loadingSettings, settings.onboardingCompleted]);
 
   // Cross-module states
   const [selectedInvoiceForModal, setSelectedInvoiceForModal] = useState<Invoice | null>(null);

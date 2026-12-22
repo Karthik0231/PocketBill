@@ -17,7 +17,7 @@ import { useDomain } from '@/context/DomainContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useToast } from '@/context/ToastContext';
 import { playCartAdd, playHoldBill, playPaymentSuccess, playCashDrawer } from '@/lib/utils/sound';
-import { matchesTransliterated } from '@/lib/utils/transliteration';
+import { createSearchMatcher } from '@/lib/utils/transliteration';
 import { CustomerSelectModal } from './CustomerSelectModal';
 import { CustomItemModal } from './CustomItemModal';
 import { PaymentModal } from './PaymentModal';
@@ -425,7 +425,14 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Filtered & Sorted products for browsing
   const filteredProducts = useMemo(() => {
-    let result = products.filter((p) => {
+    // Search query (handles multiplier syntax like 5*sugar)
+    let q = productSearch.toLowerCase().trim();
+    const multMatch = q.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
+    if (multMatch) {
+      q = multMatch[2].trim();
+    }
+    const matches = createSearchMatcher(q);
+    const result = products.filter((p) => {
       if (!p.isActive) return false;
       if (selectedCategory === 'favorites' && !p.isFavorite) return false;
       if (selectedCategory !== 'all' && selectedCategory !== 'favorites' && (p.category || 'General') !== selectedCategory) {
@@ -441,16 +448,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
         }
       }
 
-      // Search query (handles multiplier syntax like 5*sugar)
-      let q = productSearch.toLowerCase().trim();
-      const multMatch = q.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
-      if (multMatch) {
-        q = multMatch[2].trim();
-      }
       if (!q) return true;
 
       return (
-        matchesTransliterated(p.name, q) ||
+        matches(p.name) ||
         (p.sku && p.sku.toLowerCase().includes(q)) ||
         (p.barcode && p.barcode.includes(q))
       );

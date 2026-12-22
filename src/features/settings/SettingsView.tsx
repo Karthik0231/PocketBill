@@ -1,3 +1,5 @@
+import { Modal } from '@/components/ui/Modal';
+import { ChevronDown } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
@@ -101,8 +103,13 @@ export const SettingsView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [choosingPack, setChoosingPack] = useState(false);
+  const previousNumber = useRef(settings.invoice.nextNumber);
   const isInitializedRef = useRef(false);
   useEffect(() => {
+    const priorNumber = previousNumber.current;
+    previousNumber.current = settings.invoice.nextNumber;
+
     if (!isInitializedRef.current) {
       setFormData(settings);
       isInitializedRef.current = true;
@@ -110,7 +117,9 @@ export const SettingsView: React.FC = () => {
       // Sync external immediate-save slices (theme, printer, backup timestamp, industry) without wiping unsaved edits
       setFormData((prev) => ({
         ...prev,
-        ui: settings.ui,
+        ui: { ...settings.ui, soundEffects: prev.ui.soundEffects, textSize: prev.ui.textSize },
+        invoice: prev.invoice.nextNumber === priorNumber
+          ? { ...prev.invoice, nextNumber: settings.invoice.nextNumber } : prev.invoice,
         printer: settings.printer,
         lastBackupAt: settings.lastBackupAt,
         lastBackupDate: settings.lastBackupDate,
@@ -185,7 +194,7 @@ export const SettingsView: React.FC = () => {
   };
 
   useEffect(() => {
-    loadStorageMetrics();
+    if (activeTab === 'data') loadStorageMetrics();
   }, [activeTab]);
 
   const handleRequestPersistence = async () => {
@@ -222,6 +231,13 @@ export const SettingsView: React.FC = () => {
     showToast(`${tLang('notice.products_exported_to_csv')}: ${list.length}`, 'success');
   };
 
+  const cancelRestore = () => {
+    if (isRestoring) return;
+    setPreviewModalOpen(false);
+    setPendingBackupData(null);
+    setBackupPreview(null);
+  };
+
   const handleSave = async () => {
     const invalid = document.querySelector<HTMLInputElement>('.settings-layout input:invalid');
     if (invalid) {
@@ -229,12 +245,26 @@ export const SettingsView: React.FC = () => {
       return;
     }
     try {
-      await updateSettings(formData);
+      const { business, invoice, tax, billing, ui } = formData;
+      await updateSettings({ business, invoice, tax, billing, ui });
       showToast(tLang('ui.settings_saved_successfully'), 'success');
     } catch (e: any) {
       showToast('Error saving settings: ' + e.message, 'error');
     }
   };
+
+  useEffect(() => {
+    const save = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's' || document.querySelector('dialog[open]')) return;
+      const button = document.querySelector<HTMLButtonElement>('.settings-save button');
+      if (button) {
+        event.preventDefault();
+        if (!event.repeat) button.click();
+      }
+    };
+    window.addEventListener('keydown', save);
+    return () => window.removeEventListener('keydown', save);
+  }, []);
 
   const handleExportBackup = async () => {
     try {
@@ -369,20 +399,16 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-12">
-      {/* Top Banner with Preset Wizard */}
-      <div className="bg-surface-raised border border-border rounded-xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-bold text-sm sm:text-base text-content flex items-center gap-1.5">
-            <Store className="w-4 h-4 text-brand-700 dark:text-brand-400" />
-            <span>{tLang('ui.store_configuration_preferences')}</span>
-          </h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
-            {tLang('ui.current_industry')} <strong className="capitalize">{formData.billing.industry || 'Kirana'}</strong> {tLang('ui.mode_1')} <strong className="capitalize">{formData.billing.experienceMode || 'Standard'}</strong>
-          </p>
-        </div>
+    <div className="pb-page settings-page">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button className="settings-identity" type="button" onClick={() => setChoosingPack(true)} aria-haspopup="dialog">
+          <Building2 size={21}/>
+          <span><span className="block text-xs text-content-muted">{tLang('ui.current_industry')}</span>
+          <strong>{activePack.name}</strong></span>
+          <ChevronDown size={16}/>
+        </button>
+        <div className="flex flex-wrap items-center gap-2">
 
-        <div className="flex items-center gap-2 shrink-0">
           <Button
             size="sm"
             variant="outline"
@@ -403,6 +429,26 @@ export const SettingsView: React.FC = () => {
             <span>{tLang('ui.setup_wizard')}</span>
           </Button>
         </div>
+        <Modal isOpen={choosingPack} onClose={() => setChoosingPack(false)} title={tLang('ui.business_domain_industry_pack')} size="xl">
+          <p className="text-sm text-content-muted mb-4">{tLang('ui.click_to_switch_your_business_pack_this_adapt')}</p>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {allPacks.map(pack => (
+              <button key={pack.id} type="button" aria-pressed={activePack.id === pack.id}
+                className="pack-choice" onClick={async () => {
+                  try {
+                    await setActivePackId(pack.id);
+                    setChoosingPack(false);
+                    showToast(`${tLang('notice.business_type_changed')}: ${pack.name}`, 'success');
+                  } catch { showToast(tLang('common.error'), 'error'); }
+                }}>
+                <span className="flex justify-between font-semibold mb-1">{pack.name}
+                  {activePack.id === pack.id && <CheckCircle2 size={17} />}
+                </span>
+                <span className="text-xs text-content-muted">{pack.description}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
       </div>
 
       <div className="settings-layout">
@@ -427,12 +473,10 @@ export const SettingsView: React.FC = () => {
                 if (invalid) invalid.reportValidity();
                 else setActiveTab(tab.id as typeof activeTab);
               }}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium transition-all shrink-0 ${activeTab === tab.id
-                  ? 'bg-accent text-accent-text shadow-sm font-semibold'
-                  : 'bg-surface-raised border border-border text-content-muted hover:bg-neutral-100'
-                }`}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors shrink-0 text-content-muted hover:bg-surface-subtle"
+
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-4 h-4 shrink-0" />
               <span>{tab.label}</span>
             </button>
           );
@@ -444,9 +488,8 @@ export const SettingsView: React.FC = () => {
         <PrinterSetupSection
           settings={formData}
           onUpdatePrinterSettings={async (newPrinterSettings) => {
-            const updated = { ...formData, printer: newPrinterSettings };
-            setFormData(updated);
-            await updateSettings(updated);
+            await updateSettings({ printer: newPrinterSettings });
+
           }}
         />
       ) : (
@@ -454,68 +497,9 @@ export const SettingsView: React.FC = () => {
           {/* Tab 1: Business Profile */}
         {activeTab === 'business' && (
           <div className="space-y-4">
-            {/* Domain & Industry Pack Selector */}
-            <div className="p-4 rounded-xl border border-brand-200 dark:border-brand-900/60 bg-brand-50/40 dark:bg-brand-950/20 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h4 className="font-bold text-sm text-content flex items-center gap-1.5">
-                    <Building2 className="w-4 h-4 text-brand-600 dark:text-brand-400" />
-                    <span>{tLang('ui.business_domain_industry_pack')}</span>
-                  </h4>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    {tLang('ui.click_to_switch_your_business_pack_this_adapt')}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsFirstRunWizardOpen(true)}
-                  className="shrink-0 text-xs gap-1 border-brand-300 dark:border-brand-800 text-brand-800 dark:text-brand-300 bg-surface-raised"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
-                  <span>{tLang('ui.setup_wizard')}</span>
-                </Button>
-              </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-1">
-                {allPacks.map((pack) => {
-                  const isCurrent = activePack.id === pack.id;
-                  return (
-                    <button
-                      key={pack.id}
-                      type="button"
-                      onClick={async () => {
-                        await setActivePackId(pack.id);
-                        setFormData((prev) => ({
-                          ...prev,
-                          billing: { ...prev.billing, industry: pack.id as import('@/types/models').IndustryType },
-                        }));
-                        showToast(`${tLang('notice.business_type_changed')}: ${pack.name}`, 'success');
-                      }}
-                      className={`p-2.5 rounded-lg border text-left flex flex-col justify-between transition-all ${
-                        isCurrent
-                          ? 'border-brand-600 dark:border-brand-500 bg-brand-50 dark:bg-brand-950/50 ring-2 ring-brand-500 shadow-sm'
-                          : 'border-border bg-surface-raised hover:border-brand-400'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-xs text-content break-words">
-                          {pack.name}
-                        </span>
-                        {isCurrent && (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0 ml-1" />
-                        )}
-                      </div>
-                      <span className="text-[10px] text-neutral-500 break-words mt-1">
-                        {pack.description || pack.id}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <h3 className="pb-section-title pb-3 border-b border-border">
 
-            <h3 className="text-sm font-semibold text-content pb-2 border-b border-border">
               {tLang('settings.tab_business')}
             </h3>
 
@@ -967,14 +951,11 @@ export const SettingsView: React.FC = () => {
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => {
-                      const next = {
-                        ...formData,
-                        billing: { ...formData.billing, experienceMode: m.id as any },
-                      };
-                      setFormData(next);
-                      updateSettings(next);
-                      showToast(`${tLang('notice.billing_mode')}: ${m.title}`, 'info');
+                    onClick={async () => {
+                      try {
+                        await updateSettings({ billing: { ...settings.billing, experienceMode: m.id as typeof settings.billing.experienceMode } });
+                        showToast(`${tLang('notice.billing_mode')}: ${m.title}`, 'info');
+                      } catch { showToast(tLang('common.error'), 'error'); }
                     }}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       (formData.billing.experienceMode || 'standard') === m.id
@@ -1546,7 +1527,7 @@ export const SettingsView: React.FC = () => {
 
         {/* Global Save Button */}
         {activeTab !== 'data' && activeTab !== 'security' && (
-          <div className="pt-4 border-t border-border flex justify-end">
+          <div className="settings-save flex justify-end gap-3 items-center"><kbd className="hidden sm:inline text-xs text-content-muted">Ctrl + S</kbd>
             <Button
               type="button"
               variant="primary"
@@ -1601,13 +1582,9 @@ export const SettingsView: React.FC = () => {
 
       {/* Restore Dry-Run Preview Modal */}
       {previewModalOpen && backupPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-surface-raised border border-border rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 text-content">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <div className="flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-amber-600" />
-                <h3 className="text-base font-bold text-content">{tLang('ui.restore_dry_run_preview')}</h3>
-              </div>
+        <Modal isOpen onClose={cancelRestore} title={tLang('ui.restore_dry_run_preview')}>
+          <div className="space-y-4">
+            <div>
               <Pill variant="warning" size="sm" className="font-bold">
                 {tLang('ui.pre_validation_complete')}
               </Pill>
@@ -1674,11 +1651,7 @@ export const SettingsView: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setPreviewModalOpen(false);
-                  setPendingBackupData(null);
-                  setBackupPreview(null);
-                }}
+                onClick={cancelRestore}
                 disabled={isRestoring}
               >{tLang('btn.cancel')}</Button>
               <Button
@@ -1688,11 +1661,11 @@ export const SettingsView: React.FC = () => {
                 disabled={isRestoring}
                 className="gap-2 bg-rose-700 hover:bg-rose-800 text-white font-bold"
               >
-                {isRestoring ? 'Restoring Atomically...' : 'Confirm & Restore Overwrite'}
+                {isRestoring ? tLang('common.loading') : tLang('btn.restore')}
               </Button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* AES-256 Encrypted Backup / Decrypt Modal */}

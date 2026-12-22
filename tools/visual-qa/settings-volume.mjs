@@ -1,0 +1,119 @@
+﻿import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import puppeteer from 'puppeteer-core';
+
+const executablePath = process.env.CHROME_PATH || [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find(existsSync);
+const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
+const browser = await puppeteer.launch({ executablePath, headless: true });
+
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const visit = (path) => page.goto(new URL(path, origin).href, { waitUntil: 'networkidle0' });
+  const clickButton = async (label) => {
+    const clicked = await page.evaluate((pattern) => {
+      const button = [...document.querySelectorAll('main button')].find((element) =>
+        new RegExp(pattern, 'i').test(element.textContent + ' ' + element.title) &&
+        element.getClientRects().length > 0
+      );
+      button?.click();
+      return Boolean(button);
+    }, label);
+    assert.ok(clicked, label);
+  };
+
+  await page.setViewport({ width: 1440, height: 900 });
+  await visit('/settings');
+  await page.waitForSelector('dialog[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('dialog[open]', { hidden: true });
+  const name = '.settings-layout input';
+  await page.click(name, { clickCount: 3 });
+  await page.keyboard.type('QA Grocer');
+  await page.click('.settings-identity');
+  await page.waitForSelector('dialog[open] .pack-choice');
+  assert.equal(await page.$$eval('.pack-choice', rows => rows.length), 10);
+  await clickButton('Restaurant, Cafe');
+  await page.waitForSelector('dialog[open]', { hidden: true });
+  assert.equal(await page.$eval(name, el => el.value), 'QA Grocer');
+  const readSettings = () => page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const settings = await db.settings.get('current');
+    return [settings.business.name, settings.activeDomainPackId];
+  });
+  assert.notEqual((await readSettings())[0], 'QA Grocer');
+  await page.keyboard.down('Control');
+  await page.keyboard.press('s');
+  await page.keyboard.up('Control');
+  await page.waitForFunction(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    return (await db.settings.get('current')).business.name === 'QA Grocer';
+  });
+  assert.deepEqual(await readSettings(), ['QA Grocer', 'restaurant-qsr']);
+  for (const width of [390, 820, 1440]) {
+    await page.setViewport({ width, height: 850 });
+    for (const tab of await page.$$('.settings-nav button')) {
+      await tab.click();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.ok(await tab.evaluate(el => el.hasAttribute('aria-current')));
+      const overflow = await page.$eval('.settings-layout', el => el.scrollWidth - el.clientWidth);
+      assert.ok(overflow <= 1, [width, await tab.evaluate(el => el.innerText), overflow].join(' '));
+    }
+  }
+  console.log('Settings draft, business switch, keyboard save and all seven sections passed');
+  await page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    await db.settings.update('current', { onboardingCompleted: true });
+    for (let batch = 0; batch < 25; batch++) {
+      await db.products.bulkAdd(Array.from({length: 1000}, (_, i) => {
+        const id = batch * 1000 + i;
+        return { name: 'Dish ' + id, sku: 'MENU' + id, barcode: '89000000' + id,
+          category: 'Group ' + (id % 10), sellingPrice: 20, sellingPricePaise: 2000,
+          isActive: true, unit: 'pcs', pricingType: 'inclusive', gstRate: 0, trackInventory: false };
+      }));
+    }
+    if (await db.products.count() !== 25000) throw Error('Seed failed');
+  });
+  console.log('Catalog stored');
+  await visit('/restaurant/floor');
+  await page.type('input[placeholder*=Table]', 'T7');
+  await clickButton('Add Table');
+  await page.waitForSelector('main [data-workspace-search]');
+  await page.waitForFunction(() => document.querySelector('main').innerText.includes('Dish 0'));
+  assert.equal(await page.$$eval('main button', list => list.filter(el => el.innerText.startsWith('Dish ')).length), 24);
+  await clickButton('^Next');
+  await page.waitForFunction(() => document.querySelector('main').innerText.includes('Dish 24'));
+  await page.select('main select[aria-label="Category"]', 'Group 9');
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('/');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('[data-workspace-search]')));
+  await page.keyboard.type('MENU24999');
+  await page.waitForFunction(() => document.querySelector('main').innerText.includes('Dish 24999'));
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('main').innerText.includes('x 1 ='));
+  await clickButton('Fire KOT');
+  await page.waitForSelector('main pre');
+  assert.match(await page.$eval('main pre', el => el.innerText), /Dish 24999/);
+  console.log('KOT passed');
+  await visit('/products');
+  await page.waitForSelector('main [data-workspace-search]');
+  await page.type('main [data-workspace-search]', 'MENU24999');
+  await page.waitForFunction(() => document.querySelector('tbody')?.innerText.includes('Dish 24999'));
+  assert.equal(await page.$$eval('tbody tr', rows => rows.length), 1);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('main [data-workspace-search]').value === '');
+  await page.type('main [data-workspace-search]', 'Group 8');
+  await page.waitForFunction(() => !document.querySelector('tbody')?.innerText.includes('Dish 24999'));
+  await clickButton('Clear filters');
+  await page.waitForFunction(() => document.querySelectorAll('tbody tr').length > 1);
+  assert.deepEqual(errors, []);
+  console.log('25,000 products, menu paging, category, SKU, keyboard add, kitchen ticket and product lookup passed');
+} finally {
+  await browser.close();
+}

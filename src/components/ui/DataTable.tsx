@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from './Button';
 import { Input } from './Input';
-import { matchesTransliterated } from '@/lib/utils/transliteration';
+import { createSearchMatcher } from '@/lib/utils/transliteration';
 
 export type TableDensity = 'compact' | 'normal' | 'spacious';
 
@@ -138,37 +138,31 @@ export function DataTable<T extends Record<string, any>>({
     setPreferences((prev) => ({ ...prev, visible: defaults(), widths: {} }));
   };
 
-  // 1. Search Filter
+  const [filters, setFilters] = useState<{ column: string; term: string }[]>([]);
+  const addFilter = () => {
+    const term = searchTerm.trim();
+    if (!term) return;
+    if (!filters.some(filter => filter.column === searchColumn && filter.term === term)) {
+      setFilters([...filters, { column: searchColumn, term }]);
+    }
+    setSearchTerm('');
+    setSearchColumn('');
+    setCurrentPage(1);
+  };
   const searchedData = useMemo(() => {
-    if (!searchTerm.trim()) return data;
-    const query = searchTerm.toLowerCase().trim();
-
-    return data.filter((item) => {
-      if (searchColumn) {
-        const column = columns.find((entry) => entry.key === searchColumn);
-        const value = column?.accessor ? column.accessor(item) : item[searchColumn];
-        return matchesTransliterated(String(value ?? ''), query);
-      }
-      if (searchableFields && searchableFields.length > 0) {
-        return searchableFields.some((field) => {
-          if (typeof field === 'function') {
-            const val = field(item);
-            return val ? matchesTransliterated(String(val), query) : false;
-          }
-          const val = item[field];
-          return val !== undefined && val !== null ? matchesTransliterated(String(val), query) : false;
-        });
-      }
-
-      // Default: inspect all visible column values
-      return columns.some((col) => {
-        let val: any;
-        if (col.accessor) val = col.accessor(item);
-        else val = item[col.key];
-        return val !== undefined && val !== null ? matchesTransliterated(String(val), query) : false;
-      });
+    const active = searchTerm.trim() ? [...filters, { column: searchColumn, term: searchTerm }] : filters;
+    if (!active.length) return data;
+    const checks = active.map(({ column, term }) => {
+      const matches = createSearchMatcher(term);
+      const field = columns.find(entry => entry.key === column);
+      if (column) return (item: T) => matches(String((field?.accessor ? field.accessor(item) : item[column]) ?? ''));
+      if (searchableFields?.length) return (item: T) => searchableFields.some(key =>
+        matches(String((typeof key === 'function' ? key(item) : item[key]) ?? '')));
+      return (item: T) => columns.some(col =>
+        matches(String((col.accessor ? col.accessor(item) : item[col.key]) ?? '')));
     });
-  }, [data, searchTerm, searchColumn, searchableFields, columns]);
+    return data.filter(item => checks.every(check => check(item)));
+  }, [data, filters, searchTerm, searchColumn, searchableFields, columns]);
 
   // 2. Sorting
   const sortedData = useMemo(() => {
@@ -322,6 +316,12 @@ export function DataTable<T extends Record<string, any>>({
             <div className="relative w-full">
               <Input
                 data-workspace-search
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    addFilter();
+                  }
+                }}
                 prefixText={<Search className="w-4 h-4 text-neutral-400" />}
                 aria-label={searchPlaceholder ?? t('table.search')}
                 placeholder={searchPlaceholder ?? t('table.search')}
@@ -344,6 +344,9 @@ export function DataTable<T extends Record<string, any>>({
             </div>
           </div>
 
+          {searchTerm.trim() && <Button type="button" variant="outline" size="sm" onClick={addFilter}>
+            + {t('common.filter')} ↵
+          </Button>}
           {/* Right: Actions, Column Picker, Density, Export & Primary CTA */}
           <div className="flex flex-wrap items-center gap-2 xl:justify-end">
             {data.length > 0 && <>
@@ -510,6 +513,21 @@ export function DataTable<T extends Record<string, any>>({
           </div>
         )}
       </div>
+
+      {filters.length > 0 && (
+        <div className="flex flex-wrap gap-2 items-center text-xs" aria-label={t('table.filters')}>
+          {filters.map(({ column, term }, index) => (
+            <button type="button" key={index} className="inline-flex max-w-full items-center gap-2 rounded-md bg-accent/10 px-3 py-2 text-accent"
+              title={t('table.clear')} onClick={() => { setFilters(filters.filter((_, i) => i !== index)); setCurrentPage(1); }}>
+              <span className="break-all">{columns.find(col => col.key === column)?.header ?? t('table.all')} · {term}</span>
+              <X size={14} className="shrink-0" />
+            </button>
+          ))}
+          <button type="button" className="p-2 text-content-muted hover:text-content" onClick={() => {
+            setFilters([]); setSearchTerm(''); setSearchColumn(''); setCurrentPage(1);
+          }}>{t('ui.clear_filters')}</button>
+        </div>
+      )}
 
       {/* 2. MAIN DATA TABLE */}
       <div className="records-panel bg-surface-raised border border-border rounded-xl overflow-hidden">

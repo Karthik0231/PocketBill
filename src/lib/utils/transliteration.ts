@@ -119,11 +119,16 @@ export function expandSearchQuery(query: string): string[] {
  * Checks if target text matches the query or any transliterated synonym.
  */
 export function matchesTransliterated(text: string, query: string): boolean {
-  if (!text || !query) return false;
+  return createSearchMatcher(query)(text);
+}
 
-  const textLower = text.toLowerCase();
-  const searchTerms = expandSearchQuery(query);
-
-  return searchTerms.some((term) => textLower.includes(term));
+/** Expand the typed query once for the whole catalog. */
+export function createSearchMatcher(query: string) {
+  const terms = expandSearchQuery(query);
+  return (text: string) => {
+    if (!text) return false;
+    const lower = text.toLowerCase();
+    return terms.some(term => lower.includes(term));
+  };
 }
 

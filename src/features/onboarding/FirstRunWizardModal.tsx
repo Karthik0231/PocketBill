@@ -1,3 +1,4 @@
+import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/database/db';
@@ -11,6 +12,14 @@ import { Input } from '@/components/ui/Input';
 import { Pill } from '@/components/ui/Pill';
 import {
   ShoppingBag,
+  Pill as Medicine,
+  ShoppingCart,
+  Shirt,
+  Smartphone,
+  Wrench,
+  Utensils,
+  Scissors,
+  Landmark,
   Sliders,
   Check,
   ChevronRight,
@@ -20,7 +29,6 @@ import {
   QrCode,
   ShieldCheck,
   FileText,
-  X,
 } from 'lucide-react';
 
 interface FirstRunWizardModalProps {
@@ -29,11 +37,18 @@ interface FirstRunWizardModalProps {
   onFinish?: () => void;
 }
 
-const PACK_OPTIONS: { id: DomainPackId; name: string; desc: string; icon: any }[] = Object.values(BUILTIN_PACKS).map((pack) => ({
+const packIcons: Record<string, typeof ShoppingBag> = {
+  'pharmacy-retail': Medicine, 'supermarket-mart': ShoppingCart,
+  'garments-apparel': Shirt, 'electronics-mobile': Smartphone,
+  'hardware-electrical': Wrench, 'restaurant-qsr': Utensils,
+  'salon-spa': Scissors, 'temple-trust': Landmark, 'blank-custom': Sliders,
+};
+
+const PACK_OPTIONS: { id: DomainPackId; name: string; desc: string; icon: typeof ShoppingBag }[] = Object.values(BUILTIN_PACKS).map((pack) => ({
   id: pack.id,
   name: pack.name,
   desc: pack.description || `${pack.name} billing, inventory & receipts`,
-  icon: pack.id === 'blank-custom' ? Sliders : ShoppingBag,
+  icon: packIcons[pack.id] ?? ShoppingBag,
 }));
 
 export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
@@ -228,27 +243,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
   const chosenPack = BUILTIN_PACKS[selectedPackId] || BUILTIN_PACKS['kirana-general'];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-xl bg-surface-raised border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-content">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-surface-subtle">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-content">
-              {uiText('ui.welcome_to_pocketbill_2_0')}
-            </h2>
-            <p className="text-xs text-content-muted">
-              {uiText('ui.step')} {step} {uiText('ui.of_3')} {step === 1 ? 'Choose Business Type' : step === 2 ? 'Shop & Tax Profile' : 'Confirm Configuration'}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-content-muted hover:text-content hover:bg-surface transition-colors"
-            title={uiText('ui.skip_for_now')}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <Modal isOpen={isOpen} onClose={onClose} framedBody size="xl" title={uiText('ui.welcome_to_pocketbill_2_0')} subtitle={<> {uiText('ui.step')} {step} / 3 </>}>
         {/* Content Body */}
         <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-xs">
           {/* STEP 1: BUSINESS TYPE CARDS */}
@@ -257,13 +252,14 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
               <p className="text-xs text-content-muted">
                 {uiText('ui.select_your_business_type_pocketbill_will_con')}
               </p>
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {PACK_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
                   const isSelected = selectedPackId === opt.id;
                   return (
                     <button
                       key={opt.id}
+                      aria-pressed={isSelected}
                       type="button"
                       onClick={() => {
                         setSelectedPackId(opt.id);
@@ -271,14 +267,14 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                       }}
                       className={`p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all ${
                         isSelected
-                          ? 'border-brand-600 bg-brand-50/50 dark:bg-brand-950/20 ring-1 ring-brand-600'
+                          ? 'border-accent bg-accent/5 ring-1 ring-accent'
                           : 'border-border bg-surface hover:bg-surface-subtle'
                       }`}
                     >
                       <div
                         className={`p-2.5 rounded-lg shrink-0 ${
                           isSelected
-                            ? 'bg-brand-600 text-white'
+                            ? 'bg-accent text-accent-text'
                             : 'bg-surface-subtle text-content-muted'
                         }`}
                       >
@@ -287,7 +283,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-sm text-content">{opt.name}</span>
-                          {isSelected && <Check className="w-4 h-4 text-brand-600" />}
+                          {isSelected && <Check className="w-4 h-4 text-accent" />}
                         </div>
                         <p className="text-xs text-content-muted mt-1 leading-relaxed">
                           {opt.desc}
@@ -397,7 +393,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
             <div className="space-y-4">
               <div className="p-4 rounded-xl border border-border bg-surface-subtle space-y-3">
                 <div className="flex items-center gap-2 pb-2 border-b border-border">
-                  <ShieldCheck className="w-5 h-5 text-brand-600" />
+                  <ShieldCheck className="w-5 h-5 text-accent" />
                   <span className="font-bold text-sm text-content">{uiText('ui.ready_to_start_billing')}</span>
                 </div>
 
@@ -473,7 +469,6 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
             </Button>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
