@@ -14,7 +14,7 @@ import {
   BackupPreview,
   BackupData,
 } from '@/lib/export/json-backup';
-import { exportInvoicesToCsv, exportProductsToCsv } from '@/lib/export/csv-export';
+import { exportRegister } from '@/lib/export/csv-export';
 import { clearDemoData, resetDatabase } from '@/lib/database/seed';
 import { db } from '@/lib/database/db';
 import { Button } from '@/components/ui/Button';
@@ -211,24 +211,20 @@ export const SettingsView: React.FC = () => {
     }
   };
 
-  const handleExportInvoicesCsv = async () => {
-    const list = await db.invoices.toArray();
-    if (list.length === 0) {
-      showToast(tLang('ui.no_invoices_found_to_export'), 'info');
-      return;
+  const [exporting, setExporting] = useState(false);
+  const exportCsv = async (kind: 'Invoices' | 'Products') => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const count = await exportRegister(kind);
+      const invoices = kind === 'Invoices';
+      if (!count) showToast(tLang(invoices ? 'ui.no_invoices_found_to_export' : 'ui.no_products_found_to_export'), 'info');
+      else showToast(tLang(invoices ? 'notice.invoices_exported_to_csv' : 'notice.products_exported_to_csv') + ': ' + count, 'success');
+    } catch {
+      showToast(tLang('common.error'), 'error');
+    } finally {
+      setExporting(false);
     }
-    exportInvoicesToCsv(list);
-    showToast(`${tLang('notice.invoices_exported_to_csv')}: ${list.length}`, 'success');
-  };
-
-  const handleExportProductsCsv = async () => {
-    const list = await db.products.toArray();
-    if (list.length === 0) {
-      showToast(tLang('ui.no_products_found_to_export'), 'info');
-      return;
-    }
-    exportProductsToCsv(list);
-    showToast(`${tLang('notice.products_exported_to_csv')}: ${list.length}`, 'success');
   };
 
   const cancelRestore = () => {
@@ -1466,7 +1462,7 @@ export const SettingsView: React.FC = () => {
                     variant="outline"
                     size="sm"
                     fullWidth
-                    onClick={handleExportInvoicesCsv}
+                    disabled={exporting} onClick={() => exportCsv('Invoices')}
                     className="gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -1485,7 +1481,7 @@ export const SettingsView: React.FC = () => {
                     variant="outline"
                     size="sm"
                     fullWidth
-                    onClick={handleExportProductsCsv}
+                    disabled={exporting} onClick={() => exportCsv('Products')}
                     className="gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />

@@ -489,6 +489,7 @@ export interface RunningOrderItem {
 }
 
 export interface RunningOrder {
+  mergedIntoOrderId?: number;
   invoiceNumber?: string;
   id?: number;
   tableNumber: string;
@@ -501,6 +502,9 @@ export interface RunningOrder {
 }
 
 export interface KotTicket {
+  stage?: 'new' | 'preparing' | 'ready' | 'served' | 'cancelled';
+  stageChangedAt?: string;
+  isCancellation?: boolean;
   id?: number;
   orderId: number;
   tableNumber: string;

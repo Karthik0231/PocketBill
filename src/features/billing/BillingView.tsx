@@ -110,7 +110,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const { isLocked } = useAuth();
   const catalogue = useLiveQuery(() => db.products.toArray(), []);
   const products = catalogue ?? [];
-  const customers = useLiveQuery(() => db.customers.toArray(), []) || [];
+  const productsById = useMemo(() => new Map(products.map(p => [p.id, p])), [catalogue]);
   const heldBillsCount = useLiveQuery(() => db.heldBills.count(), []) || 0;
 
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -118,7 +118,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   const [billItems, setBillItems] = useState<RawBillItem[]>([]);
   const prescriptionRequired = activePack.id === 'pharmacy-retail' && billItems.some(item =>
-    products.some(product => product.id === item.productId && product.domainFields?.scheduleH));
+    productsById.get(item.productId)?.domainFields?.scheduleH);
   const [selectedCartItemId, setSelectedCartItemId] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<RawBillItem[][]>([]);
   const [lastRemovedItem, setLastRemovedItem] = useState<{ item: RawBillItem; index: number } | null>(null);
@@ -401,7 +401,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Calculate customer savings vs MRP using integer paise
   const totalSavingsPaise = computedInvoice.items.reduce((acc, it) => {
-    const p = products.find((prod) => prod.id === it.productId);
+    const p = productsById.get(it.productId);
     const mrpPaise = p?.mrpPaise !== undefined ? p.mrpPaise : toPaise(it.mrp ?? p?.mrp ?? 0);
     const unitPaise = it.unitPricePaise !== undefined ? it.unitPricePaise : toPaise(it.unitPrice || 0);
     if (mrpPaise > unitPaise) {
@@ -499,12 +499,17 @@ export const BillingView: React.FC<BillingViewProps> = ({
     }
     const qtyToAdd = customQty !== undefined ? customQty : quickBillMultiplier;
 
+    if (!Number.isFinite(qtyToAdd) || qtyToAdd <= 0) {
+      showToast(tLang('common.error'), 'warning');
+      return;
+    }
+    const inCart = billItems.reduce((total, line) => line.productId === product.id ? total + line.quantity : total, 0);
     // Negative stock check
     if (
       settings.billing.trackInventory &&
       !settings.billing.allowNegativeStock &&
       product.trackInventory &&
-      product.stockQuantity < qtyToAdd
+      product.stockQuantity + 1e-9 < inCart + qtyToAdd
     ) {
       showToast(`${tLang('notice.insufficient_stock_available_quantity')}: ${product.name} · ${product.stockQuantity}`, 'warning');
       return;
@@ -1722,7 +1727,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 </div>
               ) : (
                 computedInvoice.items.map((item) => {
-                  const product = products.find((p) => p.id === item.productId);
+                  const product = productsById.get(item.productId);
                   const mrp = item.mrp || product?.mrp;
 
                   return (
@@ -2297,7 +2302,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
       <CustomerSelectModal
         isOpen={isCustomerModalOpen}
         onClose={() => setIsCustomerModalOpen(false)}
-        customers={customers}
         selectedCustomer={selectedCustomer}
         onSelectCustomer={(c) => {
           changeBillCustomer(c);

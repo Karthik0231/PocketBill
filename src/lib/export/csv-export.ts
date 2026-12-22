@@ -1,9 +1,10 @@
+import { db } from '@/lib/database/db';
+import type { Table } from 'dexie';
 import { Invoice, Product } from '@/types/models';
 import { formatPaiseToRupeeString } from '../calculations/money';
 import { downloadFile } from './json-backup';
 
-export function exportInvoicesToCsv(invoices: Invoice[]): void {
-  const headers = [
+const invHeaders = [
     'Invoice Number',
     'Date',
     'Time',
@@ -23,12 +24,11 @@ export function exportInvoicesToCsv(invoices: Invoice[]): void {
     'Paid (₹)',
     'Balance Due (₹)',
   ];
-
-  const rows = invoices.map((inv) => [
+const invRow = (inv: Invoice) => [
     inv.invoiceNumber,
     inv.date,
     inv.time,
-    `"${(inv.customerName || 'Walk-in').replace(/"/g, '""')}"`,
+    (inv.customerName || 'Walk-in'),
     inv.customerPhone || '',
     inv.customerGstin || '',
     inv.status,
@@ -43,14 +43,14 @@ export function exportInvoicesToCsv(invoices: Invoice[]): void {
     formatPaiseToRupeeString(inv.grandTotalPaise),
     formatPaiseToRupeeString(inv.totalPaidPaise),
     formatPaiseToRupeeString(inv.balanceDuePaise),
-  ]);
+  ];
 
-  const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-  downloadFile(csvContent, `PocketBill_Invoices_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv;charset=utf-8;');
+export function exportInvoicesToCsv(rows: Invoice[]): void {
+  downloadFile(csvPart(invHeaders, rows.map(invRow)), fileName('Invoices'), csvType);
 }
 
-export function exportProductsToCsv(products: Product[]): void {
-  const headers = [
+
+const pHeaders = [
     'Product Name',
     'SKU',
     'Barcode',
@@ -65,15 +65,14 @@ export function exportProductsToCsv(products: Product[]): void {
     'Track Inventory',
     'Is Active',
   ];
-
-  const rows = products.map((p) => {
+const pRow = (p: Product) => {
     const sPaise = p.sellingPricePaise ?? Math.round(p.sellingPrice * 100);
     const cPaise = p.costPricePaise ?? (p.costPrice ? Math.round(p.costPrice * 100) : undefined);
     return [
-      `"${p.name.replace(/"/g, '""')}"`,
+    p.name,
       p.sku || '',
       p.barcode || '',
-      `"${(p.category || '').replace(/"/g, '""')}"`,
+    (p.category || ''),
       p.unit,
       formatPaiseToRupeeString(sPaise),
       cPaise !== undefined ? formatPaiseToRupeeString(cPaise) : '',
@@ -84,9 +83,54 @@ export function exportProductsToCsv(products: Product[]): void {
       p.trackInventory ? 'Yes' : 'No',
       p.isActive ? 'Active' : 'Inactive',
     ];
-  });
+  };
 
-  const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-  downloadFile(csvContent, `PocketBill_Products_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv;charset=utf-8;');
+export function exportProductsToCsv(rows: Product[]): void {
+  downloadFile(csvPart(pHeaders, rows.map(pRow)), fileName('Products'), csvType);
 }
 
+
+
+const csvType = 'text/csv;charset=utf-8;';
+const fileName = (kind: string) => 'PocketBill_' + kind + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+
+function csvCell(value: unknown) {
+  const text = String(value ?? '');
+  if (typeof value !== 'string' || /^-?\d+(?:\.\d+)?$/.test(text)) return text;
+  const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}
+
+function csvPart(headers: string[], rows: unknown[][]) {
+  return [headers.join(','), ...rows.map(row => row.map(csvCell).join(','))].join('\r\n');
+}
+
+// A single read transaction keeps concurrent writes out of the export snapshot.
+// Only one batch of full database records is retained while building the file.
+async function collectCsv<T extends { id?: number }>(
+  table: Table<T, number>, headers: string[], row: (record: T) => unknown[]
+) {
+  return db.transaction('r', table, async () => {
+    const parts: Blob[] = [];
+    let last: number | undefined;
+    let count = 0;
+    while (true) {
+      const source = last === undefined ? table.toCollection() : table.where('id').above(last);
+      const batch: T[] = await source.limit(500).toArray();
+      if (!batch.length) break;
+      parts.push(new Blob([csvPart(count ? [] : headers, batch.map(row))]));
+      count += batch.length;
+      last = batch[batch.length - 1].id!;
+      if (batch.length < 500) break;
+    }
+    return { count, file: new Blob(parts, { type: csvType }) };
+  });
+}
+
+export async function exportRegister(kind: 'Invoices' | 'Products') {
+  const result = kind === 'Invoices'
+    ? await collectCsv(db.invoices, invHeaders, invRow)
+    : await collectCsv(db.products, pHeaders, pRow);
+  if (result.count) downloadFile(result.file, fileName(kind), csvType);
+  return result.count;
+}

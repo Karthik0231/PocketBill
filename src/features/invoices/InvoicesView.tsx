@@ -37,7 +37,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const { t: tLang } = useTranslation();
   const { t } = useDomain();
 
-  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days' | 'custom'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days' | 'custom'>('today');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string | number>>(new Set());
@@ -45,6 +45,17 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const today = new Date().toLocaleDateString('sv-SE');
   const [rangeStart, setRangeStart] = useState(today);
   const [rangeEnd, setRangeEnd] = useState(today);
+  const lookupInvoice = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const number = String(new FormData(event.currentTarget).get('receipt') ?? '').trim();
+    if (!number) return;
+    try {
+      const invoice = await db.invoices.where('invoiceNumber').equals(number).first();
+      if (invoice) setViewingInvoice(invoice);
+      else showToast(tLang('ui.no_invoices_match_this_view'), 'info');
+    } catch { showToast(tLang('common.error'), 'error'); }
+  };
+
   const invoices = useLiveQuery(() => {
     if (dateFilter === 'all') return db.invoices.reverse().toArray();
     if (dateFilter === 'custom') {
@@ -365,6 +376,13 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       </div>
 
       <div className="register-controls">
+        <form className="flex gap-2 items-end flex-wrap" onSubmit={lookupInvoice}>
+          <label className="min-w-0">
+            <span>{tLang('invoices.inv_number')} · {tLang('invoices.all_dates')}</span>
+            <input name="receipt" type="search" required autoComplete="off" className="w-44" />
+          </label>
+          <Button type="submit" variant="outline" size="sm"><Eye size={16} /> {tLang('table.search')}</Button>
+        </form>
         <label>
           <span>{tLang('common.date')}</span>
           <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)}>

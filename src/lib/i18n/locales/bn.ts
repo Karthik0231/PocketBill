@@ -1586,4 +1586,11 @@ export const bn: Record<string, string> = {
   'notice.test_print_failed': "পরীক্ষার মুদ্রণ ব্যর্থ হয়েছে",
   'notice.unknown_barcode': "অজানা বারকোড",
   'notice.updated': "হালনাগাদ করা হয়েছে",
+  'kitchen.title': 'রান্নাঘর',
+  'kitchen.new': 'নতুন',
+  'kitchen.preparing': 'তৈরি হচ্ছে',
+  'kitchen.ready': 'প্রস্তুত',
+  'kitchen.served': 'পরিবেশিত',
+  'kitchen.move': 'অর্ডার সরান',
+  'kitchen.merge': 'অর্ডার একত্র করুন',
 };

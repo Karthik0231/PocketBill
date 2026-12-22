@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { formatCurrency } from '@/lib/calculations/money';
@@ -59,11 +59,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const startDate = new Date(endDate);
   startDate.setUTCDate(startDate.getUTCDate() - days + 1);
   const start = startDate.toISOString().slice(0, 10);
-  const invoices = useLiveQuery(
-    () => db.invoices.where('date').between(start, end, true, true).toArray(),
-    [start, end]
-  );
-
   const recentInvoices =
     useLiveQuery(() => db.invoices.orderBy('id').reverse().limit(6).toArray(), []) || [];
   const productsCount = useLiveQuery(() => db.products.count(), []) || 0;
@@ -108,8 +103,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const todayDonationsTotalPaise = templeDonations.reduce((sum, d) => sum + d.amountPaise, 0);
   const upcomingSevas = todayActiveBookings.slice(0, 5);
 
-  const metrics = useMemo(() => {
-    const validInvoices = (invoices ?? []).filter((invoice) => invoice.status !== 'cancelled');
+  const metrics = useLiveQuery(async () => {
+    let totalSalesPaise = 0;
+    let totalBillsCount = 0;
     const dailySales = Array.from({ length: days }, (_, index) => {
       const day = new Date(start);
       day.setUTCDate(day.getUTCDate() + index);
@@ -120,15 +116,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       for (let hour = 0; hour < 24; hour++) dailySales.push({ date: String(hour).padStart(2, '0'), amount: 0 });
     }
     const byDate = new Map(dailySales.map((day) => [day.date, day]));
-    for (const invoice of validInvoices) {
-      const day = byDate.get(days === 1 ? invoice.time?.slice(0, 2) : invoice.date);
-      if (day) day.amount += invoice.grandTotalPaise;
-    }
-
-    const totalSalesPaise = validInvoices.reduce((acc, inv) => acc + inv.grandTotalPaise, 0);
-    const totalBillsCount = validInvoices.length;
-    const avgBillValuePaise = totalBillsCount > 0 ? Math.round(totalSalesPaise / totalBillsCount) : 0;
-
     let cashCollectedPaise = 0;
     let upiCollectedPaise = 0;
     let cardCollectedPaise = 0;
@@ -138,7 +125,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
     const productSalesMap = new Map<string, { name: string; quantity: number; revenuePaise: number }>();
 
-    validInvoices.forEach((inv) => {
+    await db.invoices.where('date').between(start, end, true, true).each(inv => {
+      if (inv.status === 'cancelled') return;
+      totalSalesPaise += inv.grandTotalPaise;
+      totalBillsCount++;
+      const day = byDate.get(days === 1 ? inv.time?.slice(0, 2) : inv.date);
+      if (day) day.amount += inv.grandTotalPaise;
       pendingPaymentsPaise += inv.balanceDuePaise;
       inv.payments.forEach((p) => {
         if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
@@ -156,6 +148,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       });
     });
 
+    const avgBillValuePaise = totalBillsCount ? Math.round(totalSalesPaise / totalBillsCount) : 0;
     const topProducts = Array.from(productSalesMap.values())
       .sort((a, b) => b.revenuePaise - a.revenuePaise)
       .slice(0, 5);
@@ -177,7 +170,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       topProducts,
       collectedTotal,
     };
-  }, [invoices, days, start]);
+  }, [start, end, days]);
+
+  if (!metrics) return <div className="pb-page text-sm text-content-muted" role="status">{tLang('common.loading')}</div>;
 
   const pct = (part: number) =>
     metrics.collectedTotal > 0 ? Math.round((part / metrics.collectedTotal) * 100) : 0;
@@ -405,7 +400,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
-      {invoices && (days > 1 || metrics.totalBillsCount > 0) && (
+      {(days > 1 || metrics.totalBillsCount > 0) && (
         <section className="pb-card space-y-4 p-5">
           <h3 className="pb-section-title">{tLang('reports.gross_sales')}</h3>
           <div className="flex h-24 items-end gap-1 border-b border-border" role="list">

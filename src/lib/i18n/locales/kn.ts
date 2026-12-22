@@ -1615,4 +1615,11 @@ export const kn: Record<string, string> = {
   'notice.test_print_failed': "ಪರೀಕ್ಷಾ ಮುದ್ರಣ ವಿಫಲವಾಗಿದೆ",
   'notice.unknown_barcode': "ಅಜ್ಞಾತ ಬಾರ್ಕೋಡ್",
   'notice.updated': "ನವೀಕರಿಸಲಾಗಿದೆ",
+  'kitchen.title': 'ಅಡುಗೆಮನೆ',
+  'kitchen.new': 'ಹೊಸದು',
+  'kitchen.preparing': 'ತಯಾರಿಸಲಾಗುತ್ತಿದೆ',
+  'kitchen.ready': 'ಸಿದ್ಧ',
+  'kitchen.served': 'ಬಡಿಸಲಾಗಿದೆ',
+  'kitchen.move': 'ಆರ್ಡರ್ ವರ್ಗಾಯಿಸಿ',
+  'kitchen.merge': 'ಆರ್ಡರ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
 };

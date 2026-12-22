@@ -142,3 +142,12 @@ describe('Phase 2A Backup & Restore Safety', () => {
     expect(new Date(settings!.lastBackupAt!).getTime()).toBeLessThanOrEqual(Date.now());
   });
 });
+
+it('rejects invalid backup page sizes and exports non-contiguous primary keys once', async () => {
+  await expect(exportDatabaseToJson(0)).rejects.toThrow(RangeError);
+  await db.customers.clear();
+  const now = new Date().toISOString();
+  await db.customers.bulkAdd([3, 9, 12, 44].map(id => ({ id, name: 'C' + id, createdAt: now, updatedAt: now })));
+  const backup = JSON.parse(await exportDatabaseToJson(2));
+  expect(backup.data.customers.map((row: { id: number }) => row.id)).toEqual([3, 9, 12, 44]);
+});

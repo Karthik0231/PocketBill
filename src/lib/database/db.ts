@@ -581,6 +581,11 @@ export class PocketBillDatabase extends Dexie {
           throw new Error(`Database migration to version 9 failed: ${e?.message || e}`);
         }
       });
+
+    // Historical tickets have no stage and must never appear as new orders.
+    this.version(10).stores({
+      kotTickets: '++id, orderId, tableNumber, printedAt, stage',
+    });
   }
 }
 

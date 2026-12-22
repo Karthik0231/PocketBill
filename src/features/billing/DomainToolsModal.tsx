@@ -353,28 +353,28 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 <Input label={tLang('ui.table_token_label')} value={kotTable} onChange={(e) => setKotTable(e.target.value)} />
                 <Button
                   size="sm"
+                  disabled={!cartItems.length || !kotTable.trim()}
                   onClick={async () => {
-                    const items = cartItems.length > 0 ? cartItems : [{ name: 'Sample Dish', quantity: 1 }];
-                    const ticketNum = Date.now() % 10000;
+                    const items = cartItems.map(({ name, quantity }) => ({ name, quantity }));
                     const nowIso = new Date().toISOString();
-                    const txt = formatKotTicketText({
-                      kotNumber: ticketNum,
-                      tableNumber: kotTable,
-                      orderType: 'dine-in',
-                      timestamp: nowIso,
-                      stewardName: 'Counter',
-                      roundNumber: 1,
-                      items: items.map((it) => ({ name: it.name, quantity: it.quantity })),
-                    });
-                    setKotText(txt);
-                    await db.kotTickets.add({
-                      orderId: 0,
-                      tableNumber: kotTable,
-                      ticketNumber: ticketNum,
-                      itemsJson: JSON.stringify(items),
-                      printedAt: nowIso,
-                      isReprint: false,
-                    });
+                    try {
+                      const ticketNum = await db.transaction('rw', db.kotTickets, async () => {
+                        const previous = await db.kotTickets.orderBy('id').last();
+                        const number = (previous?.ticketNumber ?? 0) + 1;
+                        await db.kotTickets.add({
+                          orderId: 0, tableNumber: kotTable.trim(), ticketNumber: number,
+                          itemsJson: JSON.stringify(items), printedAt: nowIso, isReprint: false, stage: 'new',
+                        });
+                        return number;
+                      });
+                      setKotText(formatKotTicketText({
+                        kotNumber: ticketNum, tableNumber: kotTable.trim(), orderType: 'dine-in',
+                        timestamp: nowIso, roundNumber: 1, items,
+                      }));
+                    } catch {
+                      showToast(tLang('common.error'), 'error');
+                      return;
+                    }
                     showToast(tLang('ui.kot_generated'), 'success');
                   }}
                 >

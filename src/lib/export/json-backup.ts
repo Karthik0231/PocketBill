@@ -55,9 +55,9 @@ export async function saveSafetySnapshotToStore(snapshotJson: string): Promise<v
       data: snapshotJson,
     };
     const req = store.put(item);
-    req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error);
-    tx.oncomplete = () => snapshotDb.close();
+    tx.onabort = () => { snapshotDb.close(); reject(tx.error ?? new Error('Snapshot aborted')); };
+    tx.oncomplete = () => { snapshotDb.close(); resolve(); };
   });
 }
 
@@ -104,58 +104,43 @@ export async function exportDatabaseToJson(chunkSize = 1000): Promise<string> {
     `{\n  "version": ${db.verno},\n  "pocketBillVersion": "2.0.0",\n  "exportedAt": "${exportedAt}",\n  "data": {\n`,
   ];
 
-  for (let i = 0; i < tableNames.length; i++) {
-    const tableName = tableNames[i];
-    const table = db.table(tableName);
-    chunks.push(`    "${tableName}": [\n`);
-
-    const count = await table.count();
-    let offset = 0;
-    let isFirstRowInTable = true;
-
-    while (offset < count) {
-      const records = await table.offset(offset).limit(chunkSize).toArray();
-      for (const record of records) {
-        const rowJson = JSON.stringify(record);
-        if (!isFirstRowInTable) {
-          chunks.push(',\n');
-        }
-        chunks.push('      ' + rowJson);
-        isFirstRowInTable = false;
+  if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) throw new RangeError('Invalid backup batch size');
+  // A checkout cannot land between the invoice and stock portions of a backup.
+  await db.transaction('r', db.tables, async () => {
+    for (const [index, name] of tableNames.entries()) {
+      const table = db.table(name);
+      chunks.push((index ? ',\n' : '') + '    ' + JSON.stringify(name) + ': [\n');
+      let lastKey: string | number | undefined;
+      while (true) {
+        const source = lastKey == null ? table.toCollection() : table.where(':id').above(lastKey);
+        const records: Record<string, unknown>[] = await source.limit(chunkSize).toArray();
+        if (!records.length) break;
+        if (lastKey != null) chunks.push(',\n');
+        chunks.push(records.map(record => '      ' + JSON.stringify(record)).join(',\n'));
+        if (records.length < chunkSize) break;
+        const key = records[records.length - 1][table.schema.primKey.name!];
+        if (typeof key !== 'number' && typeof key !== 'string') throw new Error('Invalid primary key in ' + name);
+        lastKey = key;
       }
-      offset += records.length;
-      if (records.length === 0) break;
+      chunks.push('\n    ]');
     }
-
-    chunks.push('\n    ]');
-    if (i < tableNames.length - 1) {
-      chunks.push(',\n');
-    } else {
-      chunks.push('\n');
-    }
-  }
-
-  chunks.push('  }\n}');
+  });
+  chunks.push('\n  }\n}');
+  const json = chunks.join('');
 
   // Update lastBackupAt in settings store
   try {
-    const settings = await db.settings.get('current');
-    if (settings) {
-      await db.settings.put({
-        ...settings,
-        lastBackupAt: exportedAt,
-      });
-    }
+    await db.settings.update('current', { lastBackupAt: exportedAt });
   } catch (err) {
     console.error('Failed to update lastBackupAt in settings:', err);
   }
 
   auditBackupPerformed(`${tableNames.length} tables exported`);
 
-  return chunks.join('');
+  return json;
 }
 
-export function downloadFile(content: string, fileName: string, contentType: string): void {
+export function downloadFile(content: string | Blob, fileName: string, contentType: string): void {
   if (typeof document === 'undefined') return;
   const blob = new Blob([content], { type: contentType });
   const url = URL.createObjectURL(blob);

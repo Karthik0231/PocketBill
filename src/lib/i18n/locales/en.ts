@@ -1615,4 +1615,11 @@ export const en: Record<string, string> = {
   'notice.test_print_failed': "Test print failed",
   'notice.unknown_barcode': "Unknown barcode",
   'notice.updated': "Updated",
+  'kitchen.title': 'Kitchen',
+  'kitchen.new': 'New',
+  'kitchen.preparing': 'Preparing',
+  'kitchen.ready': 'Ready',
+  'kitchen.served': 'Served',
+  'kitchen.move': 'Move order',
+  'kitchen.merge': 'Merge orders',
 };

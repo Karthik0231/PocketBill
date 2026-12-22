@@ -87,3 +87,38 @@ export async function stageTable(tableId: number, orderId: number) {
       return state;
     });
 }
+
+
+// A transfer keeps the source order ID. A merge retains the destination ID
+// and links active kitchen work to the combined order without firing it twice.
+export async function moveTableOrder(from: number, to: number, orderId: number, revision: string, expectedTarget?: number) {
+  if (from === to) return false;
+  return db.transaction('rw', db.diningTables, db.runningOrders, db.kotTickets, async () => {
+    const [source, target] = await db.diningTables.bulkGet([from, to]);
+    if (!source || !target || source.activeOrderId !== orderId || target.activeOrderId !== expectedTarget ||
+        source.status !== 'occupied' || target.status !== (expectedTarget ? 'occupied' : 'available')) return false;
+    const order = await db.runningOrders.get(orderId);
+    if (!order || order.status !== 'open' || order.updatedAt !== revision || order.tableNumber !== source.tableNumber) return false;
+    const destination = expectedTarget ? await db.runningOrders.get(expectedTarget) : undefined;
+    if (expectedTarget && (!destination || destination.status !== 'open' || destination.tableNumber !== target.tableNumber)) return false;
+
+    const now = new Date().toISOString();
+    const activeOrderId = expectedTarget ?? orderId;
+    if (destination) {
+      const ids = new Set(destination.items.map(item => item.id));
+      if (order.items.some(item => ids.has(item.id))) return false;
+      await db.runningOrders.update(activeOrderId, { items: [...destination.items, ...order.items], updatedAt: now });
+      await db.runningOrders.update(orderId, { status: 'settled', mergedIntoOrderId: activeOrderId, updatedAt: now });
+    } else {
+      await db.runningOrders.update(orderId, {
+        tableNumber: target.tableNumber, isParcel: target.tableNumber.toLowerCase().includes('parcel'), updatedAt: now,
+      });
+    }
+    await db.kotTickets.where('orderId').equals(orderId)
+      .filter(ticket => ticket.stage === 'new' || ticket.stage === 'preparing' || ticket.stage === 'ready')
+      .modify({ orderId: activeOrderId, tableNumber: target.tableNumber });
+    await db.diningTables.update(from, { activeOrderId: undefined, openedAt: undefined, status: 'available' });
+    await db.diningTables.update(to, { activeOrderId, status: 'occupied', openedAt: target.openedAt ?? source.openedAt ?? now });
+    return true;
+  });
+}

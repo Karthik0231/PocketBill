@@ -72,6 +72,33 @@ try {
   await page.waitForFunction(() => document.querySelector('main').innerText.includes('x 1 ='));
   await clickButton('Fire KOT');
   await page.waitForSelector('main pre');
+  await clickButton('Reprint KOT');
+  await page.waitForFunction(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    return await db.kotTickets.count() === 2;
+  });
+  const ticket = stage => '[data-stage="' + stage + '"] article';
+  await page.$eval('[data-kitchen]', el => el.scrollIntoView({block: 'center'}));
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-kitchen]');
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  await page.click('[data-kitchen]');
+  await page.waitForSelector(ticket('new'));
+  assert.equal((await page.$$('dialog[open] article')).length, 1);
+  await page.click(ticket('new') + ' button');
+  await page.waitForSelector(ticket('preparing'));
+  await page.keyboard.press('Escape');
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.click('[data-kitchen]');
+  await page.waitForSelector(ticket('preparing'));
+  await page.click(ticket('preparing') + ' button');
+  await page.waitForSelector(ticket('ready'));
+  await page.click(ticket('ready') + ' button');
+  await page.waitForSelector(ticket('ready'), { hidden: true });
+  await page.keyboard.press('Escape');
+  console.log('Kitchen workflow, reprint exclusion and reload recovery passed');
   await clickButton('Bill Table in POS');
   await pay();
   const table = await page.evaluate(async () => {

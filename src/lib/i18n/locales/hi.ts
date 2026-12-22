@@ -1615,4 +1615,11 @@ export const hi: Record<string, string> = {
   'notice.test_print_failed': "परीक्षण प्रिंट विफल रहा",
   'notice.unknown_barcode': "अज्ञात बारकोड",
   'notice.updated': "अद्यतन किया गया",
+  'kitchen.title': 'रसोई',
+  'kitchen.new': 'नया',
+  'kitchen.preparing': 'तैयारी जारी',
+  'kitchen.ready': 'तैयार',
+  'kitchen.served': 'परोसा गया',
+  'kitchen.move': 'ऑर्डर स्थानांतरित करें',
+  'kitchen.merge': 'ऑर्डर मिलाएँ',
 };

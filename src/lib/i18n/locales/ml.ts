@@ -1586,4 +1586,11 @@ export const ml: Record<string, string> = {
   'notice.test_print_failed': "ടെസ്റ്റ് പ്രിന്റ് പരാജയപ്പെട്ടു",
   'notice.unknown_barcode': "അറിയപ്പെടാത്ത ബാർകോഡ്",
   'notice.updated': "അപ്ഡേറ്റ് ചെയ്തു",
+  'kitchen.title': 'അടുക്കള',
+  'kitchen.new': 'പുതിയത്',
+  'kitchen.preparing': 'തയ്യാറാക്കുന്നു',
+  'kitchen.ready': 'തയ്യാർ',
+  'kitchen.served': 'വിളമ്പി',
+  'kitchen.move': 'ഓർഡർ മാറ്റുക',
+  'kitchen.merge': 'ഓർഡറുകൾ ചേർക്കുക',
 };

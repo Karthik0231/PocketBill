@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useToast } from '@/context/ToastContext';
 import React, { useState } from 'react';
 import { db } from '@/lib/database/db';
 import { Customer } from '@/types/models';
@@ -12,7 +14,6 @@ import { useDomain } from '@/context/DomainContext';
 interface CustomerSelectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  customers: Customer[];
   selectedCustomer: Customer | null;
   onSelectCustomer: (customer: Customer | null) => void;
   onSaveNewCustomer: (customer: Partial<Customer>) => Promise<Customer>;
@@ -22,7 +23,6 @@ interface CustomerSelectModalProps {
 export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
   isOpen,
   onClose,
-  customers,
   selectedCustomer,
   onSelectCustomer,
   onSaveNewCustomer,
@@ -33,11 +33,32 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
 
-  const filtered = customers.filter((c) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q)) || (c.gstin && c.gstin.toLowerCase().includes(q));
-  });
+  const { showToast } = useToast();
+  const [after, setAfter] = useState<number[]>([]);
+  const pageSize = 40;
+  const cursor = after[after.length - 1];
+  const results = useLiveQuery(async () => {
+    if (!isOpen) return;
+    const q = search.trim().toLowerCase();
+    const rows: Customer[] = [];
+    let key: number | undefined = cursor;
+    do {
+      const source = key == null ? db.customers.toCollection() : db.customers.where('id').above(key);
+      const limit = q ? 1000 : pageSize + 1;
+      const batch: Customer[] = await source.limit(limit).toArray();
+      for (const row of batch) {
+        if (!q || row.name.toLowerCase().includes(q) || row.phone?.includes(q) || row.gstin?.toLowerCase().includes(q)) {
+          rows.push(row);
+          if (rows.length > pageSize) break;
+        }
+      }
+      if (batch.length < limit) break;
+      key = batch[batch.length - 1].id;
+    } while (rows.length <= pageSize && key != null);
+    return { rows, cursor, search };
+  }, [isOpen, cursor, search]);
+  const ready = results && results.search === search && results.cursor === cursor;
+  const filtered = ready ? results.rows.slice(0, pageSize) : [];
 
   const handleSelectWalkIn = () => {
     onSelectCustomer(null);
@@ -66,7 +87,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                 prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
                 placeholder={tLang('customers.search_placeholder')}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setAfter([]); }}
                 autoFocus
               />
             </div>
@@ -100,21 +121,19 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           <div className="max-h-64 overflow-y-auto divide-y divide-border border border-border rounded-lg">
             {filtered.length === 0 ? (
               <div className="p-4 text-center text-xs text-neutral-500">
-                {tLang('table.empty')}
+                {tLang(ready ? 'table.empty' : 'common.loading')}
               </div>
             ) : (
               filtered.map((c) => {
                 const isSelected = selectedCustomer?.id === c.id;
                 return (
-                  <button
-                    key={c.id}
-                    onClick={() => handleSelect(c)}
+                  <div key={c.id}
                     className={`w-full flex items-center justify-between p-3 text-left transition-colors ${isSelected
                         ? 'bg-brand-50/80 dark:bg-brand-950/50'
                         : 'hover:bg-neutral-50 dark:hover:bg-neutral-850'
                       }`}
                   >
-                    <div>
+                    <button type="button" className="flex-1 min-w-0 text-left break-words" onClick={() => handleSelect(c)}>
                       <div className="font-semibold text-xs sm:text-sm text-content">
                         {c.name}
                       </div>
@@ -127,7 +146,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                           </span>
                         )}
                       </div>
-                    </div>
+                    </button>
                     <div className="flex items-center gap-2">
                       {onRepeatLastBill && c.id && (
                         <button
@@ -138,11 +157,12 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                               .where('customerId')
                               .equals(c.id!)
                               .reverse()
+                              .filter(invoice => invoice.status !== 'cancelled' && invoice.items.length > 0)
                               .first();
                             if (lastInv && lastInv.status !== 'cancelled' && lastInv.items.length > 0) {
                               onRepeatLastBill(c, lastInv.items);
                               onClose();
-                            }
+                            } else showToast(tLang('table.empty'), 'info');
                           }}
                           title={tLang('ui.repeat_last_bill_for_this_customer')}
                           className="px-2 py-1 rounded border border-border hover:bg-surface-subtle text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1"
@@ -153,11 +173,19 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
                       )}
                       {isSelected && <UserCheck className="w-4 h-4 text-brand-600 dark:text-brand-400" />}
                     </div>
-                  </button>
+                  </div>
                 );
               })
             )}
           </div>
+          {(after.length > 0 || (ready && results.rows.length > pageSize)) && (
+            <div className="flex items-center justify-between gap-2">
+              <Button size="sm" variant="outline" disabled={!after.length} onClick={() => setAfter(after.slice(0, -1))}>{tLang('ui.previous')}</Button>
+              <span>{after.length + 1}</span>
+              <Button size="sm" variant="outline" disabled={!ready || results.rows.length <= pageSize}
+                onClick={() => setAfter([...after, filtered[pageSize - 1].id!])}>{tLang('ui.next')}</Button>
+            </div>
+          )}
         </div>
       </Modal>
 

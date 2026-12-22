@@ -60,7 +60,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {createPortal(
-      <div aria-live="polite" className="fixed left-1/2 top-3 z-50 flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-3 pointer-events-none">
+      <div aria-live="polite" className="fixed left-1/2 top-3 lg:left-auto lg:right-3 lg:translate-x-0 z-50 flex w-full max-w-sm -translate-x-1/2 flex-col gap-2 px-3 pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}

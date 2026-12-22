@@ -63,4 +63,26 @@ describe('Multi-Counter Delta Sync', () => {
     expect(res.invoicesAdded).toBe(1); // C1-0001 skipped, C2-0001 added
     expect(await db.invoices.count()).toBe(2);
   });
+
+  it('maps foreign IDs and rolls back colliding counter receipts', async () => {
+    const now = new Date().toISOString();
+    await db.customers.add({ id: 20, name: 'Local', phone: '1234', createdAt: now, updatedAt: now });
+    await db.products.add({ id: 42, name: 'Tea', category: 'Drinks', unit: 'pcs', sku: 'TEA', sellingPrice: 5,
+      gstRate: 0, pricingType: 'inclusive', isActive: true, isFavorite: false,
+      trackInventory: false, stockQuantity: 0, lowStockThreshold: 0, createdAt: now, updatedAt: now });
+    const pkg = await exportDeltaSyncPackage('2026-01-01');
+    pkg.customers[0].id = 99;
+    pkg.productRefs = [{ id: 2, name: 'Tea', sku: 'TEA', unit: 'pcs' }];
+    pkg.invoices.push({ invoiceNumber: 'A-1', customerId: 99, createdAt: now, grandTotalPaise: 500,
+      items: [{ productId: 2, name: 'Tea', unit: 'pcs' }] } as import('@/types/models').Invoice);
+    await mergeDeltaSyncPackage(pkg);
+    const invoice = await db.invoices.toCollection().first();
+    expect(invoice?.customerId).toBe(20);
+    expect(invoice?.items[0].productId).toBe(42);
+    pkg.customers.push({ id: 100, name: 'Other', createdAt: now, updatedAt: now });
+    pkg.invoices[0].grandTotalPaise++;
+    await expect(mergeDeltaSyncPackage(pkg)).rejects.toThrow('Conflicting invoice');
+    expect(await db.customers.count()).toBe(1);
+    expect(await db.invoices.count()).toBe(1);
+  });
 });

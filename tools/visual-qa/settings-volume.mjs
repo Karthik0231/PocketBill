@@ -70,7 +70,7 @@ try {
   await page.evaluate(async () => {
     const { db } = await import('/src/lib/database/db.ts');
     await db.settings.update('current', { onboardingCompleted: true });
-    for (let batch = 0; batch < 25; batch++) {
+    for (let batch = 0; batch < 100; batch++) {
       await db.products.bulkAdd(Array.from({length: 1000}, (_, i) => {
         const id = batch * 1000 + i;
         return { name: 'Dish ' + id, sku: 'MENU' + id, barcode: '89000000' + id,
@@ -78,9 +78,22 @@ try {
           isActive: true, unit: 'pcs', pricingType: 'inclusive', gstRate: 0, trackInventory: false };
       }));
     }
-    if (await db.products.count() !== 25000) throw Error('Seed failed');
+    if (await db.products.count() !== 100000) throw Error('Seed failed');
   });
   console.log('Catalog stored');
+  const report = await page.evaluate(async () => {
+    const { exportRegister } = await import('/src/lib/export/csv-export.ts');
+    const create = URL.createObjectURL;
+    let file;
+    URL.createObjectURL = blob => { file = blob; return create(blob); };
+    try {
+      const count = await exportRegister('Products');
+      const rows = (await file.text()).split('\r\n');
+      return [count, rows.length, rows[501].includes('MENU500'), rows.at(-1).includes('MENU99999')];
+    } finally { URL.createObjectURL = create; }
+  });
+  assert.deepEqual(report, [100000, 100001, true, true]);
+  console.log('CSV export passed');
   await visit('/restaurant/floor');
   await page.type('input[placeholder*=Table]', 'T7');
   await clickButton('Add Table');
@@ -93,27 +106,50 @@ try {
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press('/');
   assert.ok(await page.evaluate(() => document.activeElement.matches('[data-workspace-search]')));
-  await page.keyboard.type('MENU24999');
-  await page.waitForFunction(() => document.querySelector('main').innerText.includes('Dish 24999'));
+  await page.keyboard.type('MENU99999');
+  await page.waitForFunction(() => document.querySelector('main').innerText.includes('Dish 99999'));
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('main').innerText.includes('x 1 ='));
   await clickButton('Fire KOT');
   await page.waitForSelector('main pre');
-  assert.match(await page.$eval('main pre', el => el.innerText), /Dish 24999/);
+  assert.match(await page.$eval('main pre', el => el.innerText), /Dish 99999/);
   console.log('KOT passed');
   await visit('/products');
   await page.waitForSelector('main [data-workspace-search]');
-  await page.type('main [data-workspace-search]', 'MENU24999');
-  await page.waitForFunction(() => document.querySelector('tbody')?.innerText.includes('Dish 24999'));
+  await page.type('main [data-workspace-search]', 'MENU99999');
+  await page.waitForFunction(() => document.querySelector('tbody')?.innerText.includes('Dish 99999'));
   assert.equal(await page.$$eval('tbody tr', rows => rows.length), 1);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('main [data-workspace-search]').value === '');
   await page.type('main [data-workspace-search]', 'Group 8');
-  await page.waitForFunction(() => !document.querySelector('tbody')?.innerText.includes('Dish 24999'));
+  await page.waitForFunction(() => !document.querySelector('tbody')?.innerText.includes('Dish 99999'));
   await clickButton('Clear filters');
   await page.waitForFunction(() => document.querySelectorAll('tbody tr').length > 1);
+  await visit('/settings');
+  await page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const now = new Date().toISOString();
+    for (let batch = 0; batch < 250; batch++) {
+      await db.customers.bulkAdd(Array.from({ length: 1000 }, (_, i) => ({
+        name: 'Buyer ' + (batch * 1000 + i), phone: String(9000000000 + batch * 1000 + i),
+        createdAt: now, updatedAt: now,
+      })));
+    }
+  });
+  await visit('/pos');
+  await page.keyboard.press('F4');
+  await page.waitForSelector('dialog[open] input');
+  await page.waitForFunction(() => document.querySelector('dialog[open]').innerText.includes('Buyer 39'));
+  assert.ok(!await page.evaluate(() => document.querySelector('dialog[open]').innerText.includes('Buyer 40')));
+  await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find(el => el.innerText === 'Next').click());
+  await page.waitForFunction(() => document.querySelector('dialog[open]').innerText.includes('Buyer 40'));
+  await page.type('dialog[open] input', '9000249999');
+  await page.waitForFunction(() => document.querySelector('dialog[open]')?.innerText.includes('Buyer 249999'));
+  await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find(el => el.innerText.includes('Buyer 249999')).click());
+  await page.waitForFunction(() => !document.querySelector('dialog[open]') && document.body.innerText.includes('Buyer 249999'));
+  console.log('250,000 customers, paging and last customer selection passed');
   assert.deepEqual(errors, []);
-  console.log('25,000 products, menu paging, category, SKU, keyboard add, kitchen ticket and product lookup passed');
+  console.log('100,000 products, menu paging, category, SKU, keyboard add, kitchen ticket and product lookup passed');
 } finally {
   await browser.close();
 }

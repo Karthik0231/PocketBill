@@ -1586,4 +1586,11 @@ export const gu: Record<string, string> = {
   'notice.test_print_failed': "પરીક્ષણ પ્રિન્ટ નિષ્ફળ",
   'notice.unknown_barcode': "અજ્ઞાત બારકોડ",
   'notice.updated': "અપડેટ કરેલ છે",
+  'kitchen.title': 'રસોડું',
+  'kitchen.new': 'નવું',
+  'kitchen.preparing': 'તૈયારી ચાલુ',
+  'kitchen.ready': 'તૈયાર',
+  'kitchen.served': 'પીરસ્યું',
+  'kitchen.move': 'ઓર્ડર ખસેડો',
+  'kitchen.merge': 'ઓર્ડર જોડો',
 };

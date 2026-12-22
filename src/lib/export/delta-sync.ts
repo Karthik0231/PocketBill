@@ -1,5 +1,5 @@
 import { db } from '@/lib/database/db';
-import { Invoice, CreditNote, Quotation, PurchaseEntry, Customer } from '@/types/models';
+import { Invoice, CreditNote, Quotation, PurchaseEntry, Customer, Product } from '@/types/models';
 
 export interface DeltaSyncPayload {
   format: 'pocketbill_delta_sync_v1';
@@ -11,6 +11,7 @@ export interface DeltaSyncPayload {
   quotations: Quotation[];
   purchaseEntries: PurchaseEntry[];
   customers: Customer[];
+  productRefs?: Pick<Product, 'id' | 'barcode' | 'sku' | 'name' | 'unit'>[];
 }
 
 export async function exportDeltaSyncPackage(
@@ -25,7 +26,25 @@ export async function exportDeltaSyncPackage(
     db.customers.toArray(),
   ]);
 
+  const ids = new Set<number>();
+  for (const collection of [invoices, creditNotes, quotations, purchaseEntries]) {
+    for (const record of collection) {
+      for (const item of record.items) if (item.productId != null) ids.add(item.productId);
+    }
+  }
+  const productRefs: DeltaSyncPayload['productRefs'] = [];
+  const keys = Array.from(ids);
+  for (let start = 0; start < keys.length; start += 500) {
+    for (const product of await db.products.bulkGet(keys.slice(start, start + 500))) {
+      if (product) {
+        const { id, name, sku, barcode, unit } = product;
+        productRefs.push({ id, name, sku, barcode, unit });
+      }
+    }
+  }
+
   return {
+    productRefs,
     format: 'pocketbill_delta_sync_v1',
     exportedAt: new Date().toISOString(),
     sinceDate,
@@ -57,68 +76,95 @@ export async function mergeDeltaSyncPackage(payload: DeltaSyncPayload): Promise<
 
   await db.transaction(
     'rw',
-    [db.invoices, db.creditNotes, db.quotations, db.purchaseEntries, db.customers],
+    [db.invoices, db.creditNotes, db.quotations, db.purchaseEntries, db.customers, db.suppliers, db.products],
     async () => {
-      // 1. Merge Customers (dedup by phone or exact name)
-      const existingCustomers = await db.customers.toArray();
-      const custByKey = new Set(
-        existingCustomers.map((c) => (c.phone ? `ph:${c.phone.trim()}` : `nm:${c.name.trim().toLowerCase()}`))
-      );
-      for (const c of payload.customers || []) {
-        const key = c.phone ? `ph:${c.phone.trim()}` : `nm:${c.name.trim().toLowerCase()}`;
-        if (!custByKey.has(key)) {
-          const { id: _id, ...rest } = c;
-          await db.customers.add(rest);
-          custByKey.add(key);
+      // Numeric IDs only identify records on the originating device.
+      const refs = new Map(payload.productRefs?.map(ref => [ref.id, ref]));
+      const resolved = new Map<number, number | undefined>();
+      const localItems = async <T extends { productId?: number; name: string; unit: string; sku?: string }>(items: T[]) => {
+        const result: T[] = [];
+        for (const item of items) {
+          const id = item.productId;
+          if (id == null) {
+            result.push(item);
+            continue;
+          }
+          if (!resolved.has(id)) {
+            const ref = refs.get(id);
+            const sku = ref?.sku || item.sku;
+            const matches = ref?.barcode ? db.products.where('barcode').equals(ref.barcode)
+              : sku ? db.products.where('sku').equals(sku)
+              : db.products.where('name').equals(ref?.name || item.name);
+            const candidates = await matches.filter(p => p.unit === (ref?.unit || item.unit)).limit(2).toArray();
+            if (candidates.length !== 1) throw new Error('Missing or ambiguous local product: ' + item.name);
+            resolved.set(id, candidates[0].id);
+          }
+          result.push({ ...item, productId: resolved.get(id) });
+        }
+        return result;
+      };
+      const customerIds = new Map<number, number>();
+      for (const customer of payload.customers || []) {
+        const { id, ...record } = customer;
+        const phone = customer.phone?.trim();
+        const candidates = phone
+          ? await db.customers.where('phone').equals(phone).limit(2).toArray()
+          : await db.customers.where('name').equalsIgnoreCase(customer.name.trim())
+            .filter(row => !row.phone?.trim()).limit(2).toArray();
+        if (candidates.length > 1) throw new Error('Ambiguous customer in counter import.');
+        let local = candidates[0]?.id;
+        if (local == null) {
+          local = await db.customers.add({ ...record, name: record.name.trim(), phone });
           customersAdded++;
         }
-      }
-
-      // 2. Merge Invoices (dedup by unique invoiceNumber)
-      const existingInvNums = new Set((await db.invoices.toArray()).map((i) => i.invoiceNumber));
-      for (const inv of payload.invoices || []) {
-        if (!existingInvNums.has(inv.invoiceNumber)) {
-          const { id: _id, ...rest } = inv;
-          await db.invoices.add(rest);
-          existingInvNums.add(inv.invoiceNumber);
-          invoicesAdded++;
+        if (id != null) {
+          if (customerIds.has(id)) throw new Error('Duplicate source customer ID.');
+          customerIds.set(id, local);
         }
       }
 
-      // 3. Merge Credit Notes (dedup by unique creditNoteNumber)
-      const existingCnNums = new Set((await db.creditNotes.toArray()).map((cn) => cn.creditNoteNumber));
-      for (const cn of payload.creditNotes || []) {
-        if (!existingCnNums.has(cn.creditNoteNumber)) {
-          const { id: _id, ...rest } = cn;
-          await db.creditNotes.add(rest);
-          existingCnNums.add(cn.creditNoteNumber);
-          creditNotesAdded++;
+      const localCustomer = (id?: number) => {
+        if (id == null) return undefined;
+        const local = customerIds.get(id);
+        if (local == null) throw new Error('Missing customer in counter import.');
+        return local;
+      };
+
+      for (const { id, ...invoice } of payload.invoices || []) {
+        const existing = await db.invoices.where('invoiceNumber').equals(invoice.invoiceNumber).first();
+        if (existing) {
+          if (existing.createdAt !== invoice.createdAt || existing.grandTotalPaise !== invoice.grandTotalPaise) {
+            throw new Error('Conflicting invoice number: ' + invoice.invoiceNumber);
+          }
+          continue;
         }
+        await db.invoices.add({ ...invoice, items: await localItems(invoice.items), customerId: localCustomer(invoice.customerId) });
+        invoicesAdded++;
       }
 
-      // 4. Merge Quotations (dedup by unique quoteNumber)
-      const existingQtNums = new Set((await db.quotations.toArray()).map((q) => q.quoteNumber));
-      for (const q of payload.quotations || []) {
-        if (!existingQtNums.has(q.quoteNumber)) {
-          const { id: _id, ...rest } = q;
-          await db.quotations.add(rest);
-          existingQtNums.add(q.quoteNumber);
-          quotationsAdded++;
-        }
+      for (const { id, ...note } of payload.creditNotes || []) {
+        if (await db.creditNotes.where('creditNoteNumber').equals(note.creditNoteNumber).count()) continue;
+        const original = await db.invoices.where('invoiceNumber').equals(note.originalInvoiceNumber).first();
+        if (original?.id == null) throw new Error('Missing original invoice: ' + note.originalInvoiceNumber);
+        await db.creditNotes.add({ ...note, items: await localItems(note.items), originalInvoiceId: original.id, customerId: localCustomer(note.customerId) });
+        creditNotesAdded++;
       }
 
-      // 5. Merge Purchase Entries (dedup by billNumber + supplierName)
-      const existingPurKeys = new Set(
-        (await db.purchaseEntries.toArray()).map((p) => `${p.billNumber}__${p.supplierName.toLowerCase()}`)
-      );
-      for (const p of payload.purchaseEntries || []) {
-        const k = `${p.billNumber}__${p.supplierName.toLowerCase()}`;
-        if (!existingPurKeys.has(k)) {
-          const { id: _id, ...rest } = p;
-          await db.purchaseEntries.add(rest);
-          existingPurKeys.add(k);
-          purchasesAdded++;
-        }
+      for (const { id, ...quote } of payload.quotations || []) {
+        if (await db.quotations.where('quoteNumber').equals(quote.quoteNumber).count()) continue;
+        await db.quotations.add({ ...quote, items: await localItems(quote.items), customerId: localCustomer(quote.customerId) });
+        quotationsAdded++;
+      }
+
+      for (const { id, ...purchase } of payload.purchaseEntries || []) {
+        const duplicate = await db.purchaseEntries.where('billNumber').equals(purchase.billNumber)
+          .filter(row => row.supplierName.toLowerCase() === purchase.supplierName.toLowerCase()).first();
+        if (duplicate) continue;
+        const suppliers = purchase.supplierGstin
+          ? await db.suppliers.where('gstin').equalsIgnoreCase(purchase.supplierGstin).limit(2).toArray()
+          : await db.suppliers.where('name').equalsIgnoreCase(purchase.supplierName).limit(2).toArray();
+        await db.purchaseEntries.add({ ...purchase, items: await localItems(purchase.items), supplierId: suppliers.length === 1 ? suppliers[0].id : undefined });
+        purchasesAdded++;
       }
     }
   );

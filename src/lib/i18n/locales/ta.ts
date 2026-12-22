@@ -1586,4 +1586,11 @@ export const ta: Record<string, string> = {
   'notice.test_print_failed': "சோதனை அச்சிடுதல் தோல்வியடைந்தது",
   'notice.unknown_barcode': "அறியப்படாத பார்கோடு",
   'notice.updated': "புதுப்பிக்கப்பட்டது",
+  'kitchen.title': 'சமையலறை',
+  'kitchen.new': 'புதியது',
+  'kitchen.preparing': 'தயாராகிறது',
+  'kitchen.ready': 'தயார்',
+  'kitchen.served': 'பரிமாறப்பட்டது',
+  'kitchen.move': 'ஆர்டரை மாற்று',
+  'kitchen.merge': 'ஆர்டர்களை இணை',
 };

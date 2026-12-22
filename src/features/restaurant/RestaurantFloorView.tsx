@@ -1,5 +1,6 @@
+import { KitchenBoard } from './KitchenBoard';
 import { createSearchMatcher } from '@/lib/utils/transliteration';
-import { pricePaise, orderPrice, stageTable } from '@/lib/domain-packs/checkout';
+import { pricePaise, orderPrice, stageTable, moveTableOrder } from '@/lib/domain-packs/checkout';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -41,6 +42,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
   const products = useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
 
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
+  const [targetId, setTargetId] = useState('');
   const [newTableNo, setNewTableNo] = useState('');
   const [newTableCap, setNewTableCap] = useState('4');
   const [menuSearch, setMenuSearch] = useState('');
@@ -87,16 +89,18 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       showToast(tLang('ui.enter_a_table_number_e_g_t1_or_parcel_1'), 'error');
       return;
     }
-    const existing = tables.find((t) => t.tableNumber.toLowerCase() === tableNumber.toLowerCase());
-    if (existing) {
+    const id = await db.transaction('rw', db.diningTables, async () => {
+      if (await db.diningTables.where('tableNumber').equalsIgnoreCase(tableNumber).first()) return null;
+      return db.diningTables.add({
+        tableNumber,
+        capacity: Math.max(1, parseInt(newTableCap, 10) || 4),
+        status: 'available',
+      });
+    });
+    if (id == null) {
       showToast(`${tLang('notice.table_already_exists')}: ${tableNumber}`, 'error');
       return;
     }
-    const id = await db.diningTables.add({
-      tableNumber,
-      capacity: Math.max(1, parseInt(newTableCap, 10) || 4),
-      status: 'available',
-    });
     setSelectedTableId(Number(id));
     setNewTableNo('');
     showToast(`${tLang('notice.table_added')}: ${tableNumber}`, 'success');
@@ -166,9 +170,33 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const handleUpdateQty = async (itemId: string, delta: number) => {
     if (!activeOrder) return;
-    await db.transaction('rw', db.runningOrders, async () => {
+    const target = activeOrder.items.find(item => item.id === itemId);
+    if (!target) return;
+    if (target.kotPrinted && delta < 0 && !window.confirm(tLang('form.discard'))) return;
+    await db.transaction('rw', db.runningOrders, db.kotTickets, async () => {
       const latest = await db.runningOrders.get(activeOrder.id!);
       if (!latest || latest.status === 'settled') return;
+      const line = latest.items.find(item => item.id === itemId);
+      if (!line || line.quantity !== target.quantity || line.kotPrinted !== target.kotPrinted) {
+        showToast(tLang('service.changed'), 'warning');
+        return;
+      }
+      const now = new Date().toISOString();
+      if (line.kotPrinted && delta > 0) {
+        await db.runningOrders.update(activeOrder.id!, {
+          items: [...latest.items, { ...line, id: crypto.randomUUID(), quantity: delta, kotPrinted: false }],
+          updatedAt: now,
+        });
+        return;
+      }
+      if (line.kotPrinted && delta < 0) {
+        const previous = await db.kotTickets.orderBy('id').last();
+        await db.kotTickets.add({
+          orderId: latest.id!, tableNumber: latest.tableNumber, ticketNumber: (previous?.ticketNumber ?? 0) + 1,
+          stage: 'new', isReprint: false, printedAt: now, isCancellation: true,
+          itemsJson: JSON.stringify([{ name: line.name, quantity: -delta, modifiers: line.modifiers }]),
+        });
+      }
       const nextItems = latest.items
         .map((i) => (i.id === itemId ? { ...i, quantity: i.quantity + delta } : i))
         .filter((i) => i.quantity > 0);
@@ -209,12 +237,13 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         ),
         printedAt: now,
         isReprint,
+        stage: isReprint ? undefined : 'new',
       });
 
       if (!isReprint) {
         const updatedItems = activeOrder.items.map((i) => ({ ...i, kotPrinted: true }));
         await db.runningOrders.update(activeOrder.id!, {
-          items: updatedItems,
+          items: updatedItems, updatedAt: now,
 
         });
       }
@@ -238,10 +267,12 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       try {
         const bytes = new EscPosBuilder().init().text(formatted).feed(3).cut().toBytes();
         const sent = await printerService.sendRawBytes(bytes);
-        if (sent) {
-          showToast(`${tLang('notice.kitchen_ticket_printed')}: ${ticketNumber}`, 'success');
+        if (!sent) {
+          showToast(tLang('notice.kitchen_ticket_saved_but_printing_failed'), 'error');
           return;
         }
+        showToast(`${tLang('notice.kitchen_ticket_printed')}: ${ticketNumber}`, 'success');
+        return;
       } catch (err: any) {
         showToast(`${tLang('notice.kitchen_ticket_saved_but_printing_failed')}: ${err?.message || err}`, 'error');
         return;
@@ -270,15 +301,32 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
     onNavigate?.('billing');
   };
 
+  const target = tables.find(table => table.id === Number(targetId) && table.id !== selectedTable?.id && table.status !== 'billed');
+  const moveLabel = tLang(target?.activeOrderId ? 'kitchen.merge' : 'kitchen.move');
+  const move = async () => {
+    if (!target?.id || !selectedTable?.id || !activeOrder?.id) return;
+    if (!window.confirm(moveLabel + ' · ' + selectedTable.tableNumber + ' → ' + target.tableNumber + '?')) return;
+    try {
+      const moved = await moveTableOrder(selectedTable.id, target.id, activeOrder.id, activeOrder.updatedAt, target.activeOrderId);
+      setTargetId('');
+      if (!moved) return showToast(tLang('service.changed'), 'warning');
+      setSelectedTableId(target.id);
+      showToast(moveLabel + ' · ' + target.tableNumber, 'success');
+    } catch { showToast(tLang('common.error'), 'error'); }
+  };
+
   const handleReleaseTable = async () => {
     if (!selectedTable) return;
     if (activeOrder?.items.length && !window.confirm(tLang('form.discard'))) return;
-    const released = await db.transaction('rw', db.runningOrders, db.diningTables, async () => {
+    const released = await db.transaction('rw', db.runningOrders, db.diningTables, db.kotTickets, async () => {
       const table = await db.diningTables.get(selectedTable.id!);
       if (!table || table.activeOrderId !== activeOrder?.id) return false;
       if (activeOrder?.id) {
         const current = await db.runningOrders.get(activeOrder.id);
         if (!current || current.updatedAt !== activeOrder.updatedAt) return false;
+        await db.kotTickets.where('orderId').equals(activeOrder.id)
+          .filter(ticket => !!ticket.stage && ticket.stage !== 'served' && ticket.stage !== 'cancelled')
+          .modify({ stage: 'cancelled', stageChangedAt: new Date().toISOString() });
         await db.runningOrders.update(activeOrder.id, { status: 'settled', updatedAt: new Date().toISOString() });
       }
       await db.diningTables.update(selectedTable.id!, {
@@ -310,6 +358,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
           </p>
         </div>
 
+        <KitchenBoard />
         <form onSubmit={handleAddTable} className="floor-setup">
           <Input
             required aria-label={tLang('customers.table_view')} value={newTableNo}
@@ -360,7 +409,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                 key={table.id}
                 aria-pressed={isSelected}
                 type="button"
-                onClick={() => setSelectedTableId(table.id!)}
+                onClick={() => { setSelectedTableId(table.id!); setTargetId(''); setModifierInput(''); }}
                 className={`floor-place p-3.5 rounded-xl border text-left transition-all ${statusColor} ${
                   isSelected ? 'ring-2 ring-brand-600 shadow-sm' : 'hover:shadow-sm'
                 }`}
@@ -478,6 +527,20 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                   </Button>
                 )}
               </div>
+
+              {activeOrder?.status === 'open' && activeOrder.items.length > 0 && tables.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={target?.id ?? ''} onChange={event => setTargetId(event.target.value)}
+                    data-target-table aria-label={tLang('kitchen.move')}
+                    className="min-w-0 flex-1 rounded-lg border border-border bg-surface-raised p-2 text-sm">
+                    <option value="">{tLang('kitchen.move')}</option>
+                    {tables.filter(table => table.id !== selectedTable.id && table.status !== 'billed').map(table =>
+                      <option key={table.id} value={table.id}>{table.tableNumber} · {tLang(table.activeOrderId ? 'kitchen.merge' : 'kitchen.move')}</option>
+                    )}
+                  </select>
+                  <Button variant="outline" size="sm" disabled={!target} onClick={move}>{moveLabel}</Button>
+                </div>
+              )}
 
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {!activeOrder || activeOrder.items.length === 0 ? (

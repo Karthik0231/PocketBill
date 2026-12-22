@@ -1586,4 +1586,11 @@ export const mr: Record<string, string> = {
   'notice.test_print_failed': "चाचणीची छपाई अयशस्वी",
   'notice.unknown_barcode': "अज्ञात बारकोड",
   'notice.updated': "अद्ययावत केले",
+  'kitchen.title': 'स्वयंपाकघर',
+  'kitchen.new': 'नवीन',
+  'kitchen.preparing': 'तयारी सुरू',
+  'kitchen.ready': 'तयार',
+  'kitchen.served': 'वाढले',
+  'kitchen.move': 'ऑर्डर हलवा',
+  'kitchen.merge': 'ऑर्डर एकत्र करा',
 };

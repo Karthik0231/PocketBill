@@ -1586,4 +1586,11 @@ export const te: Record<string, string> = {
   'notice.test_print_failed': "పరీక్ష ముద్రణ విఫలమైంది",
   'notice.unknown_barcode': "తెలియని బార్కోడ్",
   'notice.updated': "నవీకరించబడింది",
+  'kitchen.title': 'వంటగది',
+  'kitchen.new': 'కొత్తవి',
+  'kitchen.preparing': 'తయారవుతున్నాయి',
+  'kitchen.ready': 'సిద్ధం',
+  'kitchen.served': 'వడ్డించారు',
+  'kitchen.move': 'ఆర్డర్ మార్చండి',
+  'kitchen.merge': 'ఆర్డర్లు కలపండి',
 };
