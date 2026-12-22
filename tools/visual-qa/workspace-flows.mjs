@@ -11,8 +11,8 @@ const executablePath = process.env.CHROME_PATH || [
 const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
 const browser = await puppeteer.launch({ executablePath, headless: true });
 
+const page = await browser.newPage();
 try {
-  const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const visit = (path) => page.goto(new URL(path, origin).href, { waitUntil: 'networkidle0' });
@@ -42,14 +42,6 @@ try {
   assert.equal((await page.$$('.register-controls input[type=date]')).length, 0);
 
   await visit('/customers');
-  await clickButton('columns');
-  await page.focus('main input[type=range]');
-  await page.keyboard.press('ArrowRight');
-  const width = await page.$eval('main input[type=range]', (input) => input.value);
-  await visit('/customers');
-  await clickButton('columns');
-  assert.equal(await page.$eval('main input[type=range]', (input) => input.value), width);
-  await clickButton('columns');
   await clickButton('add.*customer|new customer');
   const name = 'Register verification customer';
   await page.type('dialog[open] input[autocomplete=name]', name);
@@ -63,6 +55,15 @@ try {
     return (await db.customers.toArray()).some((customer) => customer.name === expected);
   }, name));
 
+  await visit('/customers');
+  await clickButton('columns');
+  await page.focus('main input[type=range]');
+  await page.keyboard.press('ArrowRight');
+  const width = await page.$eval('main input[type=range]', (input) => input.value);
+  await visit('/customers');
+  await clickButton('columns');
+  assert.equal(await page.$eval('main input[type=range]', (input) => input.value), width);
+  await clickButton('columns');
   await visit('/overview');
   await clickButton('7 days');
   await page.waitForSelector('[role=list]');
@@ -142,7 +143,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('Register, customer, overview, and checkout workflow checks passed.');
 } catch (error) {
-  console.log('Screen', await page.evaluate(() => (document.querySelector('dialog[open]') || document.body).innerText.slice(-380).replace(/\s+/g, ' ')));
+  console.log('Screen', await page.evaluate(() => (document.querySelector('dialog[open]') || document.body).innerText.slice(-160).replace(/\s+/g, ' ')));
   throw error;
 } finally {
   await browser.close();

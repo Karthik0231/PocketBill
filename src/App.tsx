@@ -150,7 +150,7 @@ class ViewErrorBoundary extends React.Component<
 }
 
 export const App: React.FC = () => {
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, isLoading: loadingSettings } = useSettings();
   const { showToast } = useToast();
   const { locale, setLocale, supportedLocales, t: tLang } = useTranslation();
   const { isLocked } = useAuth();
@@ -178,6 +178,16 @@ export const App: React.FC = () => {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+  useEffect(() => {
+    if (loadingSettings) return;
+    const unavailable = (currentView.startsWith('temple_') && !isTemple) ||
+      (currentView === 'restaurant_floor' && !isRestaurant) ||
+      (currentView === 'salon_appointments' && !isSalon);
+    if (!unavailable) return;
+    setCurrentView('overview');
+    window.history.replaceState({ view: 'overview' }, '', VIEW_TO_PATH.overview);
+  }, [currentView, loadingSettings, isTemple, isRestaurant, isSalon]);
+
   const [isQuickBill, setIsQuickBill] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);

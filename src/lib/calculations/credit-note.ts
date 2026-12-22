@@ -70,7 +70,7 @@ export async function issueCreditNote(params: {
   }
 
   const now = new Date();
-  const dateStr = now.toISOString().split('T')[0];
+  const dateStr = now.toLocaleDateString('sv-SE');
   const creditNoteNumber = `CN-${dateStr.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   const creditNote: CreditNote = {
@@ -151,6 +151,7 @@ export async function issueCreditNote(params: {
         }
       } else if (refundMethod === 'cash') {
         await db.cashMovements.add({
+        purpose: 'refund',
           type: 'out',
           amountPaise: totalRefundPaise,
           reason: `Return refund ${creditNoteNumber} (#${invoice.invoiceNumber})`,

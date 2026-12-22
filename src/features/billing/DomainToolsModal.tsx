@@ -1,10 +1,11 @@
+import { stageTable } from '@/lib/domain-packs/checkout';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { useDomain } from '@/context/DomainContext';
 import { useToast } from '@/context/ToastContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { formatCurrency, parseRupeesToPaise, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, parseRupeesToPaise, toRupees, toPaise } from '@/lib/calculations/money';
 import { sortBatchesFefo, getExpiryAlertLevel, formatScheduleHPrintText } from '@/lib/domain-packs/pharmacy-pack';
 import { MedicineBatch, ScheduleHEntry, DiningTable, ElectronicJobCard, RunningOrder } from '@/types/models';
 import { splitBillPaise, formatKotTicketText } from '@/lib/domain-packs/restaurant-pack';
@@ -23,7 +24,7 @@ interface DomainToolsModalProps {
   isOpen: boolean;
   onClose: () => void;
   grandTotalPaise: number;
-  cartItems: { productId?: number; name: string; quantity: number; unitPricePaise?: number }[];
+  cartItems: { productId?: number; name: string; quantity: number; unitPricePaise?: number; unit?: string; gstRate?: number; pricingType?: 'inclusive' | 'exclusive' }[];
   onApplyQuickItem?: (name: string, priceRupees: number, qty: number, unit: string) => void;
   onLoadTableOrderToCart?: (order: RunningOrder) => void;
   onClearCartAfterSendToTable?: () => void;
@@ -45,16 +46,20 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   // Pharmacy states
   const batches = useLiveQuery<MedicineBatch[]>(() => (activePack.id === 'pharmacy-retail' ? db.medicineBatches.toArray() : Promise.resolve([])), [activePack.id]) || [];
   const scheduleH = useLiveQuery<ScheduleHEntry[]>(() => (activePack.id === 'pharmacy-retail' ? db.scheduleHRegister.reverse().toArray() : Promise.resolve([])), [activePack.id]) || [];
-  const [batchName, setBatchName] = useState('');
+  const medicines = useLiveQuery(async () => activePack.id === 'pharmacy-retail'
+    ? db.products.filter(product => !!product.isActive).toArray() : [], [activePack.id]) ?? [];
+  const [batchProduct, setBatchProduct] = useState('');
+  const [rxBatch, setRxBatch] = useState('');
+  const [rxQuantity, setRxQuantity] = useState('1');
   const [batchNo, setBatchNo] = useState('');
   const [batchExpiry, setBatchExpiry] = useState('');
-  const [batchQty, setBatchQty] = useState('10');
+  const [batchQty, setBatchQty] = useState('');
   const [rxPatient, setRxPatient] = useState('');
   const [rxDoctor, setRxDoctor] = useState('');
 
   // Restaurant states
   const tables = useLiveQuery<DiningTable[]>(() => (activePack.id === 'restaurant-qsr' ? db.diningTables.toArray() : Promise.resolve([])), [activePack.id]) || [];
-  const openOrders = useLiveQuery<RunningOrder[]>(() => (activePack.id === 'restaurant-qsr' ? db.runningOrders.where('status').equals('open').toArray() : Promise.resolve([])), [activePack.id]) || [];
+  const openOrders = useLiveQuery<RunningOrder[]>(() => (activePack.id === 'restaurant-qsr' ? db.runningOrders.where('status').anyOf(['open', 'billed']).toArray() : Promise.resolve([])), [activePack.id]) || [];
   const [splitWays, setSplitWays] = useState(2);
   const [kotTable, setKotTable] = useState('T1');
   const [kotText, setKotText] = useState('');
@@ -64,6 +69,11 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const [imeiInput, setImeiInput] = useState('');
   const [jobDevice, setJobDevice] = useState('');
   const [jobCustomer, setJobCustomer] = useState('');
+  const [jobPhone, setJobPhone] = useState('');
+  const [estimate, setEstimate] = useState('');
+  const [jobQuery, setJobQuery] = useState('');
+  const [includeDelivered, setIncludeDelivered] = useState(false);
+  const jobStages: ElectronicJobCard['status'][] = ['received', 'in-progress', 'ready', 'delivered'];
   const [jobIssue, setJobIssue] = useState('');
 
   // Garments states
@@ -79,18 +89,27 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const [scaleBarcode, setScaleBarcode] = useState('');
 
   // Salon states
-  const [salonServiceTotal, setSalonServiceTotal] = useState('1200');
+  const [salonServiceTotal, setSalonServiceTotal] = useState(String(toRupees(grandTotalPaise)));
   const [salonCommPct, setSalonCommPct] = useState('20');
 
   // Kirana states
   const [kiranaPricePerKg, setKiranaPricePerKg] = useState('64');
   const [kiranaGrams, setKiranaGrams] = useState('250');
 
+  const slots = useLiveQuery(async () => {
+    if (activePack.id !== 'salon-spa') return [];
+    const staff = await db.salonStylists.filter(person => person.isActive).toArray();
+    const appointments = await db.salonAppointments.where('date').equals(new Date().toLocaleDateString('sv-SE')).toArray();
+    return generateDailyAppointmentSlots(staff.map(person => person.name), 9, 20)
+      .filter(slot => !appointments.some(visit => visit.status !== 'cancelled' &&
+        visit.slotTime === slot.slotTime && visit.stylistName === slot.stylistName));
+  }, [activePack.id]);
+
   if (!isOpen) return null;
 
   const sortedBatches = sortBatchesFefo(batches);
   const splitParts = splitBillPaise(grandTotalPaise, Math.max(1, splitWays));
-  const imeiValid = imeiInput.trim().length >= 14 ? isValidImei(imeiInput.trim()) : null;
+  const imeiValid = imeiInput.trim().length > 0 ? isValidImei(imeiInput.trim()) : null;
   const garmentVariants = buildGarmentMatrix(
     garmentBaseSku.trim() || 'ITEM',
     GARMENT_SIZES.slice(1, 5),
@@ -99,7 +118,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   );
   const hwWaste = calculateCuttingWaste(parseFloat(hwStockLen) || 0, [{ length: parseFloat(hwCutLen) || 0, count: 1 }]);
   const parsedScale = scaleBarcode.trim() ? parseScaleBarcode(scaleBarcode.trim()) : null;
-  const salonSlots = generateDailyAppointmentSlots(['Stylist A', 'Stylist B'], 10, 19);
+  const salonSlots = slots ?? [];
   const salonCommissionPaise = calculateStylistCommission(
     parseRupeesToPaise(salonServiceTotal || 0),
     parseFloat(salonCommPct) || 0
@@ -119,28 +138,36 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-              <Input label="Medicine / Product" placeholder="Paracetamol 650" value={batchName} onChange={(e) => setBatchName(e.target.value)} />
-              <Input label="Batch No" placeholder="B-2026" value={batchNo} onChange={(e) => setBatchNo(e.target.value)} />
-              <Input label="Expiry Date" type="date" value={batchExpiry} onChange={(e) => setBatchExpiry(e.target.value)} />
-              <Button
-                size="sm"
-                onClick={async () => {
-                  if (!batchNo.trim() || !batchExpiry) {
-                    showToast('Enter batch number and expiry date', 'error');
+              <select aria-label={tLang('product.name')} className="rounded-md border border-border bg-surface-raised p-2"
+                value={batchProduct} onChange={e => setBatchProduct(e.target.value)}>
+                <option value="">{tLang('product.name')}</option>
+                {medicines.map(product => <option key={product.id} value={product.id}>{product.name} · {product.sku}</option>)}
+              </select>
+              <Input label={tLang('service.batch')} value={batchNo} onChange={e => setBatchNo(e.target.value)} />
+              <Input label="Expiry" type="month" value={batchExpiry} onChange={e => setBatchExpiry(e.target.value)} />
+              <Input label={tLang('product.stock')} type="number" min="0" step="any" value={batchQty} onChange={e => setBatchQty(e.target.value)} />
+              <Button size="sm" onClick={async () => {
+                  const product = medicines.find(item => String(item.id) === batchProduct);
+                  const quantity = Number(batchQty);
+                  if (!product?.id || !batchNo.trim() || !batchExpiry || !Number.isFinite(quantity) || quantity <= 0) {
+                    showToast(tLang('common.error'), 'error');
                     return;
                   }
-                  await db.medicineBatches.add({
-                    productId: Date.now(),
-                    productName: batchName.trim() || undefined,
-                    batchNumber: batchNo.trim(),
-                    expiryDate: batchExpiry,
-                    stockQuantity: parseInt(batchQty, 10) || 10,
-                    mrpPaise: 5000,
-                    purchaseRatePaise: 3500,
-                    createdAt: new Date().toISOString(),
+                  const saved = await db.transaction('rw', db.medicineBatches, async () => {
+                    const exists = await db.medicineBatches.where('productId').equals(product.id!)
+                      .filter(batch => batch.batchNumber === batchNo.trim()).first();
+                    if (exists) return false;
+                    await db.medicineBatches.add({
+                      productId: product.id!, productName: product.name, batchNumber: batchNo.trim(),
+                      expiryDate: batchExpiry, stockQuantity: quantity,
+                      mrpPaise: product.mrpPaise ?? toPaise(product.mrp ?? product.sellingPrice),
+                      purchaseRatePaise: product.costPricePaise ?? toPaise(product.costPrice ?? 0),
+                      createdAt: new Date().toISOString(),
+                    });
+                    return true;
                   });
-                  setBatchNo('');
-                  setBatchName('');
+                  if (!saved) return showToast(tLang('service.changed'), 'warning');
+                  setBatchNo(''); setBatchQty(''); setBatchExpiry('');
                   showToast('Batch added to FEFO inventory', 'success');
                 }}
               >
@@ -159,7 +186,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                     return (
                       <div key={b.id} className="p-2 flex items-center justify-between">
                         <div>
-                          <span className="font-semibold text-content">Batch {b.batchNumber}</span>
+                          <span className="font-semibold text-content">{b.productName} · {b.batchNumber}</span>
                           <span className="ml-2 text-neutral-500">Exp: {b.expiryDate}</span>
                         </div>
                         <span className={`px-2 py-0.5 rounded font-bold ${
@@ -181,25 +208,37 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             <div className="border-t border-border pt-3 space-y-2">
               <h4 className="font-bold text-content">Schedule H / H1 Register Entry ({scheduleH.length})</h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <Input label="Patient Name" value={rxPatient} onChange={(e) => setRxPatient(e.target.value)} />
+                <select aria-label={tLang('service.batch')} className="rounded-md border border-border bg-surface-raised p-2"
+                value={rxBatch} onChange={e => setRxBatch(e.target.value)}>
+                <option value="">{tLang('service.batch')}</option>
+                {sortedBatches.map(batch => <option key={batch.id} value={batch.id}
+                  disabled={getExpiryAlertLevel(batch.expiryDate).level === 'expired'}>
+                  {batch.productName} · {batch.batchNumber}
+                </option>)}
+              </select>
+              <Input label={tLang('product.stock')} type="number" min="0" step="any" value={rxQuantity} onChange={e => setRxQuantity(e.target.value)} />
+              <Input label="Patient Name" value={rxPatient} onChange={(e) => setRxPatient(e.target.value)} />
                 <Input label="Doctor Name" value={rxDoctor} onChange={(e) => setRxDoctor(e.target.value)} />
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={async () => {
-                    if (!rxPatient.trim() || !rxDoctor.trim()) {
+                    const batch = batches.find(row => String(row.id) === rxBatch);
+                    const medicine = medicines.find(row => row.id === batch?.productId);
+                    if (!batch || !medicine || getExpiryAlertLevel(batch.expiryDate).level === 'expired' ||
+                        !(Number(rxQuantity) > 0) || !rxPatient.trim() || !rxDoctor.trim()) {
                       showToast('Enter patient and doctor name', 'error');
                       return;
                     }
                     await db.scheduleHRegister.add({
                       invoiceNumber: `RX-${Date.now().toString().slice(-5)}`,
-                      date: new Date().toISOString().split('T')[0],
+                      date: new Date().toLocaleDateString('sv-SE'),
                       patientName: rxPatient.trim(),
                       doctorName: rxDoctor.trim(),
-                      medicineName: cartItems[0]?.name || 'Scheduled Drug',
-                      batchNumber: sortedBatches[0]?.batchNumber || 'N/A',
-                      quantity: cartItems[0]?.quantity || 1,
-                      unit: 'strip',
+                      medicineName: medicine.name,
+                      batchNumber: batch.batchNumber,
+                      quantity: Number(rxQuantity),
+                      unit: medicine.unit,
                       createdAt: new Date().toISOString(),
                     });
                     setRxPatient('');
@@ -257,23 +296,28 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                               name: it.name,
                               quantity: it.quantity,
                               unitPricePaise: it.unitPricePaise || 0,
-                              kotPrinted: false,
+                              kotPrinted: false, priceRecordedInPaise: true,
+                              unit: it.unit, gstRate: it.gstRate, pricingType: it.pricingType,
                             }));
-                            if (tableOrder?.id) {
-                              await db.runningOrders.update(tableOrder.id, {
-                                items: [...tableOrder.items, ...mapped],
-                                updatedAt: nowIso,
+                            if (!tbl.id) return;
+                            const sent = await db.transaction('rw', db.runningOrders, db.diningTables, db.drafts, async () => {
+                              const table = await db.diningTables.get(tbl.id!);
+                              if (!table || table.status === 'billed') return false;
+                              const id = table.activeOrderId || tableOrder?.id;
+                              const order = id ? await db.runningOrders.get(id) : undefined;
+                              if (order && order.status !== 'open') return false;
+                              const activeOrderId = order?.id || await db.runningOrders.add({
+                                tableNumber: table.tableNumber, status: 'open', items: mapped,
+                                createdAt: nowIso, updatedAt: nowIso,
                               });
-                            } else {
-                              await db.runningOrders.add({
-                                tableNumber: tbl.tableNumber,
-                                status: 'open',
-                                items: mapped,
-                                createdAt: nowIso,
-                                updatedAt: nowIso,
+                              if (order?.id) await db.runningOrders.update(order.id, {
+                                items: [...order.items, ...mapped], updatedAt: nowIso,
                               });
-                            }
-                            if (tbl.id) await db.diningTables.update(tbl.id, { status: 'occupied' });
+                              await db.diningTables.update(tbl.id!, { status: 'occupied', activeOrderId });
+                              await db.drafts.delete('current_draft');
+                              return true;
+                            });
+                            if (!sent) return showToast(tLang('service.changed'), 'warning');
                             setKotTable(tbl.tableNumber);
                             if (onClearCartAfterSendToTable) onClearCartAfterSendToTable();
                             showToast(`Sent cart to ${tbl.tableNumber}`, 'success');
@@ -287,8 +331,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            if (tableOrder.id) await db.runningOrders.update(tableOrder.id, { status: 'billed', updatedAt: new Date().toISOString() });
-                            if (tbl.id) await db.diningTables.update(tbl.id, { status: 'available' });
+                            const result = await stageTable(tbl.id!, tableOrder.id!);
+                            if (result !== 'billing') return showToast(tLang('service.' + result), 'warning');
                             onLoadTableOrderToCart(tableOrder);
                             onClose();
                           }}
@@ -363,7 +407,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 <Smartphone className="w-3.5 h-3.5" />
                 <span>IMEI Luhn Check</span>
               </h4>
-              <Input label="15-digit IMEI" placeholder="356938035643809" value={imeiInput} onChange={(e) => setImeiInput(e.target.value)} />
+              <Input label="IMEI" inputMode="numeric" maxLength={15} placeholder="356938035643809" value={imeiInput} onChange={(e) => setImeiInput(e.target.value)} />
               {imeiValid !== null && (
                 <div className={`flex items-center gap-1.5 font-semibold ${imeiValid ? 'text-emerald-600' : 'text-rose-600'}`}>
                   {imeiValid ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -375,40 +419,68 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
             <div className="border-t border-border pt-3 space-y-2">
               <h4 className="font-bold text-content flex items-center gap-1.5">
                 <ClipboardList className="w-3.5 h-3.5" />
-                <span>Repair Job Cards ({jobCards.length})</span>
+                <span>{tLang('repair.title')} ({jobCards.length})</span>
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <Input label={tLang('invoices.customer')} value={jobCustomer} onChange={(e) => setJobCustomer(e.target.value)} />
-                <Input label="Device Model" value={jobDevice} onChange={(e) => setJobDevice(e.target.value)} />
-                <Input label="Issue" value={jobIssue} onChange={(e) => setJobIssue(e.target.value)} />
-              </div>
-              <Button
-                size="sm"
-                onClick={async () => {
-                  if (!jobCustomer.trim() || !jobDevice.trim()) {
-                    showToast('Enter customer and device model', 'error');
-                    return;
-                  }
+              <form className="grid gap-3 sm:grid-cols-2" onSubmit={async event => {
+                event.preventDefault();
+                const amount = parseRupeesToPaise(estimate);
+                if (!jobCustomer.trim() || !jobDevice.trim() || !jobIssue.trim() ||
+                    !Number.isSafeInteger(amount) || amount < 0 || imeiValid === false) {
+                  showToast(tLang('common.error'), 'error');
+                  return;
+                }
+                try {
+                  const now = new Date().toISOString();
+                  const jobNumber = 'JOB-' + Date.now().toString(36).toUpperCase();
                   await db.jobCards.add({
-                    jobNumber: `JOB-${Date.now().toString().slice(-5)}`,
-                    customerName: jobCustomer.trim(),
-                    customerPhone: '',
-                    deviceModel: jobDevice.trim(),
-                    imeiOrSerial: imeiInput.trim() || 'N/A',
-                    reportedIssue: jobIssue.trim() || 'General service',
-                    estimatedCostPaise: 50000,
-                    status: 'received',
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
+                    jobNumber, customerName: jobCustomer.trim(), customerPhone: jobPhone.trim(),
+                    deviceModel: jobDevice.trim(), imeiOrSerial: imeiInput.trim(),
+                    reportedIssue: jobIssue.trim(), estimatedCostPaise: amount,
+                    status: 'received', createdAt: now, updatedAt: now,
                   });
-                  setJobCustomer('');
-                  setJobDevice('');
-                  setJobIssue('');
-                  showToast('Repair job card created', 'success');
-                }}
-              >
-                Create Job Card
-              </Button>
+                  setJobCustomer(''); setJobDevice(''); setJobPhone(''); setJobIssue('');
+                  setEstimate(''); setImeiInput(''); setJobQuery('');
+                  showToast(jobNumber + ' · ' + tLang('repair.received'), 'success');
+                } catch { showToast(tLang('common.error'), 'error'); }
+              }}>
+                <Input required label={tLang('invoices.customer')} value={jobCustomer} onChange={e => setJobCustomer(e.target.value)} />
+                <Input type="tel" autoComplete="tel" pattern="[+]?[0-9 ]{7,18}" label={tLang('customer.phone')}
+                  value={jobPhone} onChange={e => setJobPhone(e.target.value)} />
+                <Input required label={tLang('repair.device')} value={jobDevice} onChange={e => setJobDevice(e.target.value)} />
+                <Input required type="number" min="0" step="0.01" inputMode="decimal" label={tLang('repair.estimate') + ' (₹)'}
+                  value={estimate} onChange={e => setEstimate(e.target.value)} />
+                <Input required label={tLang('repair.issue')} value={jobIssue} onChange={e => setJobIssue(e.target.value)} />
+                <Button type="submit" size="sm" className="self-end">{tLang('repair.create')}</Button>
+              </form>
+              <div className="flex items-center gap-2 border-t border-border pt-3">
+                <Input type="search" aria-label={tLang('common.search')} placeholder={tLang('common.search')}
+                  value={jobQuery} onChange={e => setJobQuery(e.target.value)} />
+                <label className="inline-flex gap-2"><input type="checkbox" checked={includeDelivered}
+                  onChange={e => setIncludeDelivered(e.target.checked)} />{tLang('repair.delivered')}</label>
+              </div>
+              <ul className="divide-y divide-border">
+                {jobCards.filter(job => (includeDelivered || job.status !== 'delivered') &&
+                  [job.jobNumber, job.customerName, job.customerPhone, job.deviceModel, job.imeiOrSerial]
+                    .join(' ').toLowerCase().includes(jobQuery.trim().toLowerCase())).map(job => {
+                  const next = jobStages[jobStages.indexOf(job.status) + 1];
+                  return <li key={job.id} className="flex flex-wrap justify-between gap-3 py-3">
+                    <div className="min-w-0 break-words">
+                      <strong>{job.deviceModel} · {job.customerName}</strong>
+                      <p className="text-content-muted">{job.jobNumber} · {job.customerPhone} · {job.imeiOrSerial}</p>
+                      <p>{job.reportedIssue}</p>
+                    </div>
+                    <div className="grid gap-1">
+                      <span>{formatCurrency(job.estimatedCostPaise)} · {tLang('repair.' + job.status)}</span>
+                      {next && <Button size="xs" variant="outline" onClick={async () => {
+                        if (next === 'delivered' && !window.confirm(job.jobNumber + ' · ' + tLang('repair.delivered') + '?')) return;
+                        const changed = await db.jobCards.where('id').equals(job.id!)
+                          .and(row => row.status === job.status).modify({ status: next, updatedAt: new Date().toISOString() });
+                        if (!changed) showToast(tLang('service.changed'), 'warning');
+                      }}>{tLang('repair.' + next)}</Button>}
+                    </div>
+                  </li>;
+                })}
+              </ul>
             </div>
           </div>
         )}
@@ -485,7 +557,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
           </div>
         )}
 
-        {(activePack.id === 'kirana-general' || activePack.id === 'blank-custom' || activePack.id === 'temple-trust') && (
+        {(activePack.id === 'kirana-general' || activePack.id === 'blank-custom') && (
           <div className="space-y-3">
             <h4 className="font-bold text-content">Loose Weight &amp; Quick Item Calculator</h4>
             <div className="grid grid-cols-2 gap-3">

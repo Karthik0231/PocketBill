@@ -1,3 +1,4 @@
+import { paySupplier } from '@/lib/calculations/supplier-payment';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -74,30 +75,17 @@ export const SuppliersView: React.FC = () => {
       return;
     }
 
-    const supplierId = payingSupplier.id;
-    const now = new Date().toISOString();
-    const paid = await db.transaction('rw', [db.suppliers, db.cashMovements], async () => {
-      const current = await db.suppliers.get(supplierId);
-      if (!current || !(current.outstandingPayablePaise >= payPaise)) return false;
-      const nextPayable = current.outstandingPayablePaise - payPaise;
-      await db.suppliers.update(supplierId, {
-        outstandingPayablePaise: nextPayable,
-        updatedAt: now,
-      });
-      await db.cashMovements.add({
-        type: 'out',
-        amountPaise: payPaise,
-        reason: `Supplier payment: ${payingSupplier.name}`,
-        date: now.split('T')[0],
-        createdAt: now,
-      });
-      return true;
-    });
-    if (!paid) {
-      showToast(tLang('suppliers.excess'), 'error');
+    try {
+      const paid = await paySupplier(payingSupplier.id, payPaise, payingSupplier.outstandingPayablePaise);
+      if (!paid) {
+        showToast(tLang('suppliers.excess'), 'error');
+        setPayingSupplier(null);
+        return;
+      }
+    } catch {
+      showToast(tLang('common.error'), 'error');
       return;
     }
-
     showToast(`Paid ${formatCurrency(payPaise)} to ${payingSupplier.name}`, 'success');
     setPayingSupplier(null);
     setPayRupees('');
@@ -205,7 +193,8 @@ export const SuppliersView: React.FC = () => {
               type="number"
               step="0.01"
               min="0.01"
-              value={payRupees}
+              max={payingSupplier.outstandingPayablePaise / 100}
+            value={payRupees}
               onChange={(e) => setPayRupees(e.target.value)}
               placeholder="Amount in Rupees"
               required

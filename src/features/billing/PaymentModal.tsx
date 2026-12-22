@@ -29,7 +29,8 @@ interface PaymentModalProps {
   grandTotalPaise: number;
   defaultPaymentMethod: PaymentMethod;
   selectedCustomer?: Customer | null;
-  onFinalizeBill: (payments: PaymentEntry[], cashTenderedPaise?: number) => Promise<boolean>;
+  prescriptionRequired?: boolean;
+  onFinalizeBill: (payments: PaymentEntry[], cashTenderedPaise?: number, prescriber?: string) => Promise<boolean>;
 }
 
 const PAYMENT_METHODS: { id: PaymentMethod; label: string; icon: any }[] = [
@@ -46,12 +47,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   grandTotalPaise,
   defaultPaymentMethod,
   selectedCustomer,
+  prescriptionRequired,
   onFinalizeBill,
 }) => {
   const { isLocked } = useAuth();
   const { settings } = useSettings();
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
+  const [prescriber, setPrescriber] = useState('');
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [cashTenderedRupees, setCashTenderedRupees] = useState<string | null>(null);
   const [isFinalizing, setIsFinalizing] = useState(false);
@@ -63,6 +66,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   // Initialize with full amount allocated to default method
   useEffect(() => {
     if (isOpen) {
+      setPrescriber('');
       setUpiConfirmed(false);
       setUpiRefInput('');
       const method = defaultPaymentMethod === 'credit' && !selectedCustomer ? 'cash' : defaultPaymentMethod;
@@ -200,7 +204,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     .filter((p) => p.method === 'credit')
     .reduce((acc, p) => acc + p.amountPaise, 0);
 
-  const allocationError = payments.some((entry) => entry.amountPaise < 0 || (grandTotalPaise > 0 && !entry.amountPaise))
+  const allocationError = !selectedCustomer && (settings.billing.requireCustomer || prescriptionRequired)
+    ? tLang('pos.customer_select') + ' · F4'
+    : prescriptionRequired && !prescriber.trim() ? tLang('service.doctor')
+    : payments.some((entry) => entry.amountPaise < 0 || (grandTotalPaise > 0 && !entry.amountPaise))
     ? tLang('checkout.positive')
     : paymentStats.totalPaidPaise !== grandTotalPaise
       ? tLang('checkout.allocate', { amount: formatCurrency(grandTotalPaise) })
@@ -237,7 +244,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
     setIsFinalizing(true);
     try {
-      const saved = await onFinalizeBill(payments, cashTenderedPaise);
+      const saved = await onFinalizeBill(payments, cashTenderedPaise, prescriber);
       if (!saved) return;
 
       // Virtual Soundbox Voice Announcement (Indian POS feature)
@@ -286,6 +293,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={() => { if (!isFinalizing) onClose(); }} title={tLang('pay.title')} maxWidth="lg">
       <div className="payment-editor space-y-4">
+        {prescriptionRequired && <Input required label={tLang('service.doctor')}
+          value={prescriber} onChange={event => setPrescriber(event.target.value)} autoComplete="off" />}
         {/* Payable Header Card */}
         <div className="bg-accent text-accent-text p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>

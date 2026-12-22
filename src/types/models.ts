@@ -108,7 +108,12 @@ export interface TaxGroupSummary {
   totalTaxPaise: number;
 }
 
+export type CheckoutSource =
+  | { kind: 'table'; id: number; tableId: number; revision: string }
+  | { kind: 'appointment'; id: number };
+
 export interface Invoice {
+  checkoutSource?: CheckoutSource;
   loyaltyPointsEarned?: number;
   loyaltyPointsRedeemed?: number;
   id?: number;
@@ -231,6 +236,7 @@ export interface CashShift {
 }
 
 export interface CashMovement {
+  purpose?: 'refund' | 'supplier';
   id?: number;
   shiftId?: number;
   type: 'in' | 'out'; // in = cash added, out = petty cash expense
@@ -469,6 +475,10 @@ export interface DiningTable {
 }
 
 export interface RunningOrderItem {
+  unit?: Product['unit'];
+  gstRate?: Product['gstRate'];
+  pricingType?: Product['pricingType'];
+  priceRecordedInPaise?: boolean;
   id: string;
   productId: number;
   name: string;
@@ -479,6 +489,7 @@ export interface RunningOrderItem {
 }
 
 export interface RunningOrder {
+  invoiceNumber?: string;
   id?: number;
   tableNumber: string;
   status: 'open' | 'billed' | 'settled';
@@ -742,6 +753,8 @@ export interface SalonStylist {
 }
 
 export interface SalonAppointment {
+  priceRecordedInPaise?: boolean;
+  invoiceNumber?: string;
   id?: number;
   date: string; // YYYY-MM-DD
   slotTime: string; // e.g. "10:00 AM"

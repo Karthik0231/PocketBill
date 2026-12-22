@@ -351,9 +351,9 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleClearDemoData = async () => {
-    if (window.confirm('Are you sure you want to delete all demo products and customers? Your settings will be preserved.')) {
-      await clearDemoData();
-      showToast('Demo data cleared', 'info');
+    if (window.confirm('Remove unchanged, unused sample products and customers? Sales and drafts will be preserved.')) {
+      const count = await clearDemoData();
+      showToast('Sample records removed · ' + count, 'info');
     }
   };
 

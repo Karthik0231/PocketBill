@@ -42,7 +42,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string | number>>(new Set());
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('sv-SE');
   const [rangeStart, setRangeStart] = useState(today);
   const [rangeEnd, setRangeEnd] = useState(today);
   const invoices = useLiveQuery(() => {
@@ -95,7 +95,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         }
 
         const now = new Date();
-        const todayStr = now.toISOString().split('T')[0];
+        const todayStr = now.toLocaleDateString('sv-SE');
         const totalPaid = current.totalPaidPaise ?? current.payments.reduce(
           (sum, entry) => entry.method === 'credit' ? sum : sum + entry.amountPaise, 0
         );
@@ -156,6 +156,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           entry.method === 'cash' ? sum + entry.amountPaise : sum, 0);
         if (cashRefund > 0) {
           await db.cashMovements.add({
+        purpose: 'refund',
             type: 'out', amountPaise: cashRefund, reason: current.invoiceNumber + ' · ' + reason,
             date: todayStr, createdAt: now.toISOString(),
           });

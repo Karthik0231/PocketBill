@@ -23,9 +23,15 @@ try {
   });
   const packs = {
     'kirana-general': 'pos overview products invoices customers settings help reports suppliers',
-    'temple-trust': 'temple/booking temple/seva temple/devotees temple/donations temple/priest-list temple/reports',
-    'restaurant-qsr': 'restaurant/floor',
-    'salon-spa': 'salon/appointments',
+    'pharmacy-retail': 'pos overview products',
+    'supermarket-mart': 'pos overview products',
+    'garments-apparel': 'pos overview products',
+    'electronics-mobile': 'pos overview products',
+    'hardware-electrical': 'pos overview products',
+    'blank-custom': 'pos overview products',
+    'temple-trust': 'overview pos temple/booking temple/seva temple/devotees temple/donations temple/priest-list temple/reports',
+    'restaurant-qsr': 'overview pos restaurant/floor',
+    'salon-spa': 'overview pos salon/appointments',
   };
   const print = await page.evaluate(async () => {
     const { generateReceiptHtml } = await import('/src/lib/printing/receipt-templates.ts');
@@ -72,6 +78,8 @@ try {
     }, pack);
     for (const locale of (process.env.QA_LANGS || 'en hi kn ta te mr ml gu bn').split(' ')) {
       await page.evaluate(lang => localStorage.setItem('pocketbill_locale', lang), locale);
+      const selected = process.env.QA_PACKS?.split(' ');
+      if (selected && !selected.includes(pack)) continue;
       for (const route of routes.split(' ')) {
         await page.goto(new URL('/' + route, origin).href, { waitUntil: 'domcontentloaded' });
         await page.waitForFunction(() => document.querySelector('main')?.innerText.trim().length > 10);

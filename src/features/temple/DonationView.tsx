@@ -30,7 +30,7 @@ const DENOMINATIONS = [
   { key: 'coins', label: 'Coins' },
 ];
 
-const TODAY = new Date().toISOString().split('T')[0];
+const TODAY = new Date().toLocaleDateString('sv-SE');
 
 // ---- Record Donation Tab ----
 const RecordDonationTab: React.FC = () => {

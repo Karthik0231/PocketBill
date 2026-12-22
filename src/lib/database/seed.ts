@@ -461,39 +461,43 @@ export const SAMPLE_CUSTOMERS: Omit<Customer, 'id'>[] = [
 ];
 
 export async function initializeDatabase(): Promise<void> {
-  const settingsCount = await db.settings.count();
-  if (settingsCount === 0) {
-    await db.settings.put(DEFAULT_APP_SETTINGS);
-  }
-
-  const productsCount = await db.products.count();
-  if (productsCount === 0) {
-    await db.products.bulkAdd(SAMPLE_PRODUCTS as Product[]);
-  } else if (productsCount < 15) {
-    // Safely add missing sample products so the shopkeeper sees a rich catalogue
-    const existing = await db.products.toArray();
-    const existingNames = new Set(existing.map((p) => p.name.toLowerCase()));
-    const missing = (SAMPLE_PRODUCTS as Product[]).filter(
-      (p) => !existingNames.has(p.name.toLowerCase())
-    );
-    if (missing.length > 0) {
-      await db.products.bulkAdd(missing);
-    }
-  }
-
-  const customersCount = await db.customers.count();
-  if (customersCount === 0) {
-    await db.customers.bulkAdd(SAMPLE_CUSTOMERS as Customer[]);
-  }
+  await db.transaction('rw', db.settings, async () => {
+    if (!await db.settings.get('current')) await db.settings.put(DEFAULT_APP_SETTINGS);
+  });
 }
 
-export async function clearDemoData(): Promise<void> {
-  await db.transaction('rw', [db.products, db.customers, db.invoices, db.stockMovements, db.drafts], async () => {
-    await db.products.clear();
-    await db.customers.clear();
-    await db.invoices.clear();
-    await db.stockMovements.clear();
-    await db.drafts.clear();
+// Older installs have no demo flag. Match the entire original record except generated
+// identifiers and timestamps, and preserve anything referenced by a transaction.
+function unchangedSample<T extends Product | Customer>(row: T, samples: Omit<T, 'id'>[]) {
+  const compare = (value: object) => JSON.stringify(Object.entries(value)
+    .filter(([key]) => !['id', 'createdAt', 'updatedAt'].includes(key))
+    .sort(([a], [b]) => a.localeCompare(b)));
+  return samples.some(sample => compare(row) === compare(sample));
+}
+
+export async function clearDemoData(): Promise<number> {
+  return db.transaction('rw', db.tables, async () => {
+    const linkedProducts = new Set<number>();
+    const linkedCustomers = new Set<number>();
+    const collect = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      for (const [key, child] of Object.entries(value)) {
+        if (key === 'productId' || key === 'serviceId') linkedProducts.add(Number(child));
+        if (key === 'customerId') linkedCustomers.add(Number(child));
+        if (key === 'selectedCustomer' && child) linkedCustomers.add(Number((child as Customer).id));
+        collect(child);
+      }
+    };
+    for (const table of [db.invoices, db.stockMovements, db.drafts, db.heldBills,
+      db.khataTransactions, db.medicineBatches, db.runningOrders, db.creditNotes,
+      db.purchaseEntries, db.quotations, db.salonAppointments]) {
+      await table.each(collect);
+    }
+    const products = await db.products.filter(row =>
+      !!row.id && !linkedProducts.has(row.id) && unchangedSample<Product>(row, SAMPLE_PRODUCTS)).delete();
+    const customers = await db.customers.filter(row =>
+      !!row.id && !linkedCustomers.has(row.id) && unchangedSample<Customer>(row, SAMPLE_CUSTOMERS)).delete();
+    return products + customers;
   });
 }
 

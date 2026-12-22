@@ -21,7 +21,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   const [showMore, setShowMore] = useState(false);
   const { isInstalled, openInstallGuide } = usePwa();
-  const { t, activePack } = useDomain();
+  const { t, activePack, isModuleEnabled } = useDomain();
   const { t: tLang } = useTranslation();
   const isTemple = activePack.id === 'temple-trust';
   const isRestaurant = activePack.id === 'restaurant-qsr';
@@ -30,14 +30,17 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const navItems = [
     { id: 'billing', label: tLang('nav.new_bill'), icon: ShoppingCart, badge: activeItemCount > 0 ? activeItemCount : undefined },
     { id: 'overview', label: tLang('nav.overview'), icon: LayoutDashboard },
-    { id: 'products', label: tLang('nav.products'), icon: Package },
+    ...(isTemple ? [{ id: 'temple_booking', label: tLang('temple.seva_booking'), icon: CalendarCheck }]
+      : isRestaurant ? [{ id: 'restaurant_floor', label: tLang('nav.restaurant_floor'), icon: UtensilsCrossed }]
+      : isSalon ? [{ id: 'salon_appointments', label: tLang('nav.salon_appointments'), icon: Scissors }]
+      : [{ id: 'products', label: tLang('nav.products'), icon: Package }]),
     { id: 'invoices', label: tLang('nav.invoices'), icon: FileText },
-  ];
+  ].filter(item => (item.id !== 'products' && item.id !== 'invoices') || isModuleEnabled(item.id));
 
   return (
     <>
       <nav className="mobile-nav sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-raised border-t border-border pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5 items-center h-16 px-1">
+        <div className="grid items-center h-16 px-1" style={{ gridTemplateColumns: 'repeat(' + (navItems.length + 1) + ', minmax(0, 1fr))' }}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
@@ -86,7 +89,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       {/* More menu drawer */}
       <BottomSheet isOpen={showMore} onClose={() => setShowMore(false)} title={tLang('pos.management_hub')}>
         <div className="grid grid-cols-3 gap-3 py-2">
-          <button
+          {(isTemple || isRestaurant || isSalon) && isModuleEnabled('products') && (
+                <button type="button" className="flex flex-col items-center justify-center gap-1.5 p-3 border border-border rounded-xl text-xs font-semibold text-content"
+                  onClick={() => { onSelectView('products'); setShowMore(false); }}>
+                  <Package className="h-5 w-5" />{tLang('nav.products')}
+                </button>
+              )}
+          {isModuleEnabled('customers') && <button
             onClick={() => {
               onSelectView('customers');
               setShowMore(false);
@@ -98,9 +107,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           >
             <Users className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.customers')}</span>
-          </button>
+          </button>}
 
-          <button
+          {isModuleEnabled('reports') && <button
             onClick={() => {
               onSelectView('reports');
               setShowMore(false);
@@ -112,7 +121,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           >
             <BarChart3 className="w-6 h-6 mb-1.5 text-neutral-600 dark:text-neutral-300" />
             <span className="text-xs font-semibold">{tLang('nav.reports')}</span>
-          </button>
+          </button>}
 
           <button
             onClick={() => {

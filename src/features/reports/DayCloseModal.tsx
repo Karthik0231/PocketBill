@@ -30,7 +30,7 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = new Date().toLocaleDateString('sv-SE');
 
   // Denominations
   const [denoms, setDenoms] = useState<CashDenomination>({

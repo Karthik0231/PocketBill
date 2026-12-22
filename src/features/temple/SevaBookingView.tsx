@@ -16,7 +16,7 @@ import { generateSevaReceiptHtml, generateSevaSlipHtml } from '@/lib/domain-pack
 import { GOTHRA_LIST, NAKSHATRA_LIST, RASHI_LIST, generateSankalpaText, playTempleBellChime } from '@/lib/domain-packs/temple-pack';
 import { formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 
-const TODAY = new Date().toISOString().split('T')[0];
+const TODAY = new Date().toLocaleDateString('sv-SE');
 
 // ---- Devotee search combobox ----
 interface DevoteePickerProps {

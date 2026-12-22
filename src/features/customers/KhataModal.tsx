@@ -104,7 +104,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({
           balanceAfterPaise: newBalancePaise,
           paymentMethod: collectMethod,
           notes: collectNote || 'Payment collected towards outstanding balance',
-          date: new Date().toISOString().split('T')[0],
+          date: new Date().toLocaleDateString('sv-SE'),
           createdAt: new Date().toISOString(),
         };
 
@@ -123,7 +123,7 @@ export const KhataModal: React.FC<KhataModalProps> = ({
             type: 'in',
             amountPaise: paidPaise,
             reason: `Khata collection: ${customer.name}`,
-            date: new Date().toISOString().split('T')[0],
+            date: new Date().toLocaleDateString('sv-SE'),
             createdAt: new Date().toISOString(),
           });
         }

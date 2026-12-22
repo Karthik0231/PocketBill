@@ -1,3 +1,4 @@
+import { localDay, reportPeriod } from '@/lib/calculations/report-period';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -16,50 +17,18 @@ export const ReportsView: React.FC = () => {
   const { currentUser } = useAuth();
   const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
   const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date();
-    d.setDate(1); // 1st of current month
-    return d.toISOString().split('T')[0];
-  });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
-
-  const invoices = useLiveQuery(async () => {
-    const today = new Date().toISOString().split('T')[0];
-    let start = startDate;
-    let end = endDate;
-
-    if (period === 'today') {
-      return db.invoices.where('date').equals(today).toArray();
-    } else if (period === '7days') {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      start = d.toISOString().split('T')[0];
-      end = today;
-    } else if (period === 'this_month') {
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      start = startOfMonth.toISOString().split('T')[0];
-      end = today;
-    }
-
-    return db.invoices.where('date').between(start, end, true, true).toArray();
-  }, [period, startDate, endDate]) || [];
-
-  const purchases = useLiveQuery(async () => {
-    const today = new Date().toISOString().split('T')[0];
-    if (period === 'today') {
-      return db.purchaseEntries.where('date').equals(today).toArray();
-    }
-    return db.purchaseEntries.toArray();
-  }, [period]) || [];
-
-  const inputGstPaise = purchases.reduce((acc, p) => acc + (p.taxTotalPaise || 0), 0);
-
-  const expensesOut = useLiveQuery(async () => {
-    const all = await db.cashMovements.where('type').equals('out').toArray();
-    return all;
-  }, []) || [];
-  const operatingExpensesPaise = expensesOut.reduce((acc, m) => acc + (m.amountPaise || 0), 0);
+  const [startDate, setStartDate] = useState(() => reportPeriod('this_month', '', '').start);
+  const [endDate, setEndDate] = useState(() => localDay());
+  const { start, end } = reportPeriod(period, startDate, endDate);
+  const reportInvoices = useLiveQuery(() =>
+    db.invoices.where('date').between(start, end, true, true).toArray(), [start, end]) ?? [];
+  const purchases = useLiveQuery(() =>
+    db.purchaseEntries.where('date').between(start, end, true, true).toArray(), [start, end]) ?? [];
+  const inputGstPaise = purchases.reduce((sum, purchase) => sum + purchase.taxTotalPaise, 0);
+  const expensesOut = useLiveQuery(() => db.cashMovements.where('date').between(start, end, true, true)
+    .filter(entry => entry.type === 'out' && !entry.purpose &&
+      !/^(Supplier payment:|Return refund )/.test(entry.reason)).toArray(), [start, end]) ?? [];
+  const operatingExpensesPaise = expensesOut.reduce((sum, expense) => sum + expense.amountPaise, 0);
 
   const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
   const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
@@ -75,24 +44,6 @@ export const ReportsView: React.FC = () => {
   const lowStockItems = productsList.filter(
     (p) => p.isActive && p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5)
   );
-
-  // Filter invoices for report period (guards against boundary checks)
-  const reportInvoices = invoices.filter((inv) => {
-    if (period === 'today') {
-      const today = new Date().toISOString().split('T')[0];
-      return inv.date === today;
-    } else if (period === '7days') {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      return inv.date >= d.toISOString().split('T')[0];
-    } else if (period === 'this_month') {
-      const startOfMonth = new Date();
-      startOfMonth.setDate(1);
-      return inv.date >= startOfMonth.toISOString().split('T')[0];
-    } else {
-      return inv.date >= startDate && inv.date <= endDate;
-    }
-  });
 
   const activeInvoices = reportInvoices.filter((inv) => inv.status !== 'cancelled');
   const cancelledInvoices = reportInvoices.filter((inv) => inv.status === 'cancelled');
@@ -232,7 +183,7 @@ export const ReportsView: React.FC = () => {
     ]);
 
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    downloadFile(csv, `GST_Summary_Report_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    downloadFile(csv, `GST_Summary_Report_${new Date().toLocaleDateString('sv-SE')}.csv`, 'text/csv');
   };
 
   // Export GSTR-1 B2B / B2CS / HSN CSV
@@ -276,7 +227,7 @@ export const ReportsView: React.FC = () => {
       });
     });
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    downloadFile(csv, `GSTR1_Data_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    downloadFile(csv, `GSTR1_Data_${new Date().toLocaleDateString('sv-SE')}.csv`, 'text/csv');
   };
 
   if (!canViewReports(currentUser?.role)) {
@@ -639,7 +590,7 @@ export const ReportsView: React.FC = () => {
                         type: 'out',
                         amountPaise: amtPaise,
                         reason: expenseCategory,
-                        date: now.toISOString().split('T')[0],
+                        date: now.toLocaleDateString('sv-SE'),
                         createdAt: now.toISOString(),
                       });
                       setExpenseAmountRupees('');

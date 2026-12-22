@@ -7,7 +7,7 @@ import { formatPaiseToRupeeString } from '@/lib/calculations/money';
 
 type ReportTab = 'by_seva' | 'by_head' | 'hundi' | 'donor_register' | '80g' | 'cash_book';
 
-const TODAY = new Date().toISOString().split('T')[0];
+const TODAY = new Date().toLocaleDateString('sv-SE');
 const FY_START = `${new Date().getFullYear()}-04-01`;
 
 const exportCsv = (rows: string[][], filename: string) => {

@@ -7,7 +7,7 @@ import { SevaBooking, SevaItem } from '@/types/models';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useSettings } from '@/context/SettingsContext';
 
-const TODAY = new Date().toISOString().split('T')[0];
+const TODAY = new Date().toLocaleDateString('sv-SE');
 
 export const PriestsDailyListView: React.FC = () => {
   const { showToast } = useToast();

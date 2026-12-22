@@ -1,3 +1,4 @@
+import { pricePaise, serviceLine, stageCheckout } from '@/lib/domain-packs/checkout';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -29,15 +30,18 @@ interface SalonAppointmentsViewProps {
 
 interface MergedSlot extends AppointmentSlot {
   appointmentId?: number;
+  invoiceNumber?: string;
+  serviceId?: number;
   servicePricePaise?: number;
 }
 
 export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ onNavigate }) => {
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString('sv-SE');
 
   const [selectedDate, setSelectedDate] = useState(today);
+  const [staffFilter, setStaffFilter] = useState('');
   const [newStylist, setNewStylist] = useState('');
   const [commissionPct, setCommissionPct] = useState(20);
 
@@ -93,6 +97,8 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     [stylistRecords]
   );
 
+  const visibleStaff = staffFilter && stylists.includes(staffFilter) ? [staffFilter] : stylists;
+
   const slots: MergedSlot[] = useMemo(() => {
     const baseSlots = generateDailyAppointmentSlots(stylists, 9, 20);
     const apptMap = new Map<string, SalonAppointment>();
@@ -110,9 +116,10 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         clientName: saved.clientName,
         clientPhone: saved.clientPhone,
         serviceName: saved.serviceName,
-        servicePricePaise: saved.servicePricePaise,
+        servicePricePaise: saved.priceRecordedInPaise ? saved.servicePricePaise : Math.round(saved.servicePricePaise * 100),
         status: saved.status as AppointmentSlot['status'],
         appointmentId: saved.id,
+        serviceId: saved.serviceId, invoiceNumber: saved.invoiceNumber,
       };
     });
   }, [stylists, appointments]);
@@ -142,6 +149,10 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     }
     const target = stylistRecords.find((s) => s.name === name);
     if (target?.id) {
+      if (!window.confirm(tLang('form.discard'))) return;
+      const pending = await db.salonAppointments.filter(visit => visit.stylistName === name &&
+        visit.status !== 'cancelled' && !visit.invoiceNumber && visit.date >= today).first();
+      if (pending) return showToast(tLang('service.busy'), 'warning');
       await db.salonStylists.update(target.id, { isActive: false });
     }
   };
@@ -155,19 +166,29 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     }
     const svc = services.find((s) => String(s.id) === selectedServiceId);
     const now = new Date().toISOString();
-    await db.salonAppointments.add({
-      date: selectedDate,
-      slotTime: bookingTarget.slotTime,
-      stylistName: bookingTarget.stylistName,
-      clientName: clientName.trim(),
-      clientPhone: clientPhone.trim() || undefined,
-      serviceId: svc?.id,
-      serviceName: svc?.name || 'General Service',
-      servicePricePaise: svc?.sellingPrice || 0,
-      status: 'booked',
-      createdAt: now,
-      updatedAt: now,
+    if (!svc || selectedDate < today) return showToast(tLang('service.changed'), 'error');
+    const booked = await db.transaction('rw', db.salonAppointments, async () => {
+      const existing = await db.salonAppointments.where('date').equals(selectedDate)
+        .filter(visit => visit.status !== 'cancelled' && visit.slotTime === bookingTarget.slotTime &&
+          visit.stylistName === bookingTarget.stylistName).first();
+      if (existing) return false;
+      await db.salonAppointments.add({
+        date: selectedDate,
+        slotTime: bookingTarget.slotTime,
+        stylistName: bookingTarget.stylistName,
+        clientName: clientName.trim(),
+        clientPhone: clientPhone.trim() || undefined,
+        serviceId: svc?.id,
+        serviceName: svc.name,
+        servicePricePaise: pricePaise(svc),
+        priceRecordedInPaise: true,
+        status: 'booked',
+        createdAt: now,
+        updatedAt: now,
+      });
+      return true;
     });
+    if (!booked) return showToast(tLang('service.changed'), 'error');
     showToast(`Booked ${bookingTarget.slotTime} with ${bookingTarget.stylistName}`, 'success');
     setBookingTarget(null);
     setClientName('');
@@ -179,47 +200,33 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
     const order: AppointmentSlot['status'][] = ['booked', 'in-service', 'completed', 'available'];
     const idx = order.indexOf(slot.status);
     const nextStatus = order[(idx + 1) % order.length];
-    if (nextStatus === 'available') {
-      await db.salonAppointments.update(slot.appointmentId, {
-        status: 'cancelled',
+    if (nextStatus === 'available' && !window.confirm(tLang('form.discard'))) return;
+    await db.transaction('rw', db.salonAppointments, async () => {
+      const visit = await db.salonAppointments.get(slot.appointmentId!);
+      if (!visit || visit.invoiceNumber || visit.status !== slot.status) return;
+      await db.salonAppointments.update(slot.appointmentId!, {
+        status: nextStatus === 'available' ? 'cancelled' : nextStatus,
         updatedAt: new Date().toISOString(),
       });
-    } else {
-      await db.salonAppointments.update(slot.appointmentId, {
-        status: nextStatus,
-        updatedAt: new Date().toISOString(),
-      });
-    }
+    });
   };
 
   const handleBillAppointment = async (slot: MergedSlot) => {
-    const svc = services.find((s) => s.name === slot.serviceName);
-    await db.drafts.put({
-      id: 'current_draft',
-      savedAt: new Date().toISOString(),
-      data: {
-        billItems: svc
-          ? [
-              {
-                id: `item-${Date.now()}`,
-                productId: svc.id!,
-                name: svc.name,
-                sku: svc.sku || '',
-                hsnSac: svc.hsnSac || '',
-                unit: svc.unit || 'service',
-                quantity: 1,
-                unitPrice: svc.sellingPrice,
-                pricingType: svc.pricingType,
-                discountType: 'percentage',
-                discountValue: 0,
-                gstRate: svc.gstRate,
-              },
-            ]
-          : [],
-        selectedCustomer: null,
-        notes: `Stylist: ${slot.stylistName}${slot.clientName ? ` | Client: ${slot.clientName}` : ''}`,
-      },
-    });
+    if (!slot.appointmentId) return;
+    const result = await db.transaction('rw',
+      [db.salonAppointments, db.products, db.drafts, db.heldBills], async () => {
+        const visit = await db.salonAppointments.get(slot.appointmentId!);
+        if (!visit?.id || visit.status === 'cancelled' || visit.invoiceNumber || !visit.serviceId) return 'changed';
+        const service = await db.products.get(visit.serviceId);
+        if (!service?.isActive) return 'changed';
+        const amount = visit.priceRecordedInPaise ? visit.servicePricePaise : Math.round(visit.servicePricePaise * 100);
+        return stageCheckout({ kind: 'appointment', id: visit.id },
+          [serviceLine(service, 1, amount)], [visit.stylistName, visit.clientName].join(' · '));
+      });
+    if (result !== 'billing') {
+      showToast(tLang('service.' + result), 'warning');
+      return;
+    }
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
     showToast('Loaded service into POS billing', 'success');
     onNavigate?.('billing');
@@ -243,7 +250,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
   }, [slots, stylists, commissionPct]);
 
   return (
-    <div className="pb-page">
+    <div className="pb-page salon-page">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-content tracking-tight flex items-center gap-2.5">
@@ -263,11 +270,11 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => { setSelectedDate(e.target.value || today); setBookingTarget(null); }}
               className="text-xs bg-transparent text-content outline-none"
             />
           </div>
-          <form onSubmit={handleAddStylist} className="flex items-center gap-1.5">
+          <form onSubmit={handleAddStylist} className="staff-setup">
             <Input
               value={newStylist}
               onChange={(e) => setNewStylist(e.target.value)}
@@ -283,7 +290,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       </div>
 
       {/* Commission Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="staff-strip">
         {commissionSummary.map(([stylistName, stat]) => (
           <div
             key={stylistName}
@@ -307,7 +314,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                 variant="ghost"
                 size="sm"
                 onClick={() => handleRemoveStylist(stylistName)}
-                className="text-neutral-400 hover:text-red-600 h-7 w-7 p-0"
+                className="text-content-muted hover:text-red-600 h-9 w-9 !p-0 shrink-0"
                 title={`Remove ${stylistName}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -344,25 +351,26 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input
-              value={clientName}
+              autoFocus value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               placeholder="Client name *"
               required
             />
             <Input
+              type="tel" autoComplete="tel" inputMode="tel" pattern="[+]?[0-9 ]{7,18}"
               value={clientPhone}
               onChange={(e) => setClientPhone(e.target.value)}
               placeholder="Phone number (optional)"
             />
             <select
-              value={selectedServiceId}
+              required value={selectedServiceId}
               onChange={(e) => setSelectedServiceId(e.target.value)}
               className="px-3 py-2 text-xs rounded-lg border border-border-strong bg-white dark:bg-neutral-950 text-content"
             >
-              <option value="">General Service</option>
+              <option value="">{tLang('nav.products')}</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({formatCurrency(s.sellingPrice)})
+                  {s.name} ({formatCurrency(pricePaise(s))})
                 </option>
               ))}
             </select>
@@ -375,13 +383,24 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         </form>
       )}
 
+      {!stylists.length && <div className="py-10 text-center text-sm text-content-muted">
+        {tLang('salon.add_stylist')}
+      </div>}
+      {stylists.length > 1 && <div className="flex flex-wrap gap-1.5">
+        {['', ...stylists].map(staff => <button type="button" key={staff}
+          aria-pressed={staff ? staff === staffFilter : visibleStaff.length === stylists.length}
+          onClick={() => setStaffFilter(staff)}
+          className="rounded-md px-3 py-2 border border-border text-xs font-semibold aria-pressed:bg-accent aria-pressed:text-accent-text">
+          {staff || tLang('common.all')}
+        </button>)}
+      </div>}
       {/* Appointment Grid */}
-      <div className="bg-surface-raised border border-border rounded-xl overflow-x-auto">
+      <div className="schedule-grid bg-surface-raised border border-border rounded-xl overflow-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border bg-surface">
               <th className="p-3 text-xs font-bold text-content-muted w-28">Time</th>
-              {stylists.map((st) => (
+              {visibleStaff.map((st) => (
                 <th key={st} className="p-3 text-xs font-bold text-content min-w-[180px]">
                   {st}
                 </th>
@@ -397,7 +416,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                     {time}
                   </span>
                 </td>
-                {stylists.map((st) => {
+                {visibleStaff.map((st) => {
                   const slot = slots.find((s) => s.slotTime === time && s.stylistName === st);
                   if (!slot) return <td key={st} className="p-2" />;
                   const statusBadge =
@@ -415,7 +434,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                         {slot.status === 'available' ? (
                           <button
                             type="button"
-                            onClick={() => setBookingTarget({ slotTime: slot.slotTime, stylistName: slot.stylistName })}
+                            disabled={selectedDate < today} onClick={() => setBookingTarget({ slotTime: slot.slotTime, stylistName: slot.stylistName })}
                             className="w-full text-left text-content-muted hover:text-brand-600 font-medium"
                           >
                             {tLang('salon.book_slot')}
@@ -428,7 +447,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                               </span>
                               <button
                                 type="button"
-                                onClick={() => cycleStatus(slot)}
+                                disabled={!!slot.invoiceNumber} onClick={() => cycleStatus(slot)}
                                 className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-white/80 dark:bg-neutral-900 border border-border-strong"
                                 title="Click to advance status"
                               >
@@ -442,15 +461,15 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
                               <span className="font-semibold text-content">
                                 {slot.servicePricePaise ? formatCurrency(slot.servicePricePaise) : ''}
                               </span>
-                              <Button
+                              {slot.invoiceNumber ? <strong>{slot.invoiceNumber}</strong> : <Button disabled={!slot.serviceId}
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleBillAppointment(slot)}
                                 className="h-6 px-2 text-[10px] gap-1"
                               >
                                 <Receipt className="w-3 h-3" />
-                                <span>Bill</span>
-                              </Button>
+                                <span>{tLang('nav.new_bill')}</span>
+                              </Button>}
                             </div>
                           </>
                         )}

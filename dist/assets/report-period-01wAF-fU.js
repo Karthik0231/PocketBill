@@ -1,0 +1,1 @@
+function n(t=new Date){return t.toLocaleDateString("sv-SE")}function o(t,r,s,a=new Date){if(t==="custom")return{start:r,end:s};const e=new Date(a);return t==="7days"&&e.setDate(e.getDate()-6),t==="this_month"&&e.setDate(1),{start:n(e),end:n(a)}}export{n as l,o as r};

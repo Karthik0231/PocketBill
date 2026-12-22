@@ -56,7 +56,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
   const [printerWidth, setPrinterWidth] = useState<'58mm' | '80mm' | 'a4'>(
     settings.printer?.paperWidth || '80mm'
   );
-  const [loadStarterItems, setLoadStarterItems] = useState<boolean>(true);
+  const [loadStarterItems, setLoadStarterItems] = useState<boolean>(false);
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 

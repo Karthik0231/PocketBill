@@ -36,7 +36,7 @@ export async function issuePurchaseDebitNote(
   const taxTotalPaise = Math.round((taxablePaise * gstRate) / 100);
   const totalReturnPaise = taxablePaise + taxTotalPaise;
   const now = new Date().toISOString();
-  const today = now.split('T')[0];
+  const today = new Date(now).toLocaleDateString('sv-SE');
   const debitNoteNumber = `DN-${today.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   await db.transaction(

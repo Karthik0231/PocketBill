@@ -43,7 +43,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onSelectView,
 }) => {
   const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
-  const { activePack } = useDomain();
+  const { activePack, isModuleEnabled } = useDomain();
   const { t: tLang, locale } = useTranslation();
   const { settings } = useSettings();
   const soundEnabled = settings.ui.soundEffects !== false;
@@ -51,7 +51,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const isRestaurant = activePack.id === 'restaurant-qsr';
   const isSalon = activePack.id === 'salon-spa';
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = new Date().toLocaleDateString('sv-SE');
   const days = filter === '30days' ? 30 : filter === '7days' ? 7 : 1;
   const endDate = new Date(todayStr);
   if (filter === 'yesterday') endDate.setUTCDate(endDate.getUTCDate() - 1);
@@ -70,6 +70,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const customersCount = useLiveQuery(() => db.customers.count(), []) || 0;
 
 
+
+  const queue = useLiveQuery(async () => {
+    if (isRestaurant) {
+      const tables = await db.diningTables.filter(table => table.status !== 'available').toArray();
+      return { title: 'service.tables', view: 'restaurant_floor', action: 'nav.restaurant_floor',
+        labels: tables.map(table => table.tableNumber) };
+    }
+    if (isSalon) {
+      const visits = await db.salonAppointments.where('date').equals(todayStr)
+        .filter(visit => !visit.invoiceNumber && visit.status !== 'cancelled').sortBy('slotTime');
+      return { title: 'service.visits', view: 'salon_appointments', action: 'nav.salon_appointments',
+        labels: visits.map(visit => visit.slotTime + ' · ' + visit.stylistName) };
+    }
+    if (activePack.id === 'electronics-mobile') {
+      const jobs = await db.jobCards.where('status').anyOf(['received', 'in-progress', 'ready']).toArray();
+      return { title: 'repair.title', view: 'billing', action: 'nav.new_bill',
+        labels: jobs.map(job => job.jobNumber + ' · ' + job.deviceModel) };
+    }
+    return null;
+  }, [activePack.id, todayStr]);
 
   const templeBookings =
     useLiveQuery(async () => {
@@ -95,9 +115,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       day.setUTCDate(day.getUTCDate() + index);
       return { date: day.toISOString().slice(0, 10), amount: 0 };
     });
+    if (days === 1) {
+      dailySales.length = 0;
+      for (let hour = 0; hour < 24; hour++) dailySales.push({ date: String(hour).padStart(2, '0'), amount: 0 });
+    }
     const byDate = new Map(dailySales.map((day) => [day.date, day]));
     for (const invoice of validInvoices) {
-      const day = byDate.get(invoice.date);
+      const day = byDate.get(days === 1 ? invoice.time?.slice(0, 2) : invoice.date);
       if (day) day.amount += invoice.grandTotalPaise;
     }
 
@@ -188,6 +212,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             {periodLabels.map((item) => (
               <button
                 key={item.id}
+                aria-pressed={filter === item.id}
                 type="button"
                 onClick={() => {
                   playUiTick(soundEnabled);
@@ -218,6 +243,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </Button>
         </div>
       </div>
+
+      {queue && onSelectView && <section className="operations-strip" aria-label={tLang(queue.title)}>
+        <div>
+          <span className="pb-label">{tLang(queue.title)}</span>
+          <strong>{queue.labels.length.toLocaleString(locale)}</strong>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {queue.labels.slice(0, 5).map((label, index) => <span className="operations-entry" key={index}>{label}</span>)}
+        </div>
+        <Button variant="outline" size="sm" onClick={() => handleNavigate(queue.view)}>
+          {tLang(queue.action)}<ArrowRight className="h-4 w-4" />
+        </Button>
+      </section>}
 
       {/* Temple Pack Live Summary */}
       {isTemple && (
@@ -367,12 +405,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
       </div>
 
-      {days > 1 && invoices && (
+      {invoices && (days > 1 || metrics.totalBillsCount > 0) && (
         <section className="pb-card space-y-4 p-5">
           <h3 className="pb-section-title">{tLang('reports.gross_sales')}</h3>
           <div className="flex h-24 items-end gap-1 border-b border-border" role="list">
             {metrics.dailySales.map((day) => {
-              const date = new Date(day.date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' });
+              const date = days === 1 ? day.date + ':00' : new Date(day.date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' });
               const label = `${date}: ${formatCurrency(day.amount)}`;
               return (
                 <div key={day.date} role="listitem" aria-label={label} title={label}
@@ -381,7 +419,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             })}
           </div>
           <div className="flex justify-between text-xs tabular-nums text-content-muted">
-            {[start, end].map((date) => <time key={date} dateTime={date}>{new Date(date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' })}</time>)}
+            {days === 1 ? ['00:00', '06:00', '12:00', '18:00', '23:00'].map(hour => <time key={hour}>{hour}</time>) : [start, end].map((date) => <time key={date} dateTime={date}>{new Date(date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' })}</time>)}
           </div>
         </section>
       )}
@@ -475,7 +513,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             ...(isSalon
               ? [{ id: 'salon_appointments', label: tLang('nav.salon_appointments'), icon: Scissors }]
               : []),
-          ].map((action) => {
+          ].filter(action => !['products', 'customers', 'reports'].includes(action.id) ||
+            isModuleEnabled(action.id as Parameters<typeof isModuleEnabled>[0])).map((action) => {
             const Icon = action.icon;
             return (
               <button
@@ -578,6 +617,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {recentInvoices.map((inv) => (
                     <tr
                       key={inv.id}
+                      tabIndex={0}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onViewInvoice(inv);
+                        }
+                      }}
                       onClick={() => {
                         playUiTick(soundEnabled);
                         onViewInvoice(inv);
@@ -592,12 +638,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         {inv.customerName || 'Walk-in'}
                       </td>
                       <td className="py-2.5 px-3">
-                        {inv.paymentStatus === 'paid' ? (
-                          <Badge variant="success" size="xs">Paid</Badge>
+                        {inv.status === 'cancelled' ? (
+                          <Badge variant="danger" size="xs">{tLang('invoices.cancelled')}</Badge>
+                        ) : inv.paymentStatus === 'paid' ? (
+                          <Badge variant="success" size="xs">{tLang('invoices.paid')}</Badge>
                         ) : inv.paymentStatus === 'partially_paid' ? (
                           <Badge variant="warning" size="xs">Partial</Badge>
                         ) : (
-                          <Badge variant="danger" size="xs">Unpaid</Badge>
+                          <Badge variant="danger" size="xs">{tLang('invoices.unpaid')}</Badge>
                         )}
                       </td>
                       <td className="py-2.5 pl-3 text-right">

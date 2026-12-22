@@ -1,3 +1,4 @@
+import { getExpiryAlertLevel } from '@/lib/domain-packs/pharmacy-pack';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -38,7 +39,9 @@ import {
 
 export const ProductsView: React.FC = () => {
   const { showToast } = useToast();
-  const { t } = useDomain();
+  const { t, activePack } = useDomain();
+  const pharmacy = activePack.id === 'pharmacy-retail';
+  const [expiryFilter, setExpiryFilter] = useState<'expired' | 'expiry' | null>(null);
   const { t: tLang } = useTranslation();
   const { currentUser } = useAuth();
   const allowCostView = canViewCostPrice(currentUser?.role);
@@ -79,9 +82,13 @@ export const ProductsView: React.FC = () => {
         matchesStock = p.trackInventory && p.stockQuantity <= 0;
       }
 
+      if (pharmacy && expiryFilter) {
+        const { level } = getExpiryAlertLevel(String(p.domainFields?.expiryDate ?? ''));
+        if (expiryFilter === 'expired' ? level !== 'expired' : level === 'valid' || level === 'expired') return false;
+      }
       return matchesCategory && matchesStock;
     });
-  }, [products, selectedCategory, stockFilter]);
+  }, [products, selectedCategory, stockFilter, expiryFilter, pharmacy]);
 
   const handleSaveProduct = async (productData: Partial<Product>) => {
     try {
@@ -208,6 +215,20 @@ export const ProductsView: React.FC = () => {
         </div>
       ),
     },
+    ...(pharmacy ? [{
+      key: 'batchNumber', header: tLang('service.batch'), sortable: true,
+      accessor: (product: Product) => String(product.domainFields?.batchNumber ?? ''),
+      render: (product: Product) => {
+        const expiry = String(product.domainFields?.expiryDate ?? '');
+        const { level } = getExpiryAlertLevel(expiry);
+        return <div className="grid gap-0.5 tabular-nums">
+          <strong>{String(product.domainFields?.batchNumber || '—')}</strong>
+          <span className={level === 'expired' ? 'text-red-600' : level === 'valid' ? 'text-content-muted' : 'text-amber-700'}>
+            {expiry} {level === 'expired' && tLang('service.expired')}
+          </span>
+        </div>;
+      },
+    }] : []),
     {
       key: 'category',
       header: tLang('product.category'),
@@ -423,10 +444,20 @@ export const ProductsView: React.FC = () => {
         </div></>}
       </div>}
 
+      {pharmacy && <div className="flex flex-wrap gap-2">
+        {(['expired', 'expiry'] as const).map(key => <button key={key} type="button"
+          aria-pressed={expiryFilter === key} onClick={() => setExpiryFilter(expiryFilter === key ? null : key)}
+          className="rounded-md border border-border px-3 py-2 text-sm text-content aria-pressed:bg-accent aria-pressed:text-accent-text">
+          {tLang('service.' + key)}
+        </button>)}
+      </div>}
       {/* Category & Stock Filter Bar */}
       {(categories.length > 2 || tracksStock || stockFilter !== 'all' || selectedCategory !== 'all') && <div className="flex flex-col lg:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
-          {categories.map((cat) => (
+          {categories.length > 5 ? <select className="max-w-full bg-surface-raised text-content border border-border rounded-md p-2"
+            aria-label={tLang('product.category')} value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>
+            {categories.map(cat => <option key={cat} value={cat}>{cat === 'all' ? tLang('products.all_categories') : cat}</option>)}
+          </select> : categories.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -556,7 +587,7 @@ export const ProductsView: React.FC = () => {
           icon: Package,
           title: 'No items match these filters',
           description: 'Clear the filters to see your catalogue.',
-          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); }}>Clear filters</Button>,
+          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); setExpiryFilter(null); }}>Clear filters</Button>,
         } : {
           icon: Package,
           title: tLang('products.empty_title'),

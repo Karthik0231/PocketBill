@@ -1,3 +1,4 @@
+import { pricePaise, orderPrice, stageTable } from '@/lib/domain-packs/checkout';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -35,7 +36,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const tables = useLiveQuery(() => db.diningTables.orderBy('tableNumber').toArray(), []) || [];
   const orders = useLiveQuery(() => db.runningOrders.where('status').anyOf(['open', 'billed']).toArray(), []) || [];
-  const kots = useLiveQuery(() => db.kotTickets.orderBy('id').reverse().limit(30).toArray(), []) || [];
+
   const products = useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
 
   const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
@@ -61,15 +62,14 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const filteredMenu = useMemo(() => {
     const q = menuSearch.trim().toLowerCase();
-    if (!q) return products.slice(0, 24);
+    if (!q) return products;
     return products
-      .filter((p) => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q))
-      .slice(0, 24);
+      .filter((p) => p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q));
   }, [products, menuSearch]);
 
   const orderTotalPaise = useMemo(() => {
     if (!activeOrder) return 0;
-    return activeOrder.items.reduce((sum, item) => sum + item.unitPricePaise * item.quantity, 0);
+    return activeOrder.items.reduce((sum, item) => sum + orderPrice(item) * item.quantity, 0);
   }, [activeOrder]);
 
   const handleAddTable = async (e: React.FormEvent) => {
@@ -122,43 +122,52 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       showToast('Select or add a table first', 'error');
       return;
     }
-    const order = await ensureActiveOrder(selectedTable);
-    const mod = modifierInput.trim();
-    const nextItems: RunningOrderItem[] = [...order.items];
-    const existingIdx = nextItems.findIndex(
-      (i) => i.productId === product.id && !i.kotPrinted && (i.modifiers?.join(',') || '') === mod
-    );
-    if (existingIdx >= 0) {
-      nextItems[existingIdx] = {
-        ...nextItems[existingIdx],
-        quantity: nextItems[existingIdx].quantity + 1,
-      };
-    } else {
-      nextItems.push({
-        id: `ro-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        productId: product.id!,
-        name: product.name,
-        quantity: 1,
-        unitPricePaise: product.sellingPrice,
-        modifiers: mod ? [mod] : undefined,
-        kotPrinted: false,
+    await db.transaction('rw', db.diningTables, db.runningOrders, async () => {
+      const table = await db.diningTables.get(selectedTable.id!);
+      if (!table) return;
+      const order = await ensureActiveOrder(table);
+      const mod = modifierInput.trim();
+      const nextItems: RunningOrderItem[] = [...order.items];
+      const existingIdx = nextItems.findIndex(
+        (i) => i.productId === product.id && !i.kotPrinted && (i.modifiers?.join(',') || '') === mod
+      );
+      if (existingIdx >= 0) {
+        nextItems[existingIdx] = {
+          ...nextItems[existingIdx],
+          quantity: nextItems[existingIdx].quantity + 1,
+        };
+      } else {
+        nextItems.push({
+          id: `ro-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          productId: product.id!,
+          name: product.name,
+          quantity: 1,
+          unitPricePaise: pricePaise(product),
+          priceRecordedInPaise: true,
+          modifiers: mod ? [mod] : undefined,
+          kotPrinted: false,
+        });
+      }
+      await db.runningOrders.update(order.id!, {
+        items: nextItems,
+        updatedAt: new Date().toISOString(),
       });
-    }
-    await db.runningOrders.update(order.id!, {
-      items: nextItems,
-      updatedAt: new Date().toISOString(),
     });
-    if (mod) setModifierInput('');
+    if (modifierInput) setModifierInput('');
   };
 
   const handleUpdateQty = async (itemId: string, delta: number) => {
     if (!activeOrder) return;
-    const nextItems = activeOrder.items
-      .map((i) => (i.id === itemId ? { ...i, quantity: i.quantity + delta } : i))
-      .filter((i) => i.quantity > 0);
-    await db.runningOrders.update(activeOrder.id!, {
-      items: nextItems,
-      updatedAt: new Date().toISOString(),
+    await db.transaction('rw', db.runningOrders, async () => {
+      const latest = await db.runningOrders.get(activeOrder.id!);
+      if (!latest || latest.status === 'settled') return;
+      const nextItems = latest.items
+        .map((i) => (i.id === itemId ? { ...i, quantity: i.quantity + delta } : i))
+        .filter((i) => i.quantity > 0);
+      await db.runningOrders.update(activeOrder.id!, {
+        items: nextItems,
+        updatedAt: new Date().toISOString(),
+      });
     });
   };
 
@@ -176,28 +185,35 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       return;
     }
 
-    const ticketNumber = kots.length > 0 ? Math.max(...kots.map((k) => k.ticketNumber)) + 1 : 1;
     const now = new Date().toISOString();
-
-    await db.kotTickets.add({
-      orderId: activeOrder.id!,
-      tableNumber: selectedTable.tableNumber,
-      ticketNumber,
-      itemsJson: JSON.stringify(
-        itemsToPrint.map((i) => ({ name: i.name, quantity: i.quantity, modifiers: i.modifiers }))
-      ),
-      printedAt: now,
-      isReprint,
-    });
-
-    if (!isReprint) {
-      const updatedItems = activeOrder.items.map((i) => ({ ...i, kotPrinted: true }));
-      await db.runningOrders.update(activeOrder.id!, {
-        items: updatedItems,
-        updatedAt: now,
+    const ticketNumber = await db.transaction('rw', db.runningOrders, db.kotTickets, async () => {
+      const current = await db.runningOrders.get(activeOrder.id!);
+      if (!current || current.status === 'settled' || current.updatedAt !== activeOrder.updatedAt ||
+          (!isReprint && current.items.filter(item => !item.kotPrinted).length !== itemsToPrint.length)) return null;
+      const last = await db.kotTickets.orderBy('id').last();
+      const ticketNumber = (last?.ticketNumber ?? 0) + 1;
+      await db.kotTickets.add({
+        orderId: activeOrder.id!,
+        tableNumber: selectedTable.tableNumber,
+        ticketNumber,
+        itemsJson: JSON.stringify(
+          itemsToPrint.map((i) => ({ name: i.name, quantity: i.quantity, modifiers: i.modifiers }))
+        ),
+        printedAt: now,
+        isReprint,
       });
-    }
 
+      if (!isReprint) {
+        const updatedItems = activeOrder.items.map((i) => ({ ...i, kotPrinted: true }));
+        await db.runningOrders.update(activeOrder.id!, {
+          items: updatedItems,
+
+        });
+      }
+
+      return ticketNumber;
+    });
+    if (!ticketNumber) return showToast(tLang('service.changed'), 'warning');
     const formatted = formatKotTicketText({
       kotNumber: ticketNumber,
       tableNumber: selectedTable.tableNumber,
@@ -231,41 +247,16 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       showToast('No items on this table to bill', 'error');
       return;
     }
-    const allProducts = await db.products.toArray();
-    const productMap = new Map(allProducts.map((p) => [p.id, p]));
-
-    await db.drafts.put({
-      id: 'current_draft',
-      savedAt: new Date().toISOString(),
-      data: {
-        billItems: activeOrder.items.map((it) => {
-          const prod = productMap.get(it.productId);
-          return {
-            id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            productId: it.productId,
-            name: it.name,
-            sku: prod?.sku || '',
-            hsnSac: prod?.hsnSac || '',
-            unit: prod?.unit || 'plate',
-            quantity: it.quantity,
-            unitPrice: it.unitPricePaise,
-            pricingType: prod?.pricingType || 'exclusive',
-            discountType: 'percentage',
-            discountValue: 0,
-            gstRate: prod?.gstRate ?? 5,
-          };
-        }),
-        selectedCustomer: null,
-        notes: `Table: ${selectedTable.tableNumber}`,
-      },
-    });
-
-    await db.runningOrders.update(activeOrder.id!, {
-      status: 'billed',
-      updatedAt: new Date().toISOString(),
-    });
-    await db.diningTables.update(selectedTable.id!, { status: 'billed' });
-
+    try {
+      const result = await stageTable(selectedTable.id!, activeOrder.id!);
+      if (result !== 'billing') {
+        showToast(tLang('service.' + result), 'warning');
+        return;
+      }
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : tLang('common.error'), 'error');
+      return;
+    }
     window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
     showToast(`Loaded ${selectedTable.tableNumber} into POS billing`, 'success');
     onNavigate?.('billing');
@@ -273,17 +264,21 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
 
   const handleReleaseTable = async () => {
     if (!selectedTable) return;
-    if (activeOrder?.id) {
-      await db.runningOrders.update(activeOrder.id, {
-        status: 'settled',
-        updatedAt: new Date().toISOString(),
+    if (activeOrder?.items.length && !window.confirm(tLang('form.discard'))) return;
+    const released = await db.transaction('rw', db.runningOrders, db.diningTables, async () => {
+      const table = await db.diningTables.get(selectedTable.id!);
+      if (!table || table.activeOrderId !== activeOrder?.id) return false;
+      if (activeOrder?.id) {
+        const current = await db.runningOrders.get(activeOrder.id);
+        if (!current || current.updatedAt !== activeOrder.updatedAt) return false;
+        await db.runningOrders.update(activeOrder.id, { status: 'settled', updatedAt: new Date().toISOString() });
+      }
+      await db.diningTables.update(selectedTable.id!, {
+        status: 'available', activeOrderId: undefined, openedAt: undefined,
       });
-    }
-    await db.diningTables.update(selectedTable.id!, {
-      status: 'available',
-      activeOrderId: undefined,
-      openedAt: undefined,
+      return true;
     });
+    if (!released) return showToast(tLang('service.changed'), 'warning');
     showToast(`Table ${selectedTable.tableNumber} marked available`, 'success');
   };
 
@@ -307,9 +302,9 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
           </p>
         </div>
 
-        <form onSubmit={handleAddTable} className="flex items-center gap-2">
+        <form onSubmit={handleAddTable} className="floor-setup">
           <Input
-            value={newTableNo}
+            required aria-label="Table" value={newTableNo}
             onChange={(e) => setNewTableNo(e.target.value)}
             placeholder="Table e.g. T1 or Parcel-1"
             className="w-40"
@@ -318,7 +313,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
             type="number"
             min={1}
             max={30}
-            value={newTableCap}
+            required aria-label="Seats" step={1} value={newTableCap}
             onChange={(e) => setNewTableCap(e.target.value)}
             placeholder="Seats"
             className="w-20"
@@ -331,7 +326,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       </div>
 
       {/* Floor Plan Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      <div className="floor-plan">
         {tables.length === 0 ? (
           <div className="col-span-full p-8 text-center rounded-xl border border-dashed border-border-strong text-sm text-neutral-500">
             No tables configured yet. Add your first table (e.g. T1, T2, Parcel-1) above.
@@ -343,7 +338,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               (o) => o.id === table.activeOrderId || (o.tableNumber === table.tableNumber && o.status !== 'settled')
             );
             const tableTotal = tableOrder
-              ? tableOrder.items.reduce((s, i) => s + i.unitPricePaise * i.quantity, 0)
+              ? tableOrder.items.reduce((s, i) => s + orderPrice(i) * i.quantity, 0)
               : 0;
             const statusColor =
               table.status === 'occupied'
@@ -355,9 +350,10 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
             return (
               <button
                 key={table.id}
+                aria-pressed={isSelected}
                 type="button"
                 onClick={() => setSelectedTableId(table.id!)}
-                className={`p-3.5 rounded-xl border text-left transition-all ${statusColor} ${
+                className={`floor-place p-3.5 rounded-xl border text-left transition-all ${statusColor} ${
                   isSelected ? 'ring-2 ring-brand-600 shadow-sm' : 'hover:shadow-sm'
                 }`}
               >
@@ -419,7 +415,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                     {item.name}
                   </div>
                   <div className="text-xs font-bold text-brand-600 mt-1">
-                    {formatCurrency(item.sellingPrice)}
+                    {formatCurrency(pricePaise(item))}
                   </div>
                 </button>
               ))}
@@ -477,9 +473,9 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
                           </div>
                         )}
                         <div className="text-[11px] text-neutral-500">
-                          {formatCurrency(item.unitPricePaise)} x {item.quantity} ={' '}
+                          {formatCurrency(orderPrice(item))} x {item.quantity} ={' '}
                           <span className="font-semibold text-content">
-                            {formatCurrency(item.unitPricePaise * item.quantity)}
+                            {formatCurrency(orderPrice(item) * item.quantity)}
                           </span>
                         </div>
                       </div>
