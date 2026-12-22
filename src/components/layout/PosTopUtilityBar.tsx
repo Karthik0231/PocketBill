@@ -94,165 +94,55 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
 
   return (
     <>
-      <header className="h-12 bg-accent text-accent-text px-3 sm:px-4 flex items-center justify-between select-none shrink-0 z-30 shadow-sm border-b border-emerald-950">
-        {/* Left: Terminal Brand & Store Info (Clickable to jump directly to Settings) */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => onSelectView('settings')}
-            className="flex items-center gap-2 min-w-0 text-left hover:bg-emerald-900/60 p-1 -ml-1 rounded-lg transition-colors cursor-pointer group"
-            title="Click to change store name, logo, or domain pack in Settings"
-          >
-            <div className="w-7 h-7 rounded-md bg-emerald-800 border border-emerald-600/60 flex items-center justify-center font-bold text-xs text-white shadow-sm shrink-0 group-hover:border-emerald-400">
-              {settings.business.name ? settings.business.name.slice(0, 2).toUpperCase() : 'PB'}
-            </div>
-            <div className="hidden sm:block leading-tight min-w-0">
-              <span className="font-bold text-xs tracking-tight text-white block truncate max-w-[140px] md:max-w-xs group-hover:text-emerald-200">
-                {settings.business.name || 'PocketBill POS'}
-              </span>
-              <span className="text-[10px] text-emerald-300/90 font-medium flex items-center gap-1">
-                <span className="uppercase tracking-wider font-semibold">
-                  {settings.billing?.industry ? settings.billing.industry : 'Store'}
-                </span>
-                <span className="text-emerald-400/40 hidden sm:inline">•</span>
-                <span className="hidden sm:inline text-emerald-300/70 group-hover:text-white group-hover:underline">
-                  Change
-                </span>
-              </span>
-            </div>
+      <header className="terminal-toolbar relative z-30 flex shrink-0 items-center gap-2 border-b border-border bg-surface-raised px-2 py-2 text-content sm:px-4">
+        <button type="button" onClick={() => onSelectView('settings')} title={tLang('nav.settings')}
+          className="flex min-w-0 items-center gap-2 text-left">
+          <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-inverse text-xs font-semibold text-surface-raised">
+            {settings.business.name?.slice(0, 2).toUpperCase() || 'PB'}
+          </span>
+          <span className="hidden max-w-40 truncate text-sm font-semibold sm:block">{settings.business.name || 'PocketBill'}</span>
+        </button>
+        <span className="hidden border-l border-border pl-3 text-xs tabular-nums text-content-muted lg:inline">
+          {tLang('invoices.inv_number')} {settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
+        </span>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <button type="button" onClick={onToggleQuickBill} aria-pressed={isQuickBill}
+            title={tLang('pos.quick_bill')} aria-label={tLang('pos.quick_bill')}
+            className={`flex h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium ${isQuickBill ? 'border-accent bg-accent text-accent-text' : 'border-border text-content-muted'}`}>
+            <Zap className="h-4 w-4" /><span className="hidden xl:inline">{tLang('pos.quick_bill_short')}</span>
           </button>
-
-          <div className="hidden xl:flex items-center gap-1.5 ml-2 pl-3 border-l border-emerald-800/60 text-xs">
-            <span className="text-[11px] text-emerald-300/70">Next Invoice:</span>
-            <span className="font-semibold text-gold-300 text-xs">
-              #{settings.invoice.prefix}{String(settings.invoice.nextNumber).padStart(settings.invoice.padLength, '0')}
-            </span>
-          </div>
-        </div>
-
-        {/* Center: Quick Bill Mode & Experience Mode Badges */}
-        <div className="flex items-center gap-2">
-          {/* Quick Bill Mode Toggle with Tooltip */}
-          <div className="relative group">
-            <button
-              onClick={onToggleQuickBill}
-              className={`flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-all border ${isQuickBill
-                ? 'bg-amber-400 text-neutral-950 border-amber-300 shadow-sm ring-1 ring-amber-300'
-                : 'bg-emerald-900/60 text-emerald-200 border-emerald-700/60 hover:bg-emerald-800/80'
-                }`}
-              title="Toggle Quick Bill mode for high-speed barcode and keyboard checkout"
-            >
-              <Zap className={`w-3.5 h-3.5 ${isQuickBill ? 'text-neutral-950 fill-neutral-950' : 'text-amber-400'}`} />
-              <span className="hidden sm:inline">{tLang('pos.quick_bill_short')}</span>
-              <Pill
-                variant={isQuickBill ? 'neutral' : 'brand'}
-                size="sm"
-                className={`text-[11px] font-bold px-2 py-0.5 min-h-[22px] ${isQuickBill ? 'bg-neutral-950 text-amber-300 border-neutral-950' : 'bg-emerald-800 text-emerald-200 border-emerald-700'
-                  }`}
-              >
-                {isQuickBill ? 'ON' : 'OFF'}
-              </Pill>
-            </button>
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 hidden group-hover:block w-48 p-2 bg-neutral-900 text-neutral-100 text-[10px] rounded shadow-lg border border-neutral-700 z-50 pointer-events-none">
-              {isQuickBill
-                ? 'Quick Bill ON: Instant keyboard search, Enter to add, speed multipliers active.'
-                : 'Quick Bill OFF: Standard catalogue browsing and detailed item editing.'}
-            </div>
-          </div>
-
-          {/* Experience Mode Button */}
-          <button
-            onClick={onOpenExperienceModal}
-            className="hidden md:flex items-center gap-1 px-2 h-7 rounded-md bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 border border-emerald-700/50 text-[11px] font-medium transition-colors"
-            title="Configure POS interface complexity"
-          >
-            <Sliders className="w-3 h-3 text-gold-300" />
-            <span className="capitalize">{settings.billing.experienceMode || 'standard'}</span>
+          <button type="button" onClick={onOpenExperienceModal} className="flex min-h-8 items-center gap-1 px-2 text-xs text-content-muted"
+            title={tLang('pos.experience_mode')} aria-label={tLang('pos.experience_mode')}>
+            <Sliders className="h-4 w-4" /><span className="hidden capitalize xl:inline">{settings.billing.experienceMode || 'standard'}</span>
           </button>
         </div>
-
-        {/* Right: Hardware Status, Utilities & Management Workspace Switcher */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Printer status pill */}
-          <button
-            onClick={() => onSelectView('settings')}
-            className={`hidden lg:flex items-center gap-1.5 px-2 h-7 rounded-md text-[11px] font-medium transition-colors border ${printerStatus === 'connected'
-              ? 'bg-emerald-800/70 text-emerald-100 border-emerald-600'
-              : 'bg-emerald-950/60 text-emerald-300/80 border-emerald-800/60 hover:bg-emerald-900/60'
-              }`}
-            title="Printer connection status. Click to open printer setup."
-          >
-            <Printer className="w-3.5 h-3.5 text-gold-300" />
-            <span>{printerStatus === 'connected' ? activePrinterName || 'Printer Ready' : tLang('pos.printer_setup')}</span>
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-            />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <button type="button" onClick={() => onSelectView('settings')} title={tLang('pos.printer_setup')}
+            className="hidden items-center gap-1.5 text-xs text-content-muted lg:flex">
+            <Printer className="h-4 w-4" />
+            {printerStatus === 'connected' ? activePrinterName || tLang('pos.printer_setup') : tLang('pos.printer_setup')}
+            <span className={`h-1.5 w-1.5 rounded-full ${printerStatus === 'connected' ? 'bg-success' : 'bg-warning'}`} />
           </button>
-
-          {/* Last Backup Badge — Desktop / Tablet from 640px up */}
-          <div className="hidden sm:flex items-center">
-            <BackupBadge showIconOnlyOnCompact />
-          </div>
-
-          {/* Offline local storage badge */}
-          <div
-            className="hidden md:flex items-center gap-1 px-2 h-7 rounded-md bg-emerald-950/60 border border-emerald-800/60 text-[11px] text-emerald-300/90 font-medium"
-            title="Data stored safely in browser IndexedDB. Zero cloud latency."
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{tLang('pos.offline_status')}</span>
-          </div>
-
-          {/* Persistent Install App Button on desktop */}
-          {!isInstalled && (
-            <button
-              type="button"
-              onClick={openInstallGuide}
-              className="hidden md:flex items-center gap-1 px-2 h-7 rounded-md bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/70 text-[11px] font-semibold transition-colors"
-              title="Install PocketBill onto this PC / tablet"
-            >
-              <Download className="w-3.5 h-3.5 text-gold-300" />
-              <span>{tLang('pos.install_app')}</span>
-            </button>
-          )}
-
-          {/* Keyboard Shortcuts (Desktop) */}
-          <button
-            onClick={onOpenShortcuts}
-            className="hidden sm:flex p-1.5 rounded-md text-emerald-200 hover:text-white hover:bg-emerald-800/80 transition-colors"
-            title="Keyboard Shortcuts [F1-F12]"
-          >
-            <Keyboard className="w-4 h-4" />
+          <div className="hidden xl:block"><BackupBadge showIconOnlyOnCompact /></div>
+          <span title={tLang('pos.offline_status')} className="hidden items-center gap-1 text-xs text-content-muted xl:flex">
+            <ShieldCheck className="h-4 w-4" />{tLang('pos.offline_status')}
+          </span>
+          {!isInstalled && <button type="button" onClick={openInstallGuide} title={tLang('pos.install_app')} className="hidden p-2 md:block">
+            <Download className="h-4 w-4" />
+          </button>}
+          <button type="button" onClick={onOpenShortcuts} title={tLang('help.shortcuts_title')} className="hidden p-2 sm:block"><Keyboard className="h-4 w-4" /></button>
+          <button type="button" onClick={onOpenHelp} title={tLang('nav.help')} className="hidden p-2 sm:block"><HelpCircle className="h-4 w-4" /></button>
+          <LanguageSelector variant="light" compact />
+          <button type="button" onClick={toggleTheme} title={tLang('settings.theme')} className="hidden p-2 sm:block">
+            {settings.ui.theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-
-          {/* Help Manual (Desktop) */}
-          <button
-            onClick={onOpenHelp}
-            className="hidden sm:flex p-1.5 rounded-md text-emerald-200 hover:text-white hover:bg-emerald-800/80 transition-colors"
-            title="Shopkeeper Help & User Guide"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-
-          {/* Language Switcher */}
-          <LanguageSelector variant="dark" compact />
-
-          {/* Theme toggle (Desktop) */}
-          <button
-            onClick={toggleTheme}
-            className="hidden sm:flex p-1.5 rounded-md text-emerald-200 hover:text-white hover:bg-emerald-800/80 transition-colors"
-            title="Toggle Light/Dark Theme"
-          >
-            {settings.ui.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4" />}
-          </button>
-
           {/* MANAGEMENT WORKSPACE HUB BUTTON */}
           <div className="relative">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-gold-400 text-neutral-950 font-bold text-xs hover:bg-gold-300 transition-all shadow-sm border border-gold-300"
-              title="Access Management Workspace (Inventory, Customers, Invoices, Reports)"
+              className="flex items-center gap-1.5 pl-2.5 pr-2 h-7 rounded-md bg-accent text-accent-text font-semibold text-xs hover:bg-accent-hover transition-colors"
+              aria-expanded={isMenuOpen}
+              title={tLang('pos.management_hub')}
             >
               <span>{tLang('pos.management_hub')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
@@ -277,8 +167,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
                     </div>
                     {activeItemCount > 0 && (
                       <Pill variant="success" size="sm" tabular className="font-bold">
-                        {activeItemCount} items
-                      </Pill>
+                        {activeItemCount}{tLang('pos.items')}</Pill>
                     )}
                   </div>
 

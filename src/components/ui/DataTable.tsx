@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import { useTranslation } from '@/lib/i18n/i18n-context';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ChevronDown,
@@ -70,7 +71,7 @@ export function DataTable<T extends Record<string, any>>({
   columns,
   keyExtractor,
   title,
-  searchPlaceholder = 'Search records...',
+  searchPlaceholder,
   searchableFields,
   initialSortKey,
   initialSortDirection = 'asc',
@@ -87,22 +88,42 @@ export function DataTable<T extends Record<string, any>>({
   exportFileName = 'export',
   emptyState,
 }: DataTableProps<T>) {
+  const { t, locale } = useTranslation();
+  const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const [searchColumn, setSearchColumn] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortKey, setSortKey] = useState<string | undefined>(initialSortKey);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>(initialSortDirection);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
-  const [density, setDensity] = useState<TableDensity>('normal');
-  const [isColumnPickerOpen, setIsColumnPickerOpen] = useState(false);
-
-  // Column visibility
-  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    columns.forEach((col) => {
-      initial[col.key] = col.defaultVisible !== false;
-    });
-    return initial;
+  const preferenceKey = `pocketbill.table.${exportFileName}.${columns.map((col) => col.key).join('.')}`;
+  const defaults = () => Object.fromEntries(columns.map((col) => [col.key, col.defaultVisible !== false]));
+  const [preferences, setPreferences] = useState(() => {
+    const visible = defaults();
+    const widths: Record<string, number> = {};
+    let density: TableDensity = 'normal';
+    try {
+      const saved = JSON.parse(localStorage.getItem(preferenceKey) ?? 'null');
+      if (saved) {
+        for (const key of Object.keys(visible)) {
+          if (typeof saved.visible?.[key] === 'boolean') visible[key] = saved.visible[key];
+          const width = saved.widths?.[key];
+          if (Number.isInteger(width) && width >= 80 && width <= 480) widths[key] = width;
+        }
+        if (saved.density === 'compact' || saved.density === 'spacious') density = saved.density;
+      }
+    } catch { /* Storage can be unavailable during private browsing. */ }
+    if (!Object.values(visible).some(Boolean)) Object.assign(visible, defaults());
+    return { visible, widths, density };
   });
+  const { visible: visibleColumns, density, widths } = preferences;
+  const setDensity = (value: TableDensity) => setPreferences((prev) => ({ ...prev, density: value }));
+  const setVisibleColumns = (change: (prev: Record<string, boolean>) => Record<string, boolean>) =>
+    setPreferences((prev) => ({ ...prev, visible: change(prev.visible) }));
+  const [isColumnPickerOpen, setIsColumnPickerOpen] = useState(false);
+  useEffect(() => {
+    try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch { /* Optional preferences. */ }
+  }, [preferenceKey, preferences]);
 
   const toggleColumn = (key: string) => {
     setVisibleColumns((prev) => {
@@ -114,11 +135,7 @@ export function DataTable<T extends Record<string, any>>({
   };
 
   const resetColumns = () => {
-    const initial: Record<string, boolean> = {};
-    columns.forEach((col) => {
-      initial[col.key] = col.defaultVisible !== false;
-    });
-    setVisibleColumns(initial);
+    setPreferences((prev) => ({ ...prev, visible: defaults(), widths: {} }));
   };
 
   // 1. Search Filter
@@ -127,6 +144,11 @@ export function DataTable<T extends Record<string, any>>({
     const query = searchTerm.toLowerCase().trim();
 
     return data.filter((item) => {
+      if (searchColumn) {
+        const column = columns.find((entry) => entry.key === searchColumn);
+        const value = column?.accessor ? column.accessor(item) : item[searchColumn];
+        return matchesTransliterated(String(value ?? ''), query);
+      }
       if (searchableFields && searchableFields.length > 0) {
         return searchableFields.some((field) => {
           if (typeof field === 'function') {
@@ -146,7 +168,7 @@ export function DataTable<T extends Record<string, any>>({
         return val !== undefined && val !== null ? matchesTransliterated(String(val), query) : false;
       });
     });
-  }, [data, searchTerm, searchableFields, columns]);
+  }, [data, searchTerm, searchColumn, searchableFields, columns]);
 
   // 2. Sorting
   const sortedData = useMemo(() => {
@@ -285,11 +307,22 @@ export function DataTable<T extends Record<string, any>>({
         <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
           {/* Left: Search input */}
           <div className="flex items-center gap-2 xl:flex-1 xl:max-w-md">
+            <select
+              aria-label={t('table.all')}
+              value={searchColumn}
+              onChange={(event) => { setSearchColumn(event.target.value); setCurrentPage(1); }}
+              className="max-w-[40%] rounded-md border border-border bg-surface-raised px-2 py-2 text-xs text-content"
+            >
+              <option value="">{t('table.all')}</option>
+              {columns.filter((col) => col.accessor || (data[0] && col.key in data[0])).map((col) => (
+                <option key={col.key} value={col.key}>{col.header}</option>
+              ))}
+            </select>
             <div className="relative w-full">
               <Input
-                prefixText={<Search className="w-4 h-4 text-neutral-400" /> as any}
-                aria-label={searchPlaceholder}
-                placeholder={searchPlaceholder}
+                prefixText={<Search className="w-4 h-4 text-neutral-400" />}
+                aria-label={searchPlaceholder ?? t('table.search')}
+                placeholder={searchPlaceholder ?? t('table.search')}
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
@@ -299,7 +332,7 @@ export function DataTable<T extends Record<string, any>>({
               {searchTerm && (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={t('table.clear')}
                   onClick={() => setSearchTerm('')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
                 >
@@ -322,9 +355,9 @@ export function DataTable<T extends Record<string, any>>({
                     ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-content'
                 }`}
-                title="Compact density"
+                title={t('table.compact')}
               >
-                Compact
+                {t('table.compact')}
               </button>
               <button
                 type="button"
@@ -334,9 +367,9 @@ export function DataTable<T extends Record<string, any>>({
                     ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-content'
                 }`}
-                title="Normal density"
+                title={t('table.normal')}
               >
-                Normal
+                {t('table.normal')}
               </button>
               <button
                 type="button"
@@ -346,40 +379,40 @@ export function DataTable<T extends Record<string, any>>({
                     ? 'bg-surface-raised text-content shadow-sm'
                     : 'text-neutral-500 hover:text-content'
                 }`}
-                title="Spacious density"
+                title={t('table.spacious')}
               >
-                Spacious
+                {t('table.spacious')}
               </button>
             </div>
 
             {/* Column Visibility Menu (Desktop & Tablet) */}
-            <div className="relative hidden sm:block">
+            <div className="relative">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setIsColumnPickerOpen(!isColumnPickerOpen)}
                 className="gap-1.5 h-9 text-xs"
-                title="Customize table columns"
+                title={t('table.columns')}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-500" />
-                <span>Columns</span>
+                <span>{t('table.columns')}</span>
               </Button>
 
               {isColumnPickerOpen && (
-                <div className="absolute right-0 mt-1 w-56 bg-surface-raised border border-border rounded-xl shadow-lg p-2.5 z-30 space-y-2">
+                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1 w-56 bg-surface-raised border border-border rounded-xl shadow-lg p-2.5 z-30 space-y-2">
                   <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300 pb-1.5 border-b border-border">
-                    <span>Display Columns</span>
+                    <span>{t('table.columns')}</span>
                     <button
                       onClick={resetColumns}
                       className="text-[11px] text-brand-600 hover:underline"
                     >
-                      Reset
+                      {t('table.reset')}
                     </button>
                   </div>
-                  <div className="max-h-56 overflow-y-auto space-y-1 text-xs">
+                  <div className="max-h-64 overflow-y-auto space-y-1 text-xs">
                     {columns.map((col) => (
+                      <div key={col.key}>
                       <label
-                        key={col.key}
                         className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-subtle cursor-pointer text-neutral-700 dark:text-neutral-300"
                       >
                         <input
@@ -390,6 +423,18 @@ export function DataTable<T extends Record<string, any>>({
                         />
                         <span className="truncate">{col.header}</span>
                       </label>
+                      {visibleColumns[col.key] !== false && (
+                        <input type="range" min="80" max="480" step="8"
+                          aria-label={`${col.header} · ${t('table.width')}`}
+                          className="mx-2 w-[90%] accent-accent"
+                          value={widths[col.key] ?? 160}
+                          onChange={(event) => {
+                            const width = event.target.valueAsNumber;
+                            setPreferences((prev) => ({ ...prev, widths: { ...prev.widths, [col.key]: width } }));
+                          }}
+                        />
+                      )}
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -403,10 +448,10 @@ export function DataTable<T extends Record<string, any>>({
               disabled={!totalRecords}
               onClick={handleExportCSV}
               className="gap-1.5 h-9 text-xs"
-              title="Export filtered records to CSV"
+              title={t('table.export')}
             >
               <Download className="w-3.5 h-3.5 text-neutral-500" />
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline">{t('table.export')}</span>
             </Button>
 
             </>}
@@ -421,7 +466,7 @@ export function DataTable<T extends Record<string, any>>({
         {/* Active Filter Chips & Clear All */}
         {activeFilterBadges.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs text-neutral-500 font-medium">Active filters:</span>
+            <span className="text-xs text-neutral-500 font-medium">{t('table.filters')}</span>
             {activeFilterBadges.map((badge, idx) => (
               <span
                 key={idx}
@@ -443,7 +488,7 @@ export function DataTable<T extends Record<string, any>>({
                 onClick={onClearAllFilters}
                 className="text-xs text-brand-600 dark:text-brand-400 hover:underline font-semibold ml-1"
               >
-                Clear all
+                {t('table.clear')}
               </button>
             )}
           </div>
@@ -457,7 +502,7 @@ export function DataTable<T extends Record<string, any>>({
                 {selectedIds.size}
               </span>
               <span>
-                {selectedIds.size === 1 ? '1 item' : `${selectedIds.size} items`} selected
+                {t('table.selected', { count: number.format(selectedIds.size) })}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -480,7 +525,7 @@ export function DataTable<T extends Record<string, any>>({
                 type="button"
                 onClick={() => onSelectionChange && onSelectionChange(new Set())}
                 className="text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 p-1"
-                title="Deselect all"
+                title={t('table.clear')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -524,20 +569,22 @@ export function DataTable<T extends Record<string, any>>({
                       <th
                         key={col.key}
                         scope="col"
-                        style={{ width: col.width }}
+                        style={{ width: widths[col.key] ?? col.width, minWidth: widths[col.key] }}
                         className={`px-3.5 py-3 select-none ${alignClass} ${
                           col.sortable
                             ? 'cursor-pointer hover:bg-surface-subtle transition-colors'
                             : ''
                         }`}
-                        onClick={() => col.sortable && handleSortHeader(col.key)}
+                        aria-sort={isSorted ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
                       >
                         <div
                           className={`inline-flex items-center gap-1.5 ${
                             col.align === 'right' ? 'flex-row-reverse' : ''
                           }`}
                         >
-                          <span>{col.header}</span>
+                          {col.sortable ? (
+                            <button type="button" onClick={() => handleSortHeader(col.key)}>{col.header}</button>
+                          ) : <span>{col.header}</span>}
                           {col.sortable && (
                             <span className="text-neutral-400">
                               {isSorted ? (
@@ -570,8 +617,8 @@ export function DataTable<T extends Record<string, any>>({
                   >
                     {searchTerm.trim() ? (
                       <div className="mx-auto max-w-sm space-y-3" role="status">
-                        <p className="font-semibold text-content">No matches for “{searchTerm.trim()}”</p>
-                        <button type="button" className="text-sm font-semibold text-accent underline" onClick={() => setSearchTerm('')}>Clear search</button>
+                        <p className="font-semibold text-content">{t('table.empty')} · {searchTerm.trim()}</p>
+                        <button type="button" className="text-sm font-semibold text-accent underline" onClick={() => setSearchTerm('')}>{t('table.clear')}</button>
                       </div>
                     ) : emptyState ? (
                       <div className="max-w-sm mx-auto space-y-3">
@@ -587,7 +634,7 @@ export function DataTable<T extends Record<string, any>>({
                         {emptyState.action && <div className="pt-1">{emptyState.action}</div>}
                       </div>
                     ) : (
-                      <p className="text-xs text-neutral-500">No records found matching filters.</p>
+                      <p className="text-xs text-neutral-500">{t('table.empty')}</p>
                     )}
                   </td>
                 </tr>
@@ -657,21 +704,14 @@ export function DataTable<T extends Record<string, any>>({
           {/* Record range */}
           <div className="flex items-center gap-3">
             <span>
-              Showing{' '}
-              <strong>
-                {totalRecords === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1}
-              </strong>{' '}
-              to{' '}
-              <strong>
-                {Math.min(safeCurrentPage * pageSize, totalRecords)}
-              </strong>{' '}
-              of <strong>{totalRecords}</strong> entries
+              {number.format((safeCurrentPage - 1) * pageSize + 1)}–{number.format(Math.min(safeCurrentPage * pageSize, totalRecords))} / {number.format(totalRecords)}
             </span>
 
             {/* Page size dropdown */}
             <div className="flex items-center gap-1.5 pl-3 border-l border-border-strong">
-              <span className="text-neutral-500">Rows per page:</span>
+              <span className="text-neutral-500">{t('table.rows')}</span>
               <select
+                aria-label={t('table.rows')}
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
@@ -695,30 +735,30 @@ export function DataTable<T extends Record<string, any>>({
               onClick={() => setCurrentPage(1)}
               disabled={safeCurrentPage === 1}
               className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
-              title="First page"
+              title={t('table.first')}
             >
               <ChevronsLeft className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage(Math.max(1, safeCurrentPage - 1))}
               disabled={safeCurrentPage === 1}
               className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
-              title="Previous page"
+              title={t('table.previous')}
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
             <span className="px-2 font-medium">
-              Page {safeCurrentPage} of {totalPages}
+              {number.format(safeCurrentPage)} / {number.format(totalPages)}
             </span>
 
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))}
               disabled={safeCurrentPage === totalPages}
               className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
-              title="Next page"
+              title={t('table.next')}
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -727,7 +767,7 @@ export function DataTable<T extends Record<string, any>>({
               onClick={() => setCurrentPage(totalPages)}
               disabled={safeCurrentPage === totalPages}
               className="p-1.5 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-subtle"
-              title="Last page"
+              title={t('table.last')}
             >
               <ChevronsRight className="w-3.5 h-3.5" />
             </button>

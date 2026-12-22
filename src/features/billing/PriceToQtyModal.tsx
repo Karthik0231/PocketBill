@@ -119,7 +119,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
           <Button variant="outline" size="sm" onClick={onClose}>
-            {tLang('common.cancel')}
+            {tLang('btn.cancel')}
           </Button>
           <Button
             size="sm"
@@ -127,7 +127,7 @@ export const PriceToQtyModal: React.FC<PriceToQtyModalProps> = ({
             disabled={calculation.quantity <= 0}
             className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
           >
-            <span>{tLang('common.save')}</span>
+            <span>{tLang('btn.save')}</span>
             <ArrowRight className="w-4 h-4" />
           </Button>
         </div>

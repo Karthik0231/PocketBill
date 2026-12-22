@@ -400,8 +400,9 @@ export const SettingsView: React.FC = () => {
         </div>
       </div>
 
+      <div className="settings-layout">
       {/* Settings Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs -mx-1 px-1">
+      <nav aria-label={tLang('nav.settings')} className="settings-nav">
         {[
           { id: 'business', label: tLang('settings.tab_business'), icon: Store },
           { id: 'printer', label: tLang('settings.tab_printer'), icon: Printer },
@@ -426,8 +427,8 @@ export const SettingsView: React.FC = () => {
             </button>
           );
         })}
-      </div>
-
+      </nav>
+        <div className="min-w-0">
       {/* Tab Content */}
       {activeTab === 'printer' ? (
         <PrinterSetupSection
@@ -663,7 +664,7 @@ export const SettingsView: React.FC = () => {
               />
 
               <Input
-                label="UPI ID / VPA"
+                label={tLang('settings.upi_id')}
                 placeholder="e.g. storename@okaxis"
                 value={formData.business.bankDetails?.upiId || ''}
                 onChange={(e) =>
@@ -1217,7 +1218,7 @@ export const SettingsView: React.FC = () => {
                   className="gap-1.5 shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Install App</span>
+                  <span>{tLang('pos.install_app')}</span>
                 </Button>
               ) : (
                 <Button
@@ -1236,8 +1237,7 @@ export const SettingsView: React.FC = () => {
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Product Catalog</p>
                 <p className="text-lg font-bold text-content">
-                  {storageMetrics?.productsCount || 0} items
-                </p>
+                  {storageMetrics?.productsCount || 0}{tLang('pos.items')}</p>
                 <p className="text-[10px] text-neutral-400">
                   ~{storageMetrics?.productsSizeKB || 0} KB data
                 </p>
@@ -1256,8 +1256,7 @@ export const SettingsView: React.FC = () => {
               <div className="p-3 bg-surface-subtle rounded-xl border border-border space-y-1">
                 <p className="text-[11px] text-neutral-500 font-medium">Customers & Khata</p>
                 <p className="text-lg font-bold text-content">
-                  {storageMetrics?.customersCount || 0} customers
-                </p>
+                  {storageMetrics?.customersCount || 0}{tLang('nav.customers')}</p>
                 <p className="text-[10px] text-neutral-400">
                   {storageMetrics?.khataCount || 0} txns (~{storageMetrics?.customersSizeKB || 0} KB)
                 </p>
@@ -1526,7 +1525,7 @@ export const SettingsView: React.FC = () => {
               className="flex items-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4 text-gold-300" />
-              <span>Save Changes</span>
+              <span>{tLang('btn.save')}</span>
             </Button>
           </div>
         )}
@@ -1544,6 +1543,8 @@ export const SettingsView: React.FC = () => {
         }}
       />
 
+      </div>
+      </div>
       {isFirstRunWizardOpen && (
         <React.Suspense fallback={null}>
           <FirstRunWizardModal
@@ -1621,7 +1622,7 @@ export const SettingsView: React.FC = () => {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-surface-subtle border-b border-border text-content-muted">
                   <tr>
-                    <th className="p-2 font-semibold">Table</th>
+                    <th className="p-2 font-semibold">{tLang('customers.table_view')}</th>
                     <th className="p-2 font-semibold text-right">Current Records</th>
                     <th className="p-2 font-semibold text-right text-emerald-700 dark:text-emerald-400">After Restore</th>
                   </tr>
@@ -1650,9 +1651,7 @@ export const SettingsView: React.FC = () => {
                   setBackupPreview(null);
                 }}
                 disabled={isRestoring}
-              >
-                Cancel
-              </Button>
+              >{tLang('btn.cancel')}</Button>
               <Button
                 variant="primary"
                 size="sm"

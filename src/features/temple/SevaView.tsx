@@ -154,7 +154,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-content-muted mb-1">Category</label>
+              <label className="block text-xs font-medium text-content-muted mb-1">{tLang('product.category')}</label>
               <select
                 className="w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.category}
@@ -279,9 +279,7 @@ const SevaModal: React.FC<SevaModalProps> = ({ initial, onSave, onClose }) => {
               type="button"
               onClick={onClose}
               className="px-4 py-2.5 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle"
-            >
-              Cancel
-            </button>
+            >{tLang('btn.cancel')}</button>
           </div>
         </form>
       </div>
@@ -380,7 +378,7 @@ export const SevaView: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-32 text-content-muted text-sm">Loading...</div>
+        <div className="flex items-center justify-center h-32 text-content-muted text-sm">{tLang('common.loading')}</div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center h-32 text-content-muted text-sm">
           <p>No {tab} sevas found.</p>
@@ -430,7 +428,7 @@ export const SevaView: React.FC = () => {
                 <button
                   onClick={() => { setModalSeva(seva); setShowModal(true); }}
                   className="p-1.5 rounded-lg border border-border text-content-muted hover:bg-surface-subtle hover:text-content"
-                  title="Edit"
+                  title={tLang('btn.edit')}
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>

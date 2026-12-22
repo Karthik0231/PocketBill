@@ -44,40 +44,32 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 }) => {
   const [filter, setFilter] = useState<'today' | 'yesterday' | '7days' | '30days'>('today');
   const { activePack } = useDomain();
-  const { t: tLang } = useTranslation();
+  const { t: tLang, locale } = useTranslation();
   const { settings } = useSettings();
   const soundEnabled = settings.ui.soundEffects !== false;
   const isTemple = activePack.id === 'temple-trust';
   const isRestaurant = activePack.id === 'restaurant-qsr';
   const isSalon = activePack.id === 'salon-spa';
 
-  const invoices =
-    useLiveQuery(async () => {
-      const now = new Date();
-      const todayStr = now.toISOString().split('T')[0];
-      if (filter === 'today') {
-        return db.invoices.where('date').equals(todayStr).toArray();
-      } else if (filter === 'yesterday') {
-        const y = new Date();
-        y.setDate(y.getDate() - 1);
-        return db.invoices.where('date').equals(y.toISOString().split('T')[0]).toArray();
-      }
-      const days = filter === '7days' ? 7 : 30;
-      const start = new Date();
-      start.setDate(start.getDate() - days);
-      return db.invoices
-        .where('date')
-        .between(start.toISOString().split('T')[0], todayStr, true, true)
-        .toArray();
-    }, [filter]) || [];
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const days = filter === '30days' ? 30 : filter === '7days' ? 7 : 1;
+  const endDate = new Date(todayStr);
+  if (filter === 'yesterday') endDate.setUTCDate(endDate.getUTCDate() - 1);
+  const end = endDate.toISOString().slice(0, 10);
+  const startDate = new Date(endDate);
+  startDate.setUTCDate(startDate.getUTCDate() - days + 1);
+  const start = startDate.toISOString().slice(0, 10);
+  const invoices = useLiveQuery(
+    () => db.invoices.where('date').between(start, end, true, true).toArray(),
+    [start, end]
+  );
 
   const recentInvoices =
     useLiveQuery(() => db.invoices.orderBy('id').reverse().limit(6).toArray(), []) || [];
   const productsCount = useLiveQuery(() => db.products.count(), []) || 0;
   const customersCount = useLiveQuery(() => db.customers.count(), []) || 0;
 
-  const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
+
 
   const templeBookings =
     useLiveQuery(async () => {
@@ -96,28 +88,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const todayDonationsTotalPaise = templeDonations.reduce((sum, d) => sum + d.amountPaise, 0);
   const upcomingSevas = todayActiveBookings.slice(0, 5);
 
-  const yest = new Date();
-  yest.setDate(yest.getDate() - 1);
-  const yestStr = yest.toISOString().split('T')[0];
-
-  const d7 = new Date();
-  d7.setDate(d7.getDate() - 7);
-  const d7Str = d7.toISOString().split('T')[0];
-
-  const d30 = new Date();
-  d30.setDate(d30.getDate() - 30);
-  const d30Str = d30.toISOString().split('T')[0];
-
-  const targetDateStr =
-    filter === 'today' ? todayStr : filter === 'yesterday' ? yestStr : filter === '7days' ? d7Str : d30Str;
-
   const metrics = useMemo(() => {
-    const validInvoices = invoices.filter((inv) => {
-      if (inv.status === 'cancelled') return false;
-      if (filter === 'today') return inv.date === todayStr;
-      if (filter === 'yesterday') return inv.date === yestStr;
-      return inv.date >= targetDateStr;
+    const validInvoices = (invoices ?? []).filter((invoice) => invoice.status !== 'cancelled');
+    const dailySales = Array.from({ length: days }, (_, index) => {
+      const day = new Date(start);
+      day.setUTCDate(day.getUTCDate() + index);
+      return { date: day.toISOString().slice(0, 10), amount: 0 };
     });
+    const byDate = new Map(dailySales.map((day) => [day.date, day]));
+    for (const invoice of validInvoices) {
+      const day = byDate.get(invoice.date);
+      if (day) day.amount += invoice.grandTotalPaise;
+    }
 
     const totalSalesPaise = validInvoices.reduce((acc, inv) => acc + inv.grandTotalPaise, 0);
     const totalBillsCount = validInvoices.length;
@@ -157,6 +139,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     const collectedTotal = cashCollectedPaise + upiCollectedPaise + cardCollectedPaise + otherCollectedPaise;
 
     return {
+      maxDailySales: Math.max(1, ...dailySales.map((day) => day.amount)),
+      dailySales,
       totalSalesPaise,
       totalBillsCount,
       avgBillValuePaise,
@@ -169,16 +153,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       topProducts,
       collectedTotal,
     };
-  }, [invoices, filter, todayStr, yestStr, targetDateStr]);
+  }, [invoices, days, start]);
 
   const pct = (part: number) =>
     metrics.collectedTotal > 0 ? Math.round((part / metrics.collectedTotal) * 100) : 0;
 
   const periodLabels: Array<{ id: 'today' | 'yesterday' | '7days' | '30days'; label: string }> = [
-    { id: 'today', label: 'Today' },
-    { id: 'yesterday', label: 'Yesterday' },
-    { id: '7days', label: '7 Days' },
-    { id: '30days', label: '30 Days' },
+    { id: 'today', label: tLang('common.today') },
+    { id: 'yesterday', label: tLang('common.yesterday') },
+    { id: '7days', label: tLang('invoices.last_7_days') },
+    { id: '30days', label: tLang('invoices.last_30_days') },
   ];
 
   const handleNavigate = (view: string) => {
@@ -192,10 +176,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <div className="overview-heading flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h2 className="workspace-title text-3xl sm:text-4xl font-semibold text-content tracking-tight">
-            {settings.business.name || 'Business Overview'}
+            {settings.business.name || tLang('nav.overview')}
           </h2>
           <p className="text-xs text-content-muted mt-0.5">
-            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
+            {new Date().toLocaleDateString(locale === 'en' ? 'en-IN' : locale, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
         </div>
 
@@ -229,7 +213,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             className="gap-1.5 h-9"
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>New Bill</span>
+            <span>{tLang('nav.new_bill')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -285,7 +269,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <span className="pb-label">{tLang('temple.upcoming_sevas')}</span>
                 <button
                   type="button"
-                  onClick={() => handleNavigate('temple_priests_list')}
+                  onClick={() => handleNavigate('temple_priest_list')}
                   className="text-xs text-accent font-semibold hover:underline flex items-center gap-1"
                 >
                   <ScrollText className="w-3.5 h-3.5" />
@@ -315,7 +299,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       )}
 
       {/* Executive 4-Card KPI Bento Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="ledger-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <div className="pb-kpi gap-3">
           <div className="flex items-center justify-between">
             <span className="pb-label">Total Revenue</span>
@@ -361,8 +345,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
               {formatCurrency(metrics.collectedTotal)}
             </div>
-            <p className="text-[11px] text-content-muted mt-1">
-              Cash {pct(metrics.cashCollectedPaise)}% • UPI {pct(metrics.upiCollectedPaise)}%
+            <p className="text-[11px] text-content-muted mt-1">{tLang('pay.cash')}{pct(metrics.cashCollectedPaise)}% • UPI {pct(metrics.upiCollectedPaise)}%
             </p>
           </div>
         </div>
@@ -379,17 +362,35 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {formatCurrency(metrics.pendingPaymentsPaise)}
             </div>
             <p className="text-[11px] text-content-muted mt-1">
-              {productsCount} SKUs • {customersCount} customers
-            </p>
+              {productsCount} SKUs • {customersCount} {tLang('nav.customers')}</p>
           </div>
         </div>
       </div>
+
+      {days > 1 && invoices && (
+        <section className="pb-card space-y-4 p-5">
+          <h3 className="pb-section-title">{tLang('reports.gross_sales')}</h3>
+          <div className="flex h-24 items-end gap-1 border-b border-border" role="list">
+            {metrics.dailySales.map((day) => {
+              const date = new Date(day.date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' });
+              const label = `${date}: ${formatCurrency(day.amount)}`;
+              return (
+                <div key={day.date} role="listitem" aria-label={label} title={label}
+                  className="min-w-0 flex-1 bg-accent" style={{ height: `${day.amount / metrics.maxDailySales * 100}%`, minHeight: 1 }} />
+              );
+            })}
+          </div>
+          <div className="flex justify-between text-xs tabular-nums text-content-muted">
+            {[start, end].map((date) => <time key={date} dateTime={date}>{new Date(date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' })}</time>)}
+          </div>
+        </section>
+      )}
 
       {/* Payment Mix Stacked Bar */}
       <div className="pb-card p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="pb-section-title">Payment Mode Breakdown</h3>
+            <h3 className="pb-section-title">{tLang('reports.payment_breakdown')}</h3>
             <p className="text-[11px] text-content-muted">Distribution of settled collections</p>
           </div>
           <span className="text-xs font-bold text-content tabular-nums">
@@ -462,7 +463,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
       {/* Quick Actions Grid */}
       {onSelectView && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 border-y border-border py-2">
           {[
             { id: 'products', label: tLang('nav.products'), icon: Package },
             { id: 'customers', label: tLang('nav.customers'), icon: Users },
@@ -481,9 +482,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 key={action.id}
                 type="button"
                 onClick={() => handleNavigate(action.id)}
-                className="pb-card p-3.5 flex items-center gap-3 text-left hover:border-accent/50 transition-colors group"
+                className="flex items-center gap-2 py-2 text-left text-content hover:text-accent group"
               >
-                <div className="w-9 h-9 rounded-lg bg-surface-subtle group-hover:bg-accent/10 flex items-center justify-center shrink-0 transition-colors">
+                <div className="flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4 text-content-muted group-hover:text-accent transition-colors" />
                 </div>
                 <span className="text-xs font-semibold text-content truncate">{action.label}</span>
@@ -568,9 +569,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <thead>
                   <tr className="border-b border-border text-content-muted">
                     <th className="py-2 pr-3 font-semibold">Invoice</th>
-                    <th className="py-2 px-3 font-semibold">Customer</th>
-                    <th className="py-2 px-3 font-semibold">Status</th>
-                    <th className="py-2 pl-3 font-semibold text-right">Amount</th>
+                    <th className="py-2 px-3 font-semibold">{tLang('invoices.customer')}</th>
+                    <th className="py-2 px-3 font-semibold">{tLang('common.status')}</th>
+                    <th className="py-2 pl-3 font-semibold text-right">{tLang('common.amount')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

@@ -320,15 +320,19 @@ export const ReportsView: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-xs pb-0.5">
             <Input
               type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              aria-label={tLang('reports.from_date')}
+                max={endDate}
+                value={startDate}
+              onChange={(e) => e.target.value && e.target.validity.valid && setStartDate(e.target.value)}
               className="h-8 text-xs shrink-0"
             />
             <span className="text-neutral-400 shrink-0">to</span>
             <Input
               type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              aria-label={tLang('reports.to_date')}
+                min={startDate}
+                value={endDate}
+              onChange={(e) => e.target.value && e.target.validity.valid && setEndDate(e.target.value)}
               className="h-8 text-xs shrink-0"
             />
           </div>
@@ -437,7 +441,7 @@ export const ReportsView: React.FC = () => {
                   <th className="p-2.5 text-right">{tLang('reports.taxable_sales')}</th>
                   <th className="p-2.5 text-right">CGST</th>
                   <th className="p-2.5 text-right">SGST</th>
-                  <th className="p-2.5 text-right">IGST</th>
+                  <th className="p-2.5 text-right">{tLang('pos.igst')}</th>
                   <th className="p-2.5 text-right">{tLang('reports.total_gst')}</th>
                 </tr>
               </thead>
@@ -501,7 +505,7 @@ export const ReportsView: React.FC = () => {
                   <th className="p-2.5 text-right">Taxable</th>
                   <th className="p-2.5 text-right">CGST</th>
                   <th className="p-2.5 text-right">SGST</th>
-                  <th className="p-2.5 text-right">IGST</th>
+                  <th className="p-2.5 text-right">{tLang('pos.igst')}</th>
                   <th className="p-2.5 text-right">Total Value</th>
                 </tr>
               </thead>
@@ -644,9 +648,7 @@ export const ReportsView: React.FC = () => {
                   >
                     Save
                   </Button>
-                  <Button size="xs" variant="ghost" onClick={() => setShowExpenseForm(false)}>
-                    Cancel
-                  </Button>
+                  <Button size="xs" variant="ghost" onClick={() => setShowExpenseForm(false)}>{tLang('btn.cancel')}</Button>
                 </div>
               )}
             </div>

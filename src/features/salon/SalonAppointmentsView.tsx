@@ -339,9 +339,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             <span className="text-sm font-bold text-content">
               {bookingTarget.slotTime} — {bookingTarget.stylistName}
             </span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setBookingTarget(null)}>
-              Cancel
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setBookingTarget(null)}>{tLang('btn.cancel')}</Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <Input

@@ -74,7 +74,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
         { id: 'temple_seva', label: tLang('temple.seva_master'), icon: Building2 },
         { id: 'temple_donations', label: tLang('temple.donations'), icon: Heart },
         { id: 'temple_devotees', label: tLang('temple.devotees'), icon: Users },
-        { id: 'temple_priests_list', label: tLang('temple.daily_list'), icon: ScrollText },
+        { id: 'temple_priest_list', label: tLang('temple.daily_list'), icon: ScrollText },
         { id: 'temple_reports', label: tLang('temple.reports'), icon: BarChart3 },
       ]
     : [];
@@ -276,7 +276,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               type="button"
               onClick={handleQuickBackup}
               title="Download full JSON backup of local database"
-              aria-label="Download backup"
+              aria-label={tLang('btn.download_backup')}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
             >
               <Download className="w-4 h-4" />
@@ -311,7 +311,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 type="button"
                 onClick={handleQuickBackup}
                 title="Download full JSON backup of local database"
-                aria-label="Download backup"
+                aria-label={tLang('btn.download_backup')}
                 className="p-1.5 rounded-md text-content-muted hover:text-accent hover:bg-surface-subtle transition-colors shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />

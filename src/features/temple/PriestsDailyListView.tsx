@@ -134,7 +134,7 @@ ${bookings.map((b) => `<tr>
       </div>
 
       {loading ? (
-        <div className="text-center text-content-muted text-sm py-12">Loading...</div>
+        <div className="text-center text-content-muted text-sm py-12">{tLang('common.loading')}</div>
       ) : bookings.length === 0 ? (
         <div className="text-center text-content-muted text-sm py-12">No bookings found for the selected filters.</div>
       ) : (

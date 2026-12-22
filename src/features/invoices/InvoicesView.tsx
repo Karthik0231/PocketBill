@@ -37,37 +37,27 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   const { t: tLang } = useTranslation();
   const { t } = useDomain();
 
-  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7days' | '30days' | 'custom'>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<Set<string | number>>(new Set());
 
+  const today = new Date().toISOString().slice(0, 10);
+  const [rangeStart, setRangeStart] = useState(today);
+  const [rangeEnd, setRangeEnd] = useState(today);
   const invoices = useLiveQuery(() => {
-    if (dateFilter === 'today') {
-      const today = new Date().toISOString().split('T')[0];
-      return db.invoices.where('date').equals(today).reverse().toArray();
+    if (dateFilter === 'all') return db.invoices.reverse().toArray();
+    if (dateFilter === 'custom') {
+      return db.invoices.where('date').between(rangeStart, rangeEnd, true, true).reverse().toArray();
     }
-    return db.invoices.reverse().toArray();
-  }, [dateFilter]) || [];
+    const first = new Date(today);
+    const days = dateFilter === '7days' ? 7 : dateFilter === '30days' ? 30 : 1;
+    first.setUTCDate(first.getUTCDate() - days + 1);
+    return db.invoices.where('date').between(first.toISOString().slice(0, 10), today, true, true).reverse().toArray();
+  }, [dateFilter, rangeStart, rangeEnd, today]);
 
-  // Filter dataset by date and status
   const filteredInvoices = useMemo(() => {
-    return invoices.filter((inv) => {
-      // Date filter
-      let matchesDate = true;
-      const today = new Date().toISOString().split('T')[0];
-      if (dateFilter === 'today') {
-        matchesDate = inv.date === today;
-      } else if (dateFilter === '7days') {
-        const d = new Date();
-        d.setDate(d.getDate() - 7);
-        matchesDate = inv.date >= d.toISOString().split('T')[0];
-      } else if (dateFilter === '30days') {
-        const d = new Date();
-        d.setDate(d.getDate() - 30);
-        matchesDate = inv.date >= d.toISOString().split('T')[0];
-      }
-
+    return (invoices ?? []).filter((inv) => {
       // Status filter
       let matchesStatus = true;
       if (statusFilter === 'paid') {
@@ -78,9 +68,9 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         matchesStatus = inv.status === 'cancelled';
       }
 
-      return matchesDate && matchesStatus;
+      return matchesStatus;
     });
-  }, [invoices, dateFilter, statusFilter]);
+  }, [invoices, statusFilter]);
 
   const handleCancelInvoice = async (invoice: Invoice, reason: string) => {
     if (!invoice.id) return;
@@ -364,7 +354,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   return (
     <div className="pb-page pb-20">
       {/* Executive Invoice KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="ledger-summary grid grid-cols-2 lg:grid-cols-4">
         <div className="pb-kpi gap-1.5">
           <span className="pb-label">Total Invoices</span>
           <div className="text-2xl font-bold text-content tabular-nums">{filteredInvoices.length}</div>
@@ -393,85 +383,42 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         </div>
       </div>
 
-      {/* Date & Status Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pb-card p-3">
-        {/* Date Filters */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setDateFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'all'
-                ? 'bg-accent text-accent-text shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
-              }`}
-          >
-            {tLang('invoices.all_dates')} ({invoices.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setDateFilter('today')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === 'today'
-                ? 'bg-accent text-accent-text shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
-              }`}
-          >
-            {tLang('invoices.today')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDateFilter('7days')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === '7days'
-                ? 'bg-accent text-accent-text shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
-              }`}
-          >
-            {tLang('invoices.last_7_days')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDateFilter('30days')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors shrink-0 whitespace-nowrap ${dateFilter === '30days'
-                ? 'bg-accent text-accent-text shadow-sm'
-                : 'bg-surface-subtle text-content-muted hover:text-content hover:bg-border/60'
-              }`}
-          >
-            {tLang('invoices.last_30_days')}
-          </button>
-        </div>
-
-        {/* Status Filters */}
-        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto pb-0.5 sm:pb-0 sm:justify-end text-xs no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'paid' ? 'all' : 'paid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'paid'
-                ? 'bg-emerald-700 text-white border-emerald-800 shadow-sm'
-                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
-              }`}
-          >
-            {tLang('invoices.paid')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'unpaid' ? 'all' : 'unpaid')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'unpaid'
-                ? 'bg-amber-700 text-white border-amber-800 shadow-sm'
-                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
-              }`}
-          >
-            {tLang('invoices.unpaid')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter(statusFilter === 'cancelled' ? 'all' : 'cancelled')}
-            className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors shrink-0 whitespace-nowrap ${statusFilter === 'cancelled'
-                ? 'bg-rose-700 text-white border-rose-800 shadow-sm'
-                : 'bg-surface-subtle border-border text-neutral-600 dark:text-neutral-300'
-              }`}
-          >
-            {tLang('invoices.cancelled')}
-          </button>
-        </div>
+      <div className="register-controls">
+        <label>
+          <span>{tLang('common.date')}</span>
+          <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value as typeof dateFilter)}>
+            <option value="all">{tLang('invoices.all_dates')}</option>
+            <option value="today">{tLang('common.today')}</option>
+            <option value="7days">{tLang('invoices.last_7_days')}</option>
+            <option value="30days">{tLang('invoices.last_30_days')}</option>
+            <option value="custom">{tLang('reports.custom_range')}</option>
+          </select>
+        </label>
+        {dateFilter === 'custom' && <>
+          <label><span>{tLang('reports.from_date')}</span>
+            <input type="date" value={rangeStart} max={rangeEnd} onChange={(event) => {
+              if (event.target.value && event.target.validity.valid) setRangeStart(event.target.value);
+            }} />
+          </label>
+          <label><span>{tLang('reports.to_date')}</span>
+            <input type="date" value={rangeEnd} min={rangeStart} onChange={(event) => {
+              if (event.target.value && event.target.validity.valid) setRangeEnd(event.target.value);
+            }} />
+          </label>
+        </>}
+        <label>
+          <span>{tLang('common.status')}</span>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="all">{tLang('invoices.all_statuses')}</option>
+            {['paid', 'unpaid', 'cancelled'].map((status) => (
+              <option key={status} value={status}>{tLang(`invoices.${status}`)}</option>
+            ))}
+          </select>
+        </label>
+        {(statusFilter !== 'all' || dateFilter !== 'all') && (
+          <button type="button" className="self-end px-2 py-2 text-xs font-semibold text-accent"
+            onClick={() => { setDateFilter('all'); setStatusFilter('all'); }}>{tLang('table.clear')}</button>
+        )}
       </div>
 
       {/* Advanced Reusable DataTable */}

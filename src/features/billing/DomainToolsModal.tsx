@@ -378,7 +378,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                 <span>Repair Job Cards ({jobCards.length})</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <Input label="Customer" value={jobCustomer} onChange={(e) => setJobCustomer(e.target.value)} />
+                <Input label={tLang('invoices.customer')} value={jobCustomer} onChange={(e) => setJobCustomer(e.target.value)} />
                 <Input label="Device Model" value={jobDevice} onChange={(e) => setJobDevice(e.target.value)} />
                 <Input label="Issue" value={jobIssue} onChange={(e) => setJobIssue(e.target.value)} />
               </div>
@@ -515,7 +515,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
         )}
 
         <div className="flex justify-end pt-2 border-t border-border">
-          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('btn.close')}</Button>
         </div>
       </div>
     </Modal>

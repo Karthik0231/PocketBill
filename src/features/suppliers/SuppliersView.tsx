@@ -204,9 +204,7 @@ export const SuppliersView: React.FC = () => {
             />
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setPayingSupplier(null)}>
-              Cancel
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setPayingSupplier(null)}>{tLang('btn.cancel')}</Button>
             <Button type="submit" size="sm" className="gap-1">
               <CheckCircle2 className="w-4 h-4" />
               <span>{tLang('suppliers.record_payment')}</span>
@@ -225,9 +223,7 @@ export const SuppliersView: React.FC = () => {
             <span className="text-xs font-bold text-content">
               Purchase Return / Debit Note — {returnSupplier.name}
             </span>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setReturnSupplier(null)}>
-              Cancel
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setReturnSupplier(null)}>{tLang('btn.cancel')}</Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
             <select

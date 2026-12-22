@@ -343,14 +343,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <Input
-                  label="Barcode / EAN"
+                  label={tLang('product.barcode')}
                   placeholder="Scan or enter barcode"
                   value={formData.barcode || ''}
                   onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
                 />
 
                 <Input
-                  label="HSN / SAC Code"
+                  label={tLang('product.hsn')}
                   placeholder="e.g. 0901, 1905"
                   value={formData.hsnSac || ''}
                   onChange={(e) => setFormData({ ...formData, hsnSac: e.target.value })}

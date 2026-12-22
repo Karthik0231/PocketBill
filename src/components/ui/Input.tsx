@@ -3,14 +3,16 @@ import React from 'react';
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
-  prefixText?: string;
+  prefixText?: React.ReactNode;
   suffixText?: string;
   helperText?: string;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, prefixText, suffixText, helperText, className = '', id, ...props }, ref) => {
-    const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+    const generatedId = React.useId();
+    const inputId = id ?? generatedId;
+    const hintId = error || helperText ? `${inputId}-hint` : undefined;
 
     return (
       <div className="w-full">
@@ -39,6 +41,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 : 'border-border-strong'
             } ${className}`}
             {...props}
+            aria-invalid={error ? true : props['aria-invalid']}
+            aria-describedby={[props['aria-describedby'], hintId].filter(Boolean).join(' ') || undefined}
           />
           {suffixText && (
             <span className="absolute right-3 text-content-muted text-xs select-none pointer-events-none font-medium">
@@ -46,9 +50,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </span>
           )}
         </div>
-        {error && <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400 mt-1">{error}</p>}
+        {error && <p id={hintId} className="text-[11px] font-medium text-rose-600 dark:text-rose-400 mt-1">{error}</p>}
         {helperText && !error && (
-          <p className="text-[11px] text-content-muted mt-1">{helperText}</p>
+          <p id={hintId} className="text-[11px] text-content-muted mt-1">{helperText}</p>
         )}
       </div>
     );

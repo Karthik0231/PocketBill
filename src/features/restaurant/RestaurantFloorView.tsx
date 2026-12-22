@@ -573,9 +573,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
             <span className="text-xs font-bold uppercase text-content-muted">
               Latest KOT Thermal Preview
             </span>
-            <Button variant="ghost" size="sm" onClick={() => setKotPreviewText(null)}>
-              Close
-            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setKotPreviewText(null)}>{tLang('btn.close')}</Button>
           </div>
           <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg overflow-x-auto text-content">
             {kotPreviewText}

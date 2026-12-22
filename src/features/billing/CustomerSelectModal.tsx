@@ -77,7 +77,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
               className="shrink-0"
             >
               <UserPlus className="w-4 h-4 mr-1.5" />
-              <span>{tLang('common.add')}</span>
+              <span>{tLang('btn.add')}</span>
             </Button>
           </div>
 
@@ -100,7 +100,7 @@ export const CustomerSelectModal: React.FC<CustomerSelectModalProps> = ({
           <div className="max-h-64 overflow-y-auto divide-y divide-border border border-border rounded-lg">
             {filtered.length === 0 ? (
               <div className="p-4 text-center text-xs text-neutral-500">
-                {tLang('common.no_results')}
+                {tLang('table.empty')}
               </div>
             ) : (
               filtered.map((c) => {

@@ -463,7 +463,7 @@ PocketBill POS Report`;
           </Button>
 
           <Button size="sm" onClick={onClose} className="bg-brand-700 hover:bg-brand-800 text-white font-medium">
-            {tLang('common.close')}
+            {tLang('btn.close')}
           </Button>
         </div>
       </div>

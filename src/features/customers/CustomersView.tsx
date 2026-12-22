@@ -471,7 +471,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                           setIsModalOpen(true);
                         }}
                         className="p-1 text-neutral-400 hover:text-brand-700"
-                        title="Edit"
+                        title={tLang('btn.edit')}
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -479,7 +479,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                         type="button"
                         onClick={() => handleDeleteCustomer(c)}
                         className="p-1 text-neutral-400 hover:text-rose-600"
-                        title="Delete"
+                        title={tLang('btn.delete')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

@@ -155,7 +155,7 @@ const RecordDonationTab: React.FC = () => {
               value={panNumber} onChange={(e) => setPanNumber(e.target.value.toUpperCase())} placeholder="ABCDE1234F" />
           </div>
           <div className="col-span-2">
-            <label className="text-xs text-content-muted">Address</label>
+            <label className="text-xs text-content-muted">{tLang('customer.address')}</label>
             <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
               value={devoteeAddress} onChange={(e) => setDevoteeAddress(e.target.value)} placeholder="Street, City" />
           </div>
@@ -200,7 +200,7 @@ const RecordDonationTab: React.FC = () => {
 
       {/* Date */}
       <div>
-        <label className="text-xs text-content-muted">Date</label>
+        <label className="text-xs text-content-muted">{tLang('common.date')}</label>
         <input type="date" className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
@@ -290,7 +290,7 @@ const HundiCountTab: React.FC = () => {
     <div className="max-w-lg space-y-4">
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="text-xs text-content-muted">Date</label>
+          <label className="text-xs text-content-muted">{tLang('common.date')}</label>
           <input type="date" className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
@@ -308,7 +308,7 @@ const HundiCountTab: React.FC = () => {
             <tr>
               <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.denomination')}</th>
               <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('temple.counted')}</th>
-              <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">Amount</th>
+              <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
             </tr>
           </thead>
           <tbody>
@@ -367,7 +367,7 @@ const HundiCountTab: React.FC = () => {
       </div>
 
       <div>
-        <label className="text-xs text-content-muted">Notes</label>
+        <label className="text-xs text-content-muted">{tLang('common.notes')}</label>
         <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
@@ -440,18 +440,18 @@ const EightyGRegisterTab: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="text-center text-content-muted text-sm py-8">Loading...</div>
+        <div className="text-center text-content-muted text-sm py-8">{tLang('common.loading')}</div>
       ) : (
         <div className="bg-surface rounded-xl border border-border overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-surface-subtle">
               <tr>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Receipt</th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Date</th>
+                <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.date')}</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Donor</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">PAN</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-content-muted">Head</th>
-                <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">Amount</th>
+                <th className="text-right px-3 py-2 text-xs font-semibold text-content-muted">{tLang('common.amount')}</th>
               </tr>
             </thead>
             <tbody>

@@ -100,7 +100,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
-          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('btn.close')}</Button>
           <Button variant="primary" size="sm" onClick={handlePrintLabels} className="gap-1.5">
             <Printer className="w-3.5 h-3.5" />
             <span>{tLang('common.print')}</span>

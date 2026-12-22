@@ -135,7 +135,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               title: "Priest's Daily List",
               subtitle: "Today's booked sevas, tokens, gothra and sankalpa",
               icon: ScrollText,
-              handler: () => onSelectView('temple_priests_list'),
+              handler: () => onSelectView('temple_priest_list'),
             },
             {
               id: 'nav-temple-reports',

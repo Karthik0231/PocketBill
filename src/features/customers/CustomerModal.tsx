@@ -37,6 +37,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
 
   const [showBillingDetails, setShowBillingDetails] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [dirty, setDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -58,8 +59,13 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
       });
       setShowBillingDetails(false);
     }
+    setDirty(false);
     setErrors({});
   }, [customerToEdit, isOpen]);
+
+  const dismiss = () => {
+    if (!isSaving && (!dirty || window.confirm(tLang('form.discard')))) onClose();
+  };
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -86,11 +92,11 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={dismiss}
       title={customerToEdit ? `${tLang('btn.edit')} ${tDomain('customer')}` : `${tLang('btn.add')} ${tDomain('customer')}`}
       maxWidth="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onChange={() => setDirty(true)} onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Essential Primary Fields */}
         <div className="space-y-3.5">
           <Input
@@ -99,12 +105,15 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             error={errors.name}
+            required
+            autoComplete="name"
             autoFocus
           />
 
           <Input
             label={tLang('customer.phone')}
             type="tel"
+            autoComplete="tel"
             placeholder="e.g. 9822001122"
             value={formData.phone || ''}
             onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -163,6 +172,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
               <Input
                 label={tLang('settings.email')}
                 type="email"
+                autoComplete="email"
                 placeholder="e.g. rajesh@example.com"
                 value={formData.email || ''}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -205,8 +215,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         {activePack.customerFields && activePack.customerFields.length > 0 && (
           <div className="border-t border-border pt-3 space-y-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
-              {activePack.name} Details
-            </span>
+              {activePack.name}{tLang('common.details')}</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {activePack.customerFields.map((field) => {
                 const val = formData.domainFields?.[field.key] ?? '';
@@ -255,7 +264,7 @@ export const CustomerModal: React.FC<CustomerModalProps> = ({
         )}
 
         <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <Button type="button" variant="outline" size="sm" onClick={dismiss}>
             {tLang('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSaving}>

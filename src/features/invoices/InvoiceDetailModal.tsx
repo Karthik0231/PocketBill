@@ -129,7 +129,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs text-neutral-500">Status:</span>
             {invoice.status === 'cancelled' ? (
-              <Badge variant="danger" size="sm">Cancelled</Badge>
+              <Badge variant="danger" size="sm">{tLang('invoices.cancelled')}</Badge>
             ) : invoice.paymentStatus === 'paid' ? (
               <Badge variant="success" size="sm">Paid</Badge>
             ) : invoice.paymentStatus === 'partially_paid' ? (
@@ -175,7 +175,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 <th className="p-2.5 text-right">Qty</th>
                 <th className="p-2.5 text-right">Price</th>
                 <th className="p-2.5 text-right">GST</th>
-                <th className="p-2.5 text-right">Total</th>
+                <th className="p-2.5 text-right">{tLang('common.total')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

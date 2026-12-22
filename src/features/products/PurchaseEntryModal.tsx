@@ -314,7 +314,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         </div>
 
         <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('btn.close')}</Button>
         </div>
       </div>
     </Modal>

@@ -338,7 +338,7 @@ Phone: ${settings.business.phone}`;
                 size="sm"
                 onClick={() => setShowCollectForm(false)}
               >
-                {tLang('common.cancel')}
+                {tLang('btn.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -346,7 +346,7 @@ Phone: ${settings.business.phone}`;
                 disabled={isSubmitting || collectAmountRupees <= 0}
                 className="bg-brand-700 hover:bg-brand-800 text-white"
               >
-                {tLang('common.save')}
+                {tLang('btn.save')}
               </Button>
             </div>
           </form>
@@ -424,9 +424,7 @@ Phone: ${settings.business.phone}`;
         </div>
 
         <div className="pt-2 flex justify-end border-t border-border">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('btn.close')}</Button>
         </div>
       </div>
     </Modal>

@@ -390,7 +390,7 @@ export const SevaBookingView: React.FC = () => {
             <div className="mt-2 grid grid-cols-3 gap-2">
               <div>
                 <label className="text-xs text-content-muted">{tLang('temple.gothra')}</label>
-                <Combobox options={GOTHRA_LIST} value={gothra} onChange={setGothra} placeholder="Gothra" />
+                <Combobox options={GOTHRA_LIST} value={gothra} onChange={setGothra} placeholder={tLang('temple.gothra')} />
               </div>
               <div>
                 <label className="text-xs text-content-muted">{tLang('temple.nakshatra')}</label>
@@ -398,7 +398,7 @@ export const SevaBookingView: React.FC = () => {
               </div>
               <div>
                 <label className="text-xs text-content-muted">{tLang('temple.rashi')}</label>
-                <Combobox options={RASHI_LIST} value={rashi} onChange={setRashi} placeholder="Rashi" />
+                <Combobox options={RASHI_LIST} value={rashi} onChange={setRashi} placeholder={tLang('temple.rashi')} />
               </div>
             </div>
             <div className="mt-2">
@@ -438,7 +438,7 @@ export const SevaBookingView: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-content-muted">Date</label>
+                <label className="text-xs text-content-muted">{tLang('common.date')}</label>
                 <input
                   type="date"
                   className="mt-0.5 w-full px-2.5 py-1.5 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
@@ -570,7 +570,7 @@ export const SevaBookingView: React.FC = () => {
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-content">{tLang('temple.today_bookings')}</h3>
-            <span className="text-xs text-content-muted">{todayBookings.filter((b) => b.status === 'booked').length} active</span>
+            <span className="text-xs text-content-muted">{todayBookings.filter((b) => b.status === 'booked').length}{tLang('common.active')}</span>
           </div>
           <div className="space-y-2 max-h-[70vh] overflow-y-auto pr-1">
             {todayBookings.length === 0 ? (
@@ -685,15 +685,11 @@ export const SevaBookingView: React.FC = () => {
               <button
                 onClick={handleCancel}
                 className="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold"
-              >
-                Confirm
-              </button>
+              >{tLang('btn.confirm')}</button>
               <button
                 onClick={() => { setCancelModal(null); setCancelReason(''); }}
                 className="flex-1 py-2 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle"
-              >
-                Back
-              </button>
+              >{tLang('btn.back')}</button>
             </div>
           </div>
         </div>

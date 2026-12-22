@@ -91,31 +91,6 @@ interface RawBillItem {
   packSize?: number;
 }
 
-const getCategoryGlyph = (category: string) => {
-  const cat = (category || '').toLowerCase();
-  if (cat.includes('coffee') || cat.includes('tea') || cat.includes('beverage') || cat.includes('drink')) {
-    return { bg: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300', label: 'BV' };
-  }
-  if (cat.includes('spice') || cat.includes('masala') || cat.includes('chilli') || cat.includes('turmeric')) {
-    return { bg: 'bg-rose-100 text-rose-900 dark:bg-rose-950/60 dark:text-rose-300', label: 'SP' };
-  }
-  if (cat.includes('dairy') || cat.includes('milk') || cat.includes('ghee') || cat.includes('butter')) {
-    return { bg: 'bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300', label: 'DY' };
-  }
-  if (cat.includes('snack') || cat.includes('namkeen') || cat.includes('biscuit') || cat.includes('sweet') || cat.includes('chocolate')) {
-    return { bg: 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-300', label: 'SN' };
-  }
-  if (cat.includes('dry fruit') || cat.includes('almond') || cat.includes('cashew') || cat.includes('nut')) {
-    return { bg: 'bg-amber-100 text-amber-950 dark:bg-amber-950/60 dark:text-amber-200', label: 'DF' };
-  }
-  if (cat.includes('personal') || cat.includes('soap') || cat.includes('shampoo')) {
-    return { bg: 'bg-purple-100 text-purple-900 dark:bg-purple-950/60 dark:text-purple-300', label: 'PC' };
-  }
-  if (cat.includes('household') || cat.includes('clean') || cat.includes('detergent')) {
-    return { bg: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-300', label: 'HC' };
-  }
-  return { bg: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300', label: 'GR' };
-};
 
 export const BillingView: React.FC<BillingViewProps> = ({
   isQuickBill,
@@ -1455,7 +1430,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   const isLowStock =
                     p.trackInventory && p.stockQuantity > 0 && p.stockQuantity <= (p.lowStockThreshold ?? 5);
                   const canAdd = !isOutOfStock || settings.billing.allowNegativeStock;
-                  const glyph = getCategoryGlyph(p.category);
 
                   return (
                     <button
@@ -1463,7 +1437,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       type="button"
                       disabled={!canAdd}
                       onClick={() => handleAddProduct(p)}
-                      className={`relative p-3 sm:p-4 rounded-2xl border text-left flex flex-col justify-between transition-all group min-w-0 min-h-36 ${
+                      className={`relative p-3 rounded-md border text-left flex flex-col justify-between transition-colors group min-w-0 min-h-28 ${
                         cartItem
                           ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/60 ring-2 ring-emerald-500 shadow-sm'
                           : 'border-border bg-surface-raised hover:border-emerald-400 dark:hover:border-emerald-500 hover:shadow-sm'
@@ -1471,19 +1445,15 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     >
                       {/* Cart Quantity Badge if in cart */}
                       {cartItem && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-sm">
-                          {cartItem.quantity} in bill
+                        <span className="absolute bottom-2 right-2 bg-emerald-700 text-white font-bold text-[11px] px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-sm">
+                          ×{cartItem.quantity}
                         </span>
                       )}
 
                       <div className="space-y-1.5">
                         {/* Avatar & Stock Status */}
                         <div className="flex items-center justify-between">
-                          <span
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm shadow-sm ${glyph.bg}`}
-                          >
-                            {glyph.label}
-                          </span>
+                          <span className="truncate pr-2 text-xs font-medium text-content-muted">{p.category}</span>
 
                           {/* Stock status indicator pill */}
                           {p.trackInventory ? (
@@ -1529,7 +1499,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   const cartItem = billItems.find((it) => it.productId === p.id);
                   const isOutOfStock = p.trackInventory && p.stockQuantity <= 0;
                   const canAdd = !isOutOfStock || settings.billing.allowNegativeStock;
-                  const glyph = getCategoryGlyph(p.category);
 
                   return (
                     <div
@@ -1539,11 +1508,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 ${glyph.bg}`}
-                        >
-                          {glyph.label}
-                        </span>
+
                         <div className="truncate">
                           <span className="font-semibold text-xs sm:text-sm text-content block truncate">
                             {p.name}
@@ -1636,7 +1601,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
             <span className="text-xs text-neutral-500 font-semibold shrink-0">
               {isInterState ? (
-                <Badge variant="warning" size="xs">IGST</Badge>
+                <Badge variant="warning" size="xs">{tLang('pos.igst')}</Badge>
               ) : (
                 <Badge variant="brand" size="xs">CGST+SGST</Badge>
               )}
@@ -2286,7 +2251,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
               <span className="font-semibold text-content">{formatCurrency(computedInvoice.taxTotalPaise)}</span>
             </div>
             <div className="p-3 rounded-xl bg-accent text-accent-text flex justify-between items-center font-bold">
-              <span>Grand Total</span>
+              <span>{tLang('pos.grand_total')}</span>
               <span className="text-xl tabular-nums">
                 {formatCurrency(computedInvoice.grandTotalPaise)}
               </span>
@@ -2303,9 +2268,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             }}
             disabled={billItems.length === 0}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12"
-          >
-            Proceed to Payment [F8]
-          </Button>
+          >{tLang('pos.proceed_payment')}</Button>
         </div>
       </BottomSheet>
 

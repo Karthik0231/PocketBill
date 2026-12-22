@@ -95,7 +95,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
                 value={form.phone || ''} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             </div>
             <div>
-              <label className="text-xs text-content-muted">Email</label>
+              <label className="text-xs text-content-muted">{tLang('settings.email')}</label>
               <input type="email" className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.email || ''} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} />
             </div>
@@ -120,7 +120,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
                 value={form.anniversary || ''} onChange={(e) => setForm((p) => ({ ...p, anniversary: e.target.value }))} />
             </div>
             <div>
-              <label className="text-xs text-content-muted">Address</label>
+              <label className="text-xs text-content-muted">{tLang('customer.address')}</label>
               <input className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
                 value={form.address || ''} onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))} />
             </div>
@@ -140,8 +140,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-content-muted uppercase tracking-wide">{tLang('temple.family_members')}</label>
               <button onClick={addFamilyMember} className="flex items-center gap-1 text-xs text-accent font-semibold">
-                <Plus className="w-3 h-3" /> Add
-              </button>
+                <Plus className="w-3 h-3" />{tLang('salon.add_stylist')}</button>
             </div>
             {(form.familyMembers || []).map((m, i) => (
               <div key={i} className="bg-surface-subtle rounded-lg p-2 mb-2 grid grid-cols-3 gap-2 items-center">
@@ -186,9 +185,7 @@ const DevoteeDrawer: React.FC<DevoteeDrawerProps> = ({ devotee, onClose, onSave 
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
             <button onClick={onClose}
-              className="px-4 py-2.5 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle">
-              Close
-            </button>
+              className="px-4 py-2.5 rounded-lg border border-border text-content text-sm font-medium hover:bg-surface-subtle">{tLang('btn.close')}</button>
           </div>
         </div>
       </div>
@@ -266,7 +263,7 @@ export const DevoteeView: React.FC = () => {
           <input type="tel" className="w-36 px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
             placeholder="Phone" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
           <button onClick={handleAddNew}
-            className="px-4 py-2 rounded-lg bg-accent text-accent-text text-sm font-bold hover:opacity-90">Add</button>
+            className="px-4 py-2 rounded-lg bg-accent text-accent-text text-sm font-bold hover:opacity-90">{tLang('salon.add_stylist')}</button>
         </div>
       )}
 
@@ -277,7 +274,7 @@ export const DevoteeView: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="text-center text-content-muted text-sm py-8">Loading...</div>
+        <div className="text-center text-content-muted text-sm py-8">{tLang('common.loading')}</div>
       ) : (
         <div className="space-y-1">
           {filtered.map((d) => (
@@ -292,7 +289,7 @@ export const DevoteeView: React.FC = () => {
               </div>
               <div className="text-right shrink-0">
                 <p className="text-xs font-medium text-content">{formatPaiseToRupeeString(d.totalDonationsPaise)}</p>
-                <p className="text-[10px] text-content-muted">total</p>
+                <p className="text-[10px] text-content-muted">{tLang('common.total')}</p>
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-content-muted shrink-0" />
             </button>

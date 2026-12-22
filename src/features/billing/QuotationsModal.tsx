@@ -109,7 +109,7 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
         )}
 
         <div className="flex justify-end pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>{tLang('common.close')}</Button>
+          <Button variant="outline" size="sm" onClick={onClose}>{tLang('btn.close')}</Button>
         </div>
       </div>
     </Modal>
