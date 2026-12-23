@@ -1,3 +1,4 @@
+import { branch } from '@/lib/database/branch';
 import { Search } from 'lucide-react';
 import React from 'react';
 import {
@@ -134,7 +135,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
                 </span>
                 <span className="text-[10px] text-content-muted font-semibold uppercase tracking-wider flex items-center gap-1.5 mt-0.5 truncate">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <span className="truncate">{settings.billing?.industry || 'Store'}</span>
+                  <span className="truncate">{branch} · {settings.billing?.industry || tLang('settings.tab_business')}</span>
                 </span>
               </div>
             </button>

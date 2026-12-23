@@ -1,3 +1,4 @@
+import { scoped } from '@/lib/database/branch';
 import { useAuth } from '@/context/AuthContext';
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useSettings } from './context/SettingsContext';
@@ -596,7 +597,7 @@ export const App: React.FC = () => {
         onNewBill={startNewBill}
         onAddProductToBill={(product) => {
           try {
-            sessionStorage.setItem('pb_pending_product', JSON.stringify(product));
+            sessionStorage.setItem(scoped('pb_pending_product'), JSON.stringify(product));
           } catch {}
           window.dispatchEvent(new CustomEvent('pocketbill:add-product', { detail: product }));
           navigateTo('billing');

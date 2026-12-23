@@ -1,7 +1,9 @@
+import { branch, scoped } from '@/lib/database/branch';
 import { db } from '../database/db';
 import { auditBackupPerformed, auditRestorePerformed } from '../security/permissions';
 
 export interface BackupData {
+  branch?: string;
   version: number;
   exportedAt: string;
   pocketBillVersion: string;
@@ -16,7 +18,7 @@ export interface BackupPreview {
 }
 
 export const SAFETY_SNAPSHOT_KEY = 'pocketbill_pre_restore_snapshot';
-export const SAFETY_SNAPSHOT_DB_NAME = 'PocketBill_SafetySnapshots';
+export const SAFETY_SNAPSHOT_DB_NAME = scoped('PocketBill_SafetySnapshots');
 export const SAFETY_SNAPSHOT_STORE_NAME = 'snapshots';
 
 /**
@@ -116,7 +118,7 @@ export async function exportDatabaseToJson(chunkSize = 1000): Promise<string> {
 
   // Header chunk
   const chunks: string[] = [
-    `{\n  "version": ${db.verno},\n  "pocketBillVersion": "2.0.0",\n  "exportedAt": "${exportedAt}",\n  "data": {\n`,
+    `{\n  "branch": "${branch}",\n  "version": ${db.verno},\n  "pocketBillVersion": "2.0.0",\n  "exportedAt": "${exportedAt}",\n  "data": {\n`,
   ];
 
   if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) throw new RangeError('Invalid backup batch size');
@@ -185,6 +187,7 @@ export async function inspectBackupPreview(jsonContent: string): Promise<{
   let parsed: any;
   try {
     parsed = JSON.parse(jsonContent);
+    if ((parsed?.branch ?? 'MAIN') !== branch) return { success: false, message: 'Branch mismatch' };
   } catch (e: any) {
     return { success: false, message: `Failed to parse backup JSON: ${e?.message || 'Invalid format'}` };
   }
@@ -230,7 +233,7 @@ export async function inspectBackupPreview(jsonContent: string): Promise<{
 
 /**
  * Creates and stores an emergency pre-restore snapshot in a separate local IndexedDB store
- * ('PocketBill_SafetySnapshots') AND returns the JSON string so callers can offer a downloaded file.
+ * for this branch AND returns the JSON string so callers can offer a downloaded file.
  * Safely handles snapshots larger than 10 MB without localStorage 5MB quota errors.
  */
 export async function createPreRestoreSafetySnapshot(): Promise<string> {
@@ -261,6 +264,7 @@ export async function restoreDatabaseAtomically(
   chunkSize = 1000,
   onProgress?: RestoreProgressCallback
 ): Promise<{ success: boolean; message: string }> {
+  if ((backup.branch ?? 'MAIN') !== branch) return { success: false, message: 'Branch mismatch' };
   if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) return { success: false, message: 'Invalid restore batch size' };
   const tableNames = getRegisteredTableNames();
   const allTables = tableNames.map((name) => db.table(name));

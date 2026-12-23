@@ -1,3 +1,4 @@
+import { scoped } from '@/lib/database/branch';
 import { consumeRecipe } from '@/lib/calculations/recipe';
 import { getExpiryAlertLevel } from '@/lib/domain-packs/pharmacy-pack';
 import type { CheckoutSource } from '@/types/models';
@@ -564,9 +565,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
   useEffect(() => {
     if (!draftReady) return;
     try {
-      const pending = sessionStorage.getItem('pb_pending_product');
+      const pending = sessionStorage.getItem(scoped('pb_pending_product'));
       if (pending) {
-        sessionStorage.removeItem('pb_pending_product');
+        sessionStorage.removeItem(scoped('pb_pending_product'));
         const product = JSON.parse(pending) as Product;
         addProductRef.current(product);
       }
@@ -575,7 +576,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
     const onAddProductEvent = (e: Event) => {
       const custom = e as CustomEvent<Product>;
       if (custom.detail) {
-        try { sessionStorage.removeItem('pb_pending_product'); } catch {}
+        try { sessionStorage.removeItem(scoped('pb_pending_product')); } catch {}
         addProductRef.current(custom.detail);
       }
     };

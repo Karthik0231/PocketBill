@@ -102,10 +102,10 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
         </div>
 
         <Input
-          label={`Adjustment Quantity (${product.unit}) *`}
+          label={uiText('ui.quantity') + ' (' + product.unit + ')'}
           type="number"
-          step="any"
-          min="0.01"
+          step="0.0001"
+          min="0.0001" max={type === 'damage' ? product.stockQuantity : undefined}
           value={quantity}
           onChange={(e) => setQuantity(parseFloat(e.target.value) || 0)}
           autoFocus
@@ -120,7 +120,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
 
         <Input
           label={uiText('ui.adjustment_reason_note')}
-          placeholder={uiText('ui.e_g_stock_shipment_received_supplier_invoice')}
+          placeholder={type === 'damage' ? uiText('loss.title') : uiText('ui.e_g_stock_shipment_received_supplier_invoice')}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -130,7 +130,7 @@ export const StockAdjustModal: React.FC<StockAdjustModalProps> = ({
             {uiText('btn.cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={isSubmitting || quantity <= 0}>
-            {isSubmitting ? 'Updating...' : 'Confirm Adjustment'}
+            {isSubmitting ? uiText('common.loading') : uiText('btn.confirm')}
           </Button>
         </div>
       </form>

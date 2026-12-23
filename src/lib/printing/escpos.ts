@@ -86,7 +86,7 @@ export class EscPosBuilder {
       this.line(leftClean + ' '.repeat(spaceNeeded) + rightClean);
     } else {
       for (const line of wrapText(leftClean, maxCols)) this.line(line);
-      this.line(rightClean.padStart(maxCols));
+      for (const line of wrapText(rightClean, maxCols)) this.line(line.padStart(maxCols));
     }
     return this;
   }
@@ -146,6 +146,16 @@ export function wrapText(text: string, maxLen: number): string[] {
 /**
  * Generate binary ESC/POS receipt commands for 58mm (32 cols) or 80mm (48 cols)
  */
+function printName(builder: EscPosBuilder, name: string, cols: number) {
+  const clean = name.replace(/₹/g, 'Rs.');
+  const wide = clean.length <= cols / 2;
+  if (wide) builder.doubleSize(true);
+  else builder.doubleHeight(true);
+  builder.bold(true);
+  for (const line of wrapText(clean, cols)) builder.line(line);
+  builder.doubleHeight(false).doubleSize(false).bold(false);
+}
+
 export function encodeEscPosReceipt(
   invoice: Invoice,
   business: BusinessProfile,
@@ -167,15 +177,15 @@ export function encodeEscPosReceipt(
   }
 
   if (printerSettings.showBusinessName) {
-    builder.doubleSize(true).bold(true).line(business.name).doubleSize(false).bold(false);
+    printName(builder, business.name, cols);
   }
 
   if (business.tagline) {
-    builder.line(business.tagline);
+    for (const line of wrapText(business.tagline.replace(/₹/g, 'Rs.'), cols)) builder.line(line);
   }
 
   if (printerSettings.showContactDetails) {
-    if (business.address) builder.line(business.address);
+    if (business.address) for (const line of wrapText(business.address.replace(/₹/g, 'Rs.'), cols)) builder.line(line);
     if (business.phone) builder.line(`Ph: ${business.phone}`);
   }
 
@@ -302,7 +312,7 @@ export function encodeEscPosReceipt(
   builder.feed(1);
   builder.align('center');
   if (printerSettings.footerMessage) {
-    builder.line(printerSettings.footerMessage);
+    for (const line of wrapText(printerSettings.footerMessage.replace(/₹/g, 'Rs.'), cols)) builder.line(line);
   }
   if (invoiceSettings.termsAndConditions) {
     for (const line of wrapText(invoiceSettings.termsAndConditions, cols)) builder.line(line);
@@ -334,19 +344,19 @@ export function encodeEscPosTestReceipt(
   const builder = new EscPosBuilder().init();
 
   builder.align('center');
-  builder.doubleSize(true).bold(true).line(business.name || 'PocketBill Store').doubleSize(false).bold(false);
+  printName(builder, business.name || 'PocketBill', cols);
   builder.feed(1);
 
   builder.bold(true).line('*** PRINTER TEST RECEIPT ***').bold(false);
-  builder.line(`Configured: ${printerSettings.paperWidth} | ${printerSettings.connectionType.toUpperCase()}`);
+  for (const line of wrapText(`Configured: ${printerSettings.paperWidth} | ${printerSettings.connectionType.toUpperCase()}`.replace(/₹/g, 'Rs.'), cols)) builder.line(line);
   builder.line(new Date().toLocaleString('en-IN'));
   builder.divider(cols, '-');
 
   builder.align('left');
-  builder.line('Hardware Connection: ACTIVE');
-  builder.line(`Printer Name: ${printerSettings.printerName}`);
+  builder.line('ESC/POS');
+  for (const line of wrapText(`Printer Name: ${printerSettings.printerName}`.replace(/₹/g, 'Rs.'), cols)) builder.line(line);
   builder.line('Character Width Test:');
-  builder.line('1234567890'.repeat(Math.floor(cols / 10)));
+  builder.line('1234567890'.repeat(Math.ceil(cols / 10)).slice(0, cols));
   builder.divider(cols, '-');
 
   builder.justifyLine('Sample Item A (1x)', 'Rs.150.00', cols);
@@ -357,8 +367,8 @@ export function encodeEscPosTestReceipt(
 
   builder.feed(1);
   builder.align('center');
-  builder.line('Test Print Successful!');
-  builder.line('PocketBill is ready for instant billing.');
+  builder.line('|' + '-'.repeat(cols - 2) + '|');
+  builder.line('PocketBill POS');
 
   builder.feed(3);
   if (printerSettings.autoCut) {

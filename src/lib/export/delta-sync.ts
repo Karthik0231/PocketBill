@@ -1,7 +1,9 @@
+import { branch, scoped } from '@/lib/database/branch';
 import { db } from '@/lib/database/db';
 import { Invoice, CreditNote, Quotation, PurchaseEntry, Customer, Product } from '@/types/models';
 
 export interface DeltaSyncPayload {
+  branch?: string;
   format: 'pocketbill_delta_sync_v1';
   exportedAt: string;
   sinceDate: string;
@@ -44,7 +46,7 @@ export async function exportDeltaSyncPackage(
   }
 
   return {
-    productRefs,
+    branch, productRefs,
     format: 'pocketbill_delta_sync_v1',
     exportedAt: new Date().toISOString(),
     sinceDate,
@@ -64,7 +66,7 @@ export async function mergeDeltaSyncPackage(payload: DeltaSyncPayload): Promise<
   purchasesAdded: number;
   customersAdded: number;
 }> {
-  if (payload?.format !== 'pocketbill_delta_sync_v1') {
+  if ((payload?.branch ?? 'MAIN') !== branch || payload?.format !== 'pocketbill_delta_sync_v1') {
     throw new Error('Invalid delta sync package format.');
   }
 
@@ -171,7 +173,7 @@ export async function mergeDeltaSyncPackage(payload: DeltaSyncPayload): Promise<
 
   if (typeof BroadcastChannel !== 'undefined') {
     try {
-      const ch = new BroadcastChannel('pocketbill_sync');
+      const ch = new BroadcastChannel(scoped('pocketbill_sync'));
       ch.postMessage({ type: 'delta_merged', timestamp: new Date().toISOString() });
       ch.close();
     } catch {}

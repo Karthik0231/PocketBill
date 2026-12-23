@@ -194,7 +194,13 @@ describe('Printer Service & ESC/POS Protocol Tests', () => {
     expect(text).toContain('*** PRINTER TEST RECEIPT ***');
     expect(text).toContain('Character Width Test');
     expect(text).toContain('TEST TOTAL:');
-    expect(text).toContain('Test Print Successful!');
+    for (const paperWidth of ['58mm', '80mm'] as const) {
+      const columns = paperWidth === '58mm' ? 32 : 48;
+      const bytes = encodeEscPosTestReceipt(mockBusiness, { ...DEFAULT_PRINTER_SETTINGS, paperWidth });
+      const output = new TextDecoder().decode(bytes);
+      expect(output).toContain('1234567890'.repeat(5).slice(0, columns) + '\n');
+      expect(output).toContain('|' + '-'.repeat(columns - 2) + '|');
+    }
   });
 
   it('handles large bills with 100 items without memory or buffer issues', () => {

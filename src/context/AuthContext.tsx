@@ -1,3 +1,4 @@
+import { scoped } from '@/lib/database/branch';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { db } from '@/lib/database/db';
 import { StaffUser, UserRole, SecuritySettings } from '@/types/auth';
@@ -27,14 +28,15 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<StaffUser | null>(null);
-  const [isLocked, setIsLocked] = useState(false);
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings>(() => {
     try {
-      const saved = localStorage.getItem('pocketbill_security_settings');
+      const saved = localStorage.getItem(scoped('pocketbill_security_settings'));
       if (saved) return JSON.parse(saved);
     } catch {}
     return DEFAULT_SECURITY_SETTINGS;
   });
+
+  const [isLocked, setIsLocked] = useState(securitySettings.pinLockEnabled);
 
   // Load default owner on initial mount
   useEffect(() => {
@@ -54,14 +56,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.error('Failed to initialize staff user:', err);
       }
     }
-    initUser();
+    if (!securitySettings.pinLockEnabled) initUser();
   }, []);
 
   const updateSecuritySettings = useCallback((updates: Partial<SecuritySettings>) => {
     setSecuritySettings((prev) => {
       const next = { ...prev, ...updates };
       try {
-        localStorage.setItem('pocketbill_security_settings', JSON.stringify(next));
+        localStorage.setItem(scoped('pocketbill_security_settings'), JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -86,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         if (!db.staffUsers) return { success: true };
-        const staff = await db.staffUsers.where('isActive').equals(1 as any).toArray();
+        const staff = await db.staffUsers.filter(user => !!user.isActive).toArray();
 
         // Check if any active staff member matches this PIN
         for (const user of staff) {

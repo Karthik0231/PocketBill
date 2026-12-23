@@ -1,3 +1,5 @@
+import { branch } from '@/lib/database/branch';
+import { BranchPanel } from './BranchPanel';
 import { exportArchive, inspectArchive, restoreArchive } from '@/lib/export/large-backup';
 import { auditBackupPerformed } from '@/lib/security/permissions';
 import { Modal } from '@/components/ui/Modal';
@@ -288,7 +290,7 @@ export const SettingsView: React.FC = () => {
     try {
       const file = await exportArchive();
       const now = new Date().toISOString();
-      downloadFile(file, 'PocketBill_' + now.slice(0, 10) + '.pbar', file.type);
+      downloadFile(file, 'PocketBill_' + branch + '_' + now.slice(0, 10) + '.pbar', file.type);
       await db.settings.update('current', { lastBackupAt: now });
       auditBackupPerformed('PocketBill archive');
       showToast(tLang('ui.local_database_backup_exported_successfully'), 'success');
@@ -303,7 +305,7 @@ export const SettingsView: React.FC = () => {
     try {
       const json = await exportDatabaseToJson();
       const dateStr = new Date().toISOString().split('T')[0];
-      downloadFile(json, `PocketBill_Backup_${dateStr}.json`, 'application/json');
+      downloadFile(json, `PocketBill_${branch}_Backup_${dateStr}.json`, 'application/json');
       showToast(tLang('ui.backup_json_downloaded_successfully'), 'success');
       loadStorageMetrics();
     } catch (e: any) {
@@ -398,7 +400,7 @@ export const SettingsView: React.FC = () => {
       // 1. Create emergency safety snapshot in separate local store and offer download
       const snapshot = await exportArchive();
       await saveSafetySnapshotToStore(snapshot);
-      downloadFile(snapshot, 'PocketBill_SafetySnapshot_' + Date.now() + '.pbar', snapshot.type);
+      downloadFile(snapshot, 'PocketBill_SafetySnapshot_' + branch + '_' + Date.now() + '.pbar', snapshot.type);
 
       const res = pendingBackupData instanceof File
         ? await restoreArchive(pendingBackupData, setRestoreProgress).then(() => ({ success: true, message: tLang('notice.restored') }))
@@ -541,7 +543,8 @@ export const SettingsView: React.FC = () => {
         {activeTab === 'business' && (
           <div className="space-y-4">
 
-            <h3 className="pb-section-title pb-3 border-b border-border">
+            <BranchPanel dirty={JSON.stringify(formData) !== JSON.stringify(settings)} />
+                <h3 className="pb-section-title pb-3 border-b border-border">
 
               {tLang('settings.tab_business')}
             </h3>
@@ -1460,7 +1463,7 @@ export const SettingsView: React.FC = () => {
                     try {
                       const saved = await getSafetyArchive();
                       if (!saved) throw new Error();
-                      downloadFile(saved.data, 'PocketBill_SafetySnapshot_' + saved.createdAt.slice(0, 10) + '.pbar', saved.data.type);
+                      downloadFile(saved.data, 'PocketBill_SafetySnapshot_' + branch + '_' + saved.createdAt.slice(0, 10) + '.pbar', saved.data.type);
                     } catch { showToast(tLang('archive.failure'), 'error'); }
                   }}>
                     <Download size={15} /> {tLang('archive.snapshot')} · {new Date(safetyDate).toLocaleString()}
@@ -1497,11 +1500,11 @@ export const SettingsView: React.FC = () => {
                     size="sm"
                     fullWidth
                     onClick={async () => {
-                      const today = new Date().toISOString().split('T')[0];
+                      const today = new Date().toLocaleDateString('sv-SE');
                       const pkg = await exportDeltaSyncPackage(today, settings.business.name || 'Counter');
                       downloadFile(
                         JSON.stringify(pkg, null, 2),
-                        `PocketBill_CounterSync_${today}.json`,
+                        `PocketBill_${branch}_CounterSync_${today}.json`,
                         'application/json'
                       );
                       showToast(`${tLang('notice.bills_exported_for_synchronization')}: ${pkg.invoices.length}`, 'success');

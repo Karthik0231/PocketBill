@@ -1,3 +1,4 @@
+import { branch } from '../database/branch';
 import Dexie from 'dexie';
 import { db } from '../database/db';
 import type { BackupPreview, RestoreProgressCallback } from './json-backup';
@@ -10,6 +11,7 @@ interface Block {
   digest: string;
 }
 interface Manifest {
+  branch?: string;
   format: 'PocketBill/1';
   version: number;
   exportedAt: string;
@@ -29,7 +31,7 @@ async function digest(data: ArrayBuffer) {
 // Blobs can be backed by disk. No single string or ArrayBuffer contains the entire archive.
 export async function exportArchive() {
   const manifest: Manifest = {
-    format: 'PocketBill/1', version: db.verno, exportedAt: new Date().toISOString(), counts: {}, blocks: [],
+    branch, format: 'PocketBill/1', version: db.verno, exportedAt: new Date().toISOString(), counts: {}, blocks: [],
   };
   const parts: Blob[] = [];
   await db.transaction('r', db.tables, async () => {
@@ -63,7 +65,7 @@ async function readManifest(file: Blob): Promise<Manifest> {
   const size = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0);
   if (!size || size > maxBlock || size + 4 > file.size) throw invalid();
   const info: Manifest = JSON.parse(await file.slice(4, size + 4).text());
-  if (info.format !== 'PocketBill/1' || info.version !== db.verno || !Array.isArray(info.blocks) ||
+  if ((info.branch ?? 'MAIN') !== branch || info.format !== 'PocketBill/1' || info.version !== db.verno || !Array.isArray(info.blocks) ||
       !Number.isFinite(Date.parse(info.exportedAt))) throw invalid();
   const totals = new Map(db.tables.map(table => [table.name, 0]));
   let bytes = size + 4;

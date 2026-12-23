@@ -284,6 +284,8 @@ export interface IndustryPreset {
 }
 
 export interface StockMovement {
+  lossCostPaise?: number;
+  unit?: string;
   id?: number;
   productId: number;
   productName: string;

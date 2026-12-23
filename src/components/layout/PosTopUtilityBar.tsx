@@ -1,3 +1,4 @@
+import { branch } from '@/lib/database/branch';
 import React, { useState, useEffect } from 'react';
 import {
   Search,
@@ -100,8 +101,8 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
       <header className="terminal-toolbar relative z-30 flex shrink-0 items-center gap-2 border-b border-border bg-surface-raised px-2 py-2 text-content sm:px-4">
         <button type="button" onClick={() => onSelectView('settings')} title={tLang('nav.settings')}
           className="flex min-w-0 items-center gap-2 text-left">
-          <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-surface-inverse text-xs font-semibold text-surface-raised">
-            {settings.business.name?.slice(0, 2).toUpperCase() || 'PB'}
+          <span aria-hidden="true" className="grid h-8 min-w-8 px-1 shrink-0 place-items-center rounded-md bg-surface-inverse text-xs font-semibold text-surface-raised">
+            {branch === 'MAIN' ? settings.business.name?.slice(0, 2).toUpperCase() || 'PB' : branch}
           </span>
           <span className="hidden max-w-40 truncate text-sm font-semibold sm:block">{settings.business.name || 'PocketBill'}</span>
         </button>

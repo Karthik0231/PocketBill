@@ -31,7 +31,7 @@ export const SecuritySettingsTab: React.FC = () => {
       showToast(tLang('ui.only_owner_or_manager_can_change_pin_lock_set'), 'error');
       return;
     }
-    if (!securitySettings.pinLockEnabled && staffUsers.length === 0) {
+    if (!securitySettings.pinLockEnabled && !staffUsers.some(s => s.isActive && s.role === 'owner' && s.pinSalt !== 'default_salt_owner')) {
       showToast(tLang('ui.add_at_least_one_staff_pin_before_enabling_pi'), 'warning');
       return;
     }
@@ -43,7 +43,7 @@ export const SecuritySettingsTab: React.FC = () => {
 
   const handleAddStaff = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isOwnerOrManager) {
+    if (!isOwnerOrManager || (newRole === 'owner' && !hasRole('owner'))) {
       showToast(tLang('ui.only_owner_or_manager_can_manage_staff_accoun'), 'error');
       return;
     }
@@ -78,7 +78,7 @@ export const SecuritySettingsTab: React.FC = () => {
   };
 
   const handleResetPin = async (staff: StaffUser) => {
-    if (!isOwnerOrManager) {
+    if (!isOwnerOrManager || (staff.role === 'owner' && !hasRole('owner'))) {
       showToast(tLang('ui.only_owner_or_manager_can_reset_staff_pins'), 'error');
       return;
     }
@@ -189,7 +189,7 @@ export const SecuritySettingsTab: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 {currentUser?.id !== s.id && (
-                  <Button size="xs" variant="outline" onClick={() => switchUser(s)}>
+                  <Button size="xs" variant="outline" onClick={() => securitySettings.pinLockEnabled ? lockScreen() : switchUser(s)}>
                     {tLang('ui.switch')}
                   </Button>
                 )}
@@ -220,7 +220,7 @@ export const SecuritySettingsTab: React.FC = () => {
               >
                 <option value="cashier">{tLang('ui.cashier_pos_khata')}</option>
                 <option value="manager">{tLang('ui.manager_reports_stock')}</option>
-                <option value="owner">{tLang('ui.owner_full_access')}</option>
+                {hasRole('owner') && <option value="owner">{tLang('ui.owner_full_access')}</option>}
               </select>
             </div>
             <Input

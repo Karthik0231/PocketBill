@@ -1,3 +1,4 @@
+import { catalogLabel } from '@/lib/domain-packs/catalog';
 import { RecipeEditor } from './RecipeEditor';
 import { DomainFields } from '@/components/ui/DomainFields';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -451,7 +452,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           )}
         </div>
 
-        <DomainFields fields={extraFields} values={formData.domainFields}
+        <DomainFields fields={extraFields.map(field => ({ ...field, label: catalogLabel(field, tLang) }))} values={formData.domainFields}
           onChange={(domainFields) => setFormData({ ...formData, domainFields })} />
 
         {/* Favorite & Active Toggles */}

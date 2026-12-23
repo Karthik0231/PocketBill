@@ -94,7 +94,7 @@ export function exportProductsToCsv(rows: Product[]): void {
 const csvType = 'text/csv;charset=utf-8;';
 const fileName = (kind: string) => 'PocketBill_' + kind + '_' + new Date().toISOString().slice(0, 10) + '.csv';
 
-function csvCell(value: unknown) {
+export function csvCell(value: unknown) {
   const text = String(value ?? '');
   if (typeof value !== 'string' || /^-?\d+(?:\.\d+)?$/.test(text)) return text;
   const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text;

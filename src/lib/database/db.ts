@@ -1,3 +1,4 @@
+import { scoped, branch } from '@/lib/database/branch';
 import Dexie, { Table } from 'dexie';
 import {
   AppSettings,
@@ -82,7 +83,7 @@ export class PocketBillDatabase extends Dexie {
   salonAppointments!: Table<SalonAppointment, number>;
 
   constructor() {
-    super('PocketBillDB');
+    super(scoped('PocketBillDB'));
 
     this.version(1).stores({
       products: '++id, name, sku, barcode, category, isActive, isFavorite, trackInventory, updatedAt',
@@ -594,26 +595,20 @@ export const db = new PocketBillDatabase();
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   id: 'current',
   business: {
-    name: 'Apollo Retail & Traders',
-    tagline: 'Premium Goods & Daily Essentials',
-    address: 'Shop No. 12, Commercial Plaza, M.G. Road',
-    phone: '+91 98765 43210',
-    email: 'contact@apolloretail.in',
-    gstin: '27AABCU9603R1ZM',
-    state: 'Maharashtra',
-    stateCode: '27',
-    bankDetails: {
-      bankName: 'HDFC Bank',
-      accountNumber: '50200012345678',
-      ifsc: 'HDFC0001234',
-      branch: 'M.G. Road Branch',
-      upiId: 'apolloretail@hdfcbank',
-    },
+    name: '',
+    tagline: '',
+    address: '',
+    phone: '',
+    email: '',
+    gstin: '',
+    state: '',
+    stateCode: '',
+    bankDetails: { bankName: '', accountNumber: '', ifsc: '', branch: '', upiId: '' },
     currencySymbol: '₹',
     financialYearStartMonth: 4,
   },
   invoice: {
-    prefix: 'PB-',
+    prefix: branch === 'MAIN' ? 'PB-' : branch + '-',
     nextNumber: 101,
     padLength: 4,
     invoiceFooterText: 'Thank you for your business! Please visit us again.',

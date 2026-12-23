@@ -1,9 +1,10 @@
+import { availablePortions, catalogLabel, duplicateDevice, recentSales } from '@/lib/domain-packs/catalog';
 import { getExpiryAlertLevel } from '@/lib/domain-packs/pharmacy-pack';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { Product } from '@/types/models';
-import { formatCurrency, formatPaiseToRupeeString, toRupees } from '@/lib/calculations/money';
+import { formatCurrency, formatPaiseToRupeeString, toPaise, toRupees } from '@/lib/calculations/money';
 import { ProductModal } from './ProductModal';
 import { StockAdjustModal } from './StockAdjustModal';
 import { ProductImportModal } from './ProductImportModal';
@@ -39,7 +40,7 @@ import {
 
 export const ProductsView: React.FC = () => {
   const { showToast } = useToast();
-  const { t, activePack } = useDomain();
+  const { t, activePack, overrides } = useDomain();
   const pharmacy = activePack.id === 'pharmacy-retail';
   const [expiryFilter, setExpiryFilter] = useState<'expired' | 'expiry' | null>(null);
   const { t: tLang } = useTranslation();
@@ -64,6 +65,18 @@ export const ProductsView: React.FC = () => {
   const products = catalogue ?? [];
   const tracksStock = products.some((product) => product.trackInventory);
 
+  const [inactiveDays, setInactiveDays] = useState(0);
+  const sales = useLiveQuery(async () => inactiveDays ? recentSales(inactiveDays) : undefined, [inactiveDays]);
+  const restaurant = activePack.id === 'restaurant-qsr';
+  const ingredients = useMemo(() => {
+    const index = new Map<number, Product>();
+    if (restaurant) for (const p of products) if (p.id) index.set(p.id, p);
+    return index;
+  }, [products, restaurant]);
+  const attributes = (activePack.productFields ?? []).filter(field => field.visible !== false &&
+    !overrides.hiddenProductFields.includes(field.key) &&
+    !['barcode', 'sku', 'hsnSac', 'mrp', 'costPrice', 'batchNumber'].includes(field.key));
+
   // Categories
   const categories = useMemo(() => {
     return ['all', ...Array.from(new Set(products.map((p) => p.category || 'General')))];
@@ -72,6 +85,8 @@ export const ProductsView: React.FC = () => {
   // Filtered dataset before table search/sort
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
+      if (inactiveDays && (sales?.days !== inactiveDays || !p.trackInventory || !p.isActive ||
+        p.stockQuantity <= 0 || sales.sold.has(p.id!))) return false;
       const matchesCategory = selectedCategory === 'all' || (p.category || 'General') === selectedCategory;
 
       let matchesStock = true;
@@ -88,27 +103,27 @@ export const ProductsView: React.FC = () => {
       }
       return matchesCategory && matchesStock;
     });
-  }, [products, selectedCategory, stockFilter, expiryFilter, pharmacy]);
+  }, [products, selectedCategory, stockFilter, expiryFilter, pharmacy, inactiveDays, sales]);
 
   const handleSaveProduct = async (productData: Partial<Product>) => {
     try {
       const now = new Date().toISOString();
-      if (editingProduct?.id) {
-        await db.products.update(editingProduct.id, {
-          ...productData,
-          updatedAt: now,
-        });
-        showToast(`${tLang('notice.updated')}: ${productData.name}`, 'success');
-      } else {
-        await db.products.add({
-          ...productData,
-          createdAt: now,
-          updatedAt: now,
-        } as Product);
-        showToast(`${tLang('notice.product_added')}: ${productData.name}`, 'success');
+      const saved = await db.transaction('rw', db.products, async () => {
+        if (activePack.id === 'electronics-mobile' && await duplicateDevice(productData, editingProduct?.id)) return false;
+        if (editingProduct?.id) {
+          if (!await db.products.update(editingProduct.id, { ...productData, updatedAt: now })) throw new Error();
+        } else {
+          await db.products.add({ ...productData, createdAt: now, updatedAt: now } as Product);
+        }
+        return true;
+      });
+      if (!saved) {
+        showToast(tLang('catalog.duplicate'), 'error');
+        return false;
       }
+      showToast(tLang(editingProduct?.id ? 'notice.updated' : 'notice.product_added') + ' · ' + productData.name, 'success');
     } catch (e: any) {
-      showToast('Error saving product: ' + e.message, 'error');
+      showToast(tLang('common.error'), 'error');
       return false;
     }
   };
@@ -136,6 +151,9 @@ export const ProductsView: React.FC = () => {
     await db.transaction('rw', db.products, db.stockMovements, async () => {
       const product = await db.products.get(id);
       if (!product) throw new Error(tLang('common.no_records'));
+      if (product.stockQuantity !== adjustingProduct.stockQuantity || product.unit !== adjustingProduct.unit ||
+          !Number.isFinite(delta) || !delta) throw new Error(tLang('loss.changed'));
+      const cost = product.costPricePaise ?? (product.costPrice == null ? undefined : toPaise(product.costPrice));
       const previousStock = product.stockQuantity;
       const newStock = Math.round((previousStock + delta) * 10000) / 10000;
       if (newStock < 0) throw new Error(tLang('checkout.stock', { name: product.name, available: previousStock }));
@@ -143,6 +161,8 @@ export const ProductsView: React.FC = () => {
       await db.products.update(id, { stockQuantity: newStock, updatedAt: date });
       await db.stockMovements.add({
         productId: id, productName: product.name, change: delta, previousStock, newStock, type, notes, date,
+        unit: product.unit,
+        lossCostPaise: type === 'damage' && cost != null ? Math.round(-delta * cost) : undefined,
       });
     });
 
@@ -215,6 +235,18 @@ export const ProductsView: React.FC = () => {
         </div>
       ),
     },
+    ...(restaurant ? [{
+      key: 'portions', header: tLang('catalog.portions'), sortable: true,
+      accessor: (p: Product) => availablePortions(p, ingredients) ?? '—',
+    }] : []),
+    ...attributes.map((field, index) => ({
+      key: 'domain_' + field.key, header: catalogLabel(field, tLang), sortable: true,
+      defaultVisible: index < (activePack.id === 'garments-apparel' ? 2 : 1) && !restaurant,
+      accessor: (p: Product) => {
+        const value = p.domainFields?.[field.key];
+        return typeof value === 'boolean' ? tLang(value ? 'catalog.yes' : 'catalog.no') : value ?? '';
+      },
+    })),
     ...(pharmacy ? [{
       key: 'batchNumber', header: tLang('service.batch'), sortable: true,
       accessor: (product: Product) => String(product.domainFields?.batchNumber ?? ''),
@@ -503,13 +535,27 @@ export const ProductsView: React.FC = () => {
         </div>}
       </div>}
 
-      {/* Advanced Reusable DataTable */}
+      {tracksStock && !restaurant && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-medium text-content-muted">{tLang('catalog.dormant')}</span>
+          {[7, 30].map(days => (
+            <button key={days} type="button" aria-pressed={inactiveDays === days}
+              className="rounded-md border border-border px-3 py-2 hover:bg-surface-subtle aria-pressed:bg-accent aria-pressed:text-accent-text"
+              onClick={() => { setInactiveDays(inactiveDays === days ? 0 : days); setSelectedProductIds(new Set()); }}>
+              {tLang(days === 7 ? 'invoices.last_7_days' : 'invoices.last_30_days')}
+            </button>
+          ))}
+        </div>
+      )}
+      {inactiveDays > 0 && sales?.days !== inactiveDays ? <p role="status">{tLang('common.loading')}</p> : (
+
       <DataTable<Product>
         data={filteredProducts}
         columns={columns.filter((column) => (tracksStock || column.key !== 'stockQuantity') && (allowCostView || column.key !== 'costPrice'))}
         keyExtractor={(p) => p.id!}
         searchPlaceholder={tLang('products.search_placeholder')}
-        searchableFields={['name', 'sku', 'barcode', 'category']}
+        searchableFields={['name', 'sku', 'barcode', 'category', p => String(p.domainFields?.batchNumber ?? ''),
+          ...attributes.map(field => (p: Product) => String(p.domainFields?.[field.key] ?? ''))]}
         initialSortKey="name"
         initialSortDirection="asc"
         selectable
@@ -587,7 +633,7 @@ export const ProductsView: React.FC = () => {
           icon: Package,
           title: tLang('ui.no_items_match_these_filters'),
           description: tLang('ui.clear_the_filters_to_see_your_catalogue'),
-          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); setExpiryFilter(null); }}>{tLang('ui.clear_filters')}</Button>,
+          action: <Button size="sm" onClick={() => { setSelectedCategory('all'); setStockFilter('all'); setExpiryFilter(null); setInactiveDays(0); }}>{tLang('ui.clear_filters')}</Button>,
         } : {
           icon: Package,
           title: tLang('products.empty_title'),
@@ -607,6 +653,7 @@ export const ProductsView: React.FC = () => {
           ),
         }}
       />
+      )}
 
       {/* Modals */}
       <ProductModal

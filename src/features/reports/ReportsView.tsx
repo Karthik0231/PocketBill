@@ -1,3 +1,4 @@
+import { DocumentJournal } from './DocumentJournal';
 import type { Product } from '@/types/models';
 import { useToast } from '@/context/ToastContext';
 import { reorderQuantity } from '@/lib/calculations/report-period';
@@ -174,6 +175,26 @@ export const ReportsView: React.FC = () => {
     });
     return amount;
   }, [start, end, allowed]) ?? 0;
+
+  const losses = useLiveQuery(async () => {
+    if (!allowed || !allowCostMargin) return;
+    const rows = new Map<string, { name: string; quantity: number; cost: number; missing: number }>();
+    let total = 0;
+    let missing = 0;
+    await db.stockMovements.where('type').equals('damage').each(m => {
+      const date = m.date.length === 10 ? m.date : localDay(new Date(m.date));
+      if (date < start || date > end) return;
+      const key = m.productId + ':' + (m.unit ?? '');
+      const row = rows.get(key) ?? { name: m.productName, quantity: 0, cost: 0, missing: 0 };
+      row.quantity -= m.change;
+      if (m.lossCostPaise == null) { row.missing++; missing++; }
+      else { row.cost += m.lossCostPaise; total += m.lossCostPaise; }
+      rows.set(key, row);
+    });
+    return { rows: Array.from(rows).sort((a, b) => b[1].cost - a[1].cost), total, missing, start, end };
+  }, [start, end, allowed, allowCostMargin]);
+  const [lossPage, setLossPage] = useState(0);
+  React.useEffect(() => setLossPage(0), [start, end]);
 
   const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
   const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
@@ -470,6 +491,25 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
       </div>
+
+      {allowCostMargin && losses && losses.start === start && losses.end === end && losses.rows.length > 0 && (
+        <details className="pb-card p-4 text-sm">
+          <summary className="cursor-pointer font-semibold">{tLang('loss.title')} · {tLang('loss.value')} {formatCurrency(losses.total)}</summary>
+          {losses.missing > 0 && <p className="mt-2 text-xs text-content-muted">{tLang('loss.unknown')} · {losses.missing}</p>}
+          {losses.rows.slice(lossPage * 20, lossPage * 20 + 20).map(([key, row]) => (
+            <div key={key} className="mt-2 flex items-center gap-3 border-t border-border pt-2 tabular-nums">
+              <span className="min-w-0 flex-1 break-words">{row.name}</span>
+              <span>{Number(row.quantity.toFixed(4))} {key.slice(key.indexOf(':') + 1)}</span>
+              <strong>{row.missing && !row.cost ? '—' : formatCurrency(row.cost)}</strong>
+            </div>
+          ))}
+          {(lossPage > 0 || losses.rows.length > 20) && <div className="mt-3 flex justify-between">
+            <Button size="xs" disabled={!lossPage} onClick={() => setLossPage(lossPage - 1)}>{tLang('ui.previous')}</Button>
+            <Button size="xs" disabled={(lossPage + 1) * 20 >= losses.rows.length} onClick={() => setLossPage(lossPage + 1)}>{tLang('ui.next')}</Button>
+          </div>}
+        </details>
+      )}
+      <DocumentJournal key={start + end} start={start} end={end} />
 
       {/* HSN / SAC Wise GST Summary */}
       <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3">

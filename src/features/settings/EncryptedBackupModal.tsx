@@ -1,3 +1,4 @@
+import { branch } from '@/lib/database/branch';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
@@ -60,7 +61,7 @@ export const EncryptedBackupModal: React.FC<EncryptedBackupModalProps> = ({
       const dateStr = new Date().toISOString().split('T')[0];
       downloadFile(
         encryptedJson,
-        `PocketBill_Encrypted_${dateStr}.pbenc`,
+        `PocketBill_${branch}_Encrypted_${dateStr}.pbenc`,
         'application/json'
       );
       onToast('AES-256 encrypted backup downloaded successfully', 'success');

@@ -1,3 +1,4 @@
+import { scoped } from '@/lib/database/branch';
 import { pricePaise, serviceLine, stageCheckout } from '@/lib/domain-packs/checkout';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -68,7 +69,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
       if (count > 0 || cancelled) return;
       let initialNames: string[] = [];
       try {
-        const legacy = localStorage.getItem('pocketbill_salon_stylists');
+        const legacy = localStorage.getItem(scoped('pocketbill_salon_stylists'));
         if (legacy) {
           const parsed = JSON.parse(legacy);
           if (Array.isArray(parsed) && parsed.length > 0) initialNames = parsed;
