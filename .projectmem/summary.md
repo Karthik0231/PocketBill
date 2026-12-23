@@ -1,6 +1,6 @@
 # projectmem - billibob
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-23_
 
 ## Project purpose
 **PocketBill** is a compact, high-speed, mobile-first Point of Sale and Billing application built for retailers, traders, and small businesses. It operates **100% offline**, stores all business data locally in the browser using **IndexedDB (Dexie.js)**, and requires **zero backend servers, zero…
@@ -23,6 +23,10 @@ _Last updated: 2026-12-21_
 - Financial calculation engine and 10 unit test cases verified with Vitest [src/lib/calculations:1]
 - Implemented Easy Printer Setup with ESC/POS binary encoding, Web Bluetooth, WebUSB, and universal system print fallback [src/lib/printing/printer-service.ts]
 - Use inventory tracking to determine which stock controls appear. Keep empty catalogues, filtered results, and loading states distinct.
+- PocketBill large archives require matching Dexie versions. Chrome restored 1000000 synthetic invoices with 10 lines each from a 3178808306-byte archive. Keep Vite source stable during the test to avoid reloads.
+- Customer collection rechecks balance in the same transaction as ledger and cash writes. Keep financial fields out of customer profile edits and protect linked customers from deletion.
+- Preserve PocketBillDB for MAIN and scope additional local branch databases, security preferences, and backups by branch code. Legacy files belong to MAIN. Document journal controls measure turnover and exclude payments.
+- Use verified batch allocations for pharmacy expiry checks. Starter products begin with zero stock. Mobile regression tests cover touch checkout and quote recovery.
 
 ## Notes
 - New feature: feat: add Indic/Rupee HTML-to-PDF export, operating expense ledger & net profit, Pharmacy Schedule H auto-log, Electroni [dist/assets/BarcodeLabelModal-Dde_pi4f.js]

@@ -51,6 +51,8 @@ export const en: Record<string, string> = {
   'cut.count': 'Pieces to cut',
   'cut.excess': 'Cuts exceed available length.',
   'salon.first_stylist': 'Add your first stylist to start booking appointments.',
+  'brief.loss': 'Estimated loss on below-cost sales before tax',
+  'brief.visit': 'Expected next visit · average gap across 3+ visit days',
   'ledger.changed': 'Check the latest balance and enter the payment again.',
   'ledger.protected': 'Nothing deleted. A selected customer has a balance, points or linked records.',
   'purchase.addLine': 'Add another item',

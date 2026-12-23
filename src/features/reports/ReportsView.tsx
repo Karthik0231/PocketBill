@@ -1,7 +1,7 @@
 import { DocumentJournal } from './DocumentJournal';
 import type { Product } from '@/types/models';
 import { useToast } from '@/context/ToastContext';
-import { reorderQuantity } from '@/lib/calculations/report-period';
+import { reorderQuantity, stockUnits, nextVisit, recordVisit, type Visit } from '@/lib/calculations/report-period';
 import { localDay, reportPeriod } from '@/lib/calculations/report-period';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,6 +19,8 @@ import { canViewReports, canViewCostPrice } from '@/lib/security/permissions';
 async function salesSummary(start: string, end: string, allowCostMargin: boolean) {
   let activeCount = 0;
   let cancelledCount = 0;
+  const visits = new Map<number, Visit>();
+  const shortfalls = new Map<number, { name: string; amount: number }>();
   const sold = new Map<number, number>();
   const productCostMap = new Map<number, number>();
   if (allowCostMargin) {
@@ -68,6 +70,7 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
       return;
     }
     activeCount++;
+    if (inv.customerId) recordVisit(visits, inv.customerId, inv.customerName, inv.date);
     grossSalesPaise += inv.subtotalGrossPaise;
     totalDiscountsPaise += inv.totalDiscountPaise;
     taxableSalesPaise += inv.taxableTotalPaise;
@@ -127,13 +130,17 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
       existing.totalValuePaise += it.lineTotalPaise;
       hsnMap.set(key, existing);
       if (it.productId) {
-        sold.set(it.productId, (sold.get(it.productId) ?? 0) + it.quantity);
-        if (allowCostMargin && it.recipeCostPaise != null) {
-          estimatedCogsPaise += it.recipeCostPaise;
+        const units = stockUnits(it);
+        sold.set(it.productId, (sold.get(it.productId) ?? 0) + units);
+        const unitCost = productCostMap.get(it.productId);
+        const cost = it.recipeCostPaise ?? (unitCost == null ? undefined : Math.round(unitCost * units));
+        if (allowCostMargin && cost != null) {
+          estimatedCogsPaise += cost;
           itemsWithCostCount++;
-        } else if (productCostMap.has(it.productId)) {
-          estimatedCogsPaise += Math.round(productCostMap.get(it.productId)! * it.quantity);
-          itemsWithCostCount++;
+          if (cost > it.taxablePaise) {
+            const amount = (shortfalls.get(it.productId)?.amount ?? 0) + cost - it.taxablePaise;
+            shortfalls.set(it.productId, { name: it.name, amount });
+          }
         }
       }
     });
@@ -143,6 +150,9 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
     .sort((a, b) => a.rate - b.rate);
   const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
   return {
+    shortfalls: [...shortfalls.values()].sort((a, b) => b.amount - a.amount),
+    forecasts: [...visits.values()].map(v => ({ name: v.name, date: nextVisit(v) }))
+      .filter(v => v.date).sort((a, b) => a.date!.localeCompare(b.date!)),
     start, end, allowCostMargin, sold, activeCount, cancelledCount, grossSalesPaise, totalDiscountsPaise,
     taxableSalesPaise, cgstPaise, sgstPaise, igstPaise, totalTaxPaise, grandTotalPaise,
     totalCollectedPaise, outstandingPaise, paymentMethodMap, rateWiseList, hsnList, estimatedCogsPaise, itemsWithCostCount,
@@ -199,8 +209,8 @@ export const ReportsView: React.FC = () => {
   const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
   const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
   const [showExpenseForm, setShowExpenseForm] = useState(false);
-  const lowStockItems = useLiveQuery(() => allowed ? db.products.filter(p =>
-    p.isActive && p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5)).toArray() : [], [allowed]) ?? [];
+  const inventory = useLiveQuery(() => allowed ? db.products.filter(p =>
+    p.isActive && p.trackInventory).toArray() : [], [allowed]) ?? [];
   const [coverage, setCoverage] = useState(7);
   const [reorderPage, setReorderPage] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -227,6 +237,7 @@ export const ReportsView: React.FC = () => {
   } = summary;
   const days = Math.max(1, 1 + (Date.parse(end) - Date.parse(start)) / 86400000);
   const suggested = (p: Product) => reorderQuantity(p.stockQuantity, p.lowStockThreshold ?? 5, sold.get(p.id!) ?? 0, days, coverage);
+  const lowStockItems = inventory.filter(p => p.stockQuantity <= (p.lowStockThreshold ?? 5) || suggested(p) > 0);
   const page = Math.min(reorderPage, Math.max(0, Math.ceil(lowStockItems.length / 15) - 1));
   const pageItems = lowStockItems.slice(page * 15, page * 15 + 15);
   const grossProfitPaise = taxableSalesPaise - estimatedCogsPaise;
@@ -509,6 +520,12 @@ export const ReportsView: React.FC = () => {
           </div>}
         </details>
       )}
+      <div className="grid gap-3 md:grid-cols-2">
+        {allowCostMargin && <Briefing title={tLang('brief.loss')} rows={summary.shortfalls}
+          value={row => formatCurrency(row.amount)} />}
+        <Briefing title={tLang('brief.visit')} rows={summary.forecasts}
+          value={row => new Date(row.date! + 'T00:00:00').toLocaleDateString(document.documentElement.lang, { dateStyle: 'medium' })} />
+      </div>
       <DocumentJournal key={start + end} start={start} end={end} />
 
       {/* HSN / SAC Wise GST Summary */}
@@ -715,10 +732,10 @@ export const ReportsView: React.FC = () => {
               </Button>
             )}
           </div>
-          {lowStockItems.length > 0 && <>
+          {inventory.length > 0 && <>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <label className="flex gap-2 items-center">{tLang('stock.days')}
-                <select value={coverage} onChange={e => setCoverage(Number(e.target.value))}
+                <select value={coverage} onChange={e => { setCoverage(Number(e.target.value)); setReorderPage(0); }}
                   className="rounded-md border border-border bg-surface-raised px-3 py-2">
                   {[3, 7, 14, 30].map(n => <option key={n}>{n}</option>)}
                 </select>
@@ -755,3 +772,24 @@ export const ReportsView: React.FC = () => {
     </div>
   );
 };
+
+function Briefing<T extends { name: string }>({ title, rows, value }: {
+  title: string; rows: T[]; value: (row: T) => string;
+}) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const page = Math.min(index, Math.max(0, Math.ceil(rows.length / 5) - 1));
+  return <details className="pb-card min-w-0 p-4 text-sm">
+    <summary className="cursor-pointer font-semibold">{title} ({rows.length})</summary>
+    {!rows.length && <p className="pt-3 text-content-muted">{t('common.no_records')}</p>}
+    {rows.slice(page * 5, page * 5 + 5).map((row, i) =>
+      <div key={i} className="flex flex-wrap justify-between gap-2 border-b border-border py-3">
+        <span className="min-w-0 break-words">{row.name}</span>
+        <strong className="tabular-nums">{value(row)}</strong>
+      </div>)}
+    {rows.length > 5 && <div className="mt-3 flex flex-wrap justify-between gap-2">
+      <Button size="sm" disabled={!page} onClick={() => setIndex(page - 1)}>{t('ui.previous')}</Button>
+      <Button size="sm" disabled={(page + 1) * 5 >= rows.length} onClick={() => setIndex(page + 1)}>{t('ui.next')}</Button>
+    </div>}
+  </details>;
+}
