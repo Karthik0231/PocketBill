@@ -1,3 +1,6 @@
+import type { Product } from '@/types/models';
+import { useToast } from '@/context/ToastContext';
+import { reorderQuantity } from '@/lib/calculations/report-period';
 import { localDay, reportPeriod } from '@/lib/calculations/report-period';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,42 +15,17 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useAuth } from '@/context/AuthContext';
 import { canViewReports, canViewCostPrice } from '@/lib/security/permissions';
 
-export const ReportsView: React.FC = () => {
-  const { t: tLang } = useTranslation();
-  const { currentUser } = useAuth();
-  const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
-  const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
-  const [startDate, setStartDate] = useState(() => reportPeriod('this_month', '', '').start);
-  const [endDate, setEndDate] = useState(() => localDay());
-  const { start, end } = reportPeriod(period, startDate, endDate);
-  const reportInvoices = useLiveQuery(() =>
-    db.invoices.where('date').between(start, end, true, true).toArray(), [start, end]) ?? [];
-  const purchases = useLiveQuery(() =>
-    db.purchaseEntries.where('date').between(start, end, true, true).toArray(), [start, end]) ?? [];
-  const inputGstPaise = purchases.reduce((sum, purchase) => sum + purchase.taxTotalPaise, 0);
-  const expensesOut = useLiveQuery(() => db.cashMovements.where('date').between(start, end, true, true)
-    .filter(entry => entry.type === 'out' && !entry.purpose &&
-      !/^(Supplier payment:|Return refund )/.test(entry.reason)).toArray(), [start, end]) ?? [];
-  const operatingExpensesPaise = expensesOut.reduce((sum, expense) => sum + expense.amountPaise, 0);
-
-  const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
-  const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
-  const [showExpenseForm, setShowExpenseForm] = useState(false);
-
-  const productsList = useLiveQuery(() => db.products.toArray(), []) || [];
+async function salesSummary(start: string, end: string, allowCostMargin: boolean) {
+  let activeCount = 0;
+  let cancelledCount = 0;
+  const sold = new Map<number, number>();
   const productCostMap = new Map<number, number>();
-  productsList.forEach((p) => {
-    if (p.id && (p.costPricePaise || p.costPrice)) {
-      productCostMap.set(p.id, p.costPricePaise ?? Math.round((p.costPrice || 0) * 100));
-    }
-  });
-  const lowStockItems = productsList.filter(
-    (p) => p.isActive && p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5)
-  );
-
-  const activeInvoices = reportInvoices.filter((inv) => inv.status !== 'cancelled');
-  const cancelledInvoices = reportInvoices.filter((inv) => inv.status === 'cancelled');
-
+  if (allowCostMargin) {
+    await db.products.each(product => {
+      const cost = product.costPricePaise ?? (product.costPrice != null ? Math.round(product.costPrice * 100) : undefined);
+      if (product.id && cost != null) productCostMap.set(product.id, cost);
+    });
+  }
   // Aggregated totals
   let grossSalesPaise = 0;
   let totalDiscountsPaise = 0;
@@ -66,7 +44,29 @@ export const ReportsView: React.FC = () => {
   // Payment method breakdown
   const paymentMethodMap = { cash: 0, upi: 0, card: 0, bank_transfer: 0, credit: 0, other: 0 };
 
-  activeInvoices.forEach((inv) => {
+  // HSN/SAC summary aggregation for Indian GSTR-1 filing
+  const hsnMap = new Map<
+    string,
+    {
+      hsn: string;
+      gstRate: number;
+      qty: number;
+      taxablePaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      igstPaise: number;
+      totalTaxPaise: number;
+      totalValuePaise: number;
+    }
+  >();
+  let estimatedCogsPaise = 0;
+  let itemsWithCostCount = 0;
+  await db.invoices.where('date').between(start, end, true, true).each(inv => {
+    if (inv.status === 'cancelled') {
+      cancelledCount++;
+      return;
+    }
+    activeCount++;
     grossSalesPaise += inv.subtotalGrossPaise;
     totalDiscountsPaise += inv.totalDiscountPaise;
     taxableSalesPaise += inv.taxableTotalPaise;
@@ -103,29 +103,6 @@ export const ReportsView: React.FC = () => {
         paymentMethodMap.other += p.amountPaise;
       }
     });
-  });
-
-  const rateWiseList = Array.from(rateWiseMap.entries())
-    .map(([rate, vals]) => ({ rate, ...vals }))
-    .sort((a, b) => a.rate - b.rate);
-
-  // HSN/SAC summary aggregation for Indian GSTR-1 filing
-  const hsnMap = new Map<
-    string,
-    {
-      hsn: string;
-      gstRate: number;
-      qty: number;
-      taxablePaise: number;
-      cgstPaise: number;
-      sgstPaise: number;
-      igstPaise: number;
-      totalTaxPaise: number;
-      totalValuePaise: number;
-    }
-  >();
-
-  activeInvoices.forEach((inv) => {
     (inv.items || []).forEach((it) => {
       const hsn = (it.hsnSac || 'UNSPECIFIED').trim() || 'UNSPECIFIED';
       const key = `${hsn}__${it.gstRate}`;
@@ -148,25 +125,89 @@ export const ReportsView: React.FC = () => {
       existing.totalTaxPaise += it.totalTaxPaise;
       existing.totalValuePaise += it.lineTotalPaise;
       hsnMap.set(key, existing);
-    });
-  });
-
-  const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
-
-  // Gross Profit & Margin calculation (for Owner/Manager with cost-price permission)
-  const allowCostMargin = canViewCostPrice(currentUser?.role);
-  let estimatedCogsPaise = 0;
-  let itemsWithCostCount = 0;
-  if (allowCostMargin) {
-    activeInvoices.forEach((inv) => {
-      (inv.items || []).forEach((it) => {
-        if (it.productId && productCostMap.has(it.productId)) {
-          estimatedCogsPaise += Math.round((productCostMap.get(it.productId) || 0) * it.quantity);
+      if (it.productId) {
+        sold.set(it.productId, (sold.get(it.productId) ?? 0) + it.quantity);
+        if (allowCostMargin && it.recipeCostPaise != null) {
+          estimatedCogsPaise += it.recipeCostPaise;
+          itemsWithCostCount++;
+        } else if (productCostMap.has(it.productId)) {
+          estimatedCogsPaise += Math.round(productCostMap.get(it.productId)! * it.quantity);
           itemsWithCostCount++;
         }
-      });
+      }
     });
+  });
+  const rateWiseList = Array.from(rateWiseMap.entries())
+    .map(([rate, vals]) => ({ rate, ...vals }))
+    .sort((a, b) => a.rate - b.rate);
+  const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
+  return {
+    start, end, allowCostMargin, sold, activeCount, cancelledCount, grossSalesPaise, totalDiscountsPaise,
+    taxableSalesPaise, cgstPaise, sgstPaise, igstPaise, totalTaxPaise, grandTotalPaise,
+    totalCollectedPaise, outstandingPaise, paymentMethodMap, rateWiseList, hsnList, estimatedCogsPaise, itemsWithCostCount,
+  };
+}
+
+export const ReportsView: React.FC = () => {
+  const { t: tLang } = useTranslation();
+  const { currentUser } = useAuth();
+  const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
+  const [period, setPeriod] = useState<'today' | '7days' | 'this_month' | 'custom'>('this_month');
+  const [startDate, setStartDate] = useState(() => reportPeriod('this_month', '', '').start);
+  const [endDate, setEndDate] = useState(() => localDay());
+  const { start, end } = reportPeriod(period, startDate, endDate);
+  const allowed = canViewReports(currentUser?.role);
+  const allowCostMargin = canViewCostPrice(currentUser?.role);
+  const summary = useLiveQuery(() => allowed ? salesSummary(start, end, allowCostMargin) : undefined,
+    [allowed, start, end, allowCostMargin]);
+  const inputGstPaise = useLiveQuery(async () => {
+    let amount = 0;
+    if (allowed) await db.purchaseEntries.where('date').between(start, end, true, true).each(p => { amount += p.taxTotalPaise; });
+    return amount;
+  }, [start, end, allowed]) ?? 0;
+  const operatingExpensesPaise = useLiveQuery(async () => {
+    let amount = 0;
+    if (allowed) await db.cashMovements.where('date').between(start, end, true, true).each(entry => {
+      if (entry.type === 'out' && !entry.purpose && !/^(Supplier payment:|Return refund )/.test(entry.reason)) {
+        amount += entry.amountPaise;
+      }
+    });
+    return amount;
+  }, [start, end, allowed]) ?? 0;
+
+  const [expenseCategory, setExpenseCategory] = useState('Shop Rent');
+  const [expenseAmountRupees, setExpenseAmountRupees] = useState('');
+  const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const lowStockItems = useLiveQuery(() => allowed ? db.products.filter(p =>
+    p.isActive && p.trackInventory && p.stockQuantity <= (p.lowStockThreshold ?? 5)).toArray() : [], [allowed]) ?? [];
+  const [coverage, setCoverage] = useState(7);
+  const [reorderPage, setReorderPage] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const { showToast } = useToast();
+  if (!canViewReports(currentUser?.role)) {
+    return (
+      <div className="max-w-lg mx-auto mt-12 p-6 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 text-center space-y-2">
+        <ShieldAlert className="w-8 h-8 mx-auto text-amber-600 dark:text-amber-400" />
+        <h3 className="font-bold text-sm text-content">{tLang('ui.access_restricted')}</h3>
+        <p className="text-xs text-content-muted">
+          {tLang('ui.only_manager_or_owner_roles_can_view_financia')}
+        </p>
+      </div>
+    );
   }
+
+  if (!summary || summary.start !== start || summary.end !== end || summary.allowCostMargin !== allowCostMargin) {
+    return <div role="status" className="pb-page text-sm text-content-muted">{tLang('common.loading')}</div>;
+  }
+  const {
+    sold, activeCount, cancelledCount, grossSalesPaise, totalDiscountsPaise, taxableSalesPaise, cgstPaise,
+    sgstPaise, igstPaise, totalTaxPaise, grandTotalPaise, totalCollectedPaise, outstandingPaise, paymentMethodMap,
+    rateWiseList, hsnList, estimatedCogsPaise, itemsWithCostCount,
+  } = summary;
+  const days = Math.max(1, 1 + (Date.parse(end) - Date.parse(start)) / 86400000);
+  const suggested = (p: Product) => reorderQuantity(p.stockQuantity, p.lowStockThreshold ?? 5, sold.get(p.id!) ?? 0, days, coverage);
+  const page = Math.min(reorderPage, Math.max(0, Math.ceil(lowStockItems.length / 15) - 1));
+  const pageItems = lowStockItems.slice(page * 15, page * 15 + 15);
   const grossProfitPaise = taxableSalesPaise - estimatedCogsPaise;
   const grossMarginPct = taxableSalesPaise > 0 ? Math.round((grossProfitPaise / taxableSalesPaise) * 1000) / 10 : 0;
 
@@ -187,7 +228,7 @@ export const ReportsView: React.FC = () => {
   };
 
   // Export GSTR-1 B2B / B2CS / HSN CSV
-  const handleExportGstr1Csv = () => {
+  const handleExportGstr1Csv = async () => {
     const headers = [
       'Section',
       'Invoice Number',
@@ -204,44 +245,47 @@ export const ReportsView: React.FC = () => {
       'IGST (₹)',
       'Invoice Total (₹)',
     ];
-    const rows: string[][] = [];
-    activeInvoices.forEach((inv) => {
-      const section = inv.customerGstin && inv.customerGstin.trim().length === 15 ? 'B2B' : 'B2CS';
-      (inv.items || []).forEach((it) => {
-        rows.push([
-          section,
-          inv.invoiceNumber,
-          inv.date,
-          `"${(inv.customerName || 'Walk-in').replace(/"/g, '""')}"`,
-          inv.customerGstin || '',
-          `"${(inv.placeOfSupply || '').replace(/"/g, '""')}"`,
-          it.hsnSac || '',
-          String(it.gstRate),
-          String(it.quantity),
-          formatPaiseToRupeeString(it.taxablePaise),
-          formatPaiseToRupeeString(it.cgstPaise),
-          formatPaiseToRupeeString(it.sgstPaise),
-          formatPaiseToRupeeString(it.igstPaise),
-          formatPaiseToRupeeString(it.lineTotalPaise),
-        ]);
+    setExporting(true);
+    try {
+      const parts = [new Blob([headers.join(',')])];
+      let rows: string[][] = [];
+      const flush = () => {
+        if (!rows.length) return;
+        parts.push(new Blob(['\r\n' + rows.map(row => row.join(',')).join('\r\n')]));
+        rows = [];
+      };
+      await db.invoices.where('date').between(start, end, true, true).each(inv => {
+        if (inv.status === 'cancelled') return;
+        const section = inv.customerGstin && inv.customerGstin.trim().length === 15 ? 'B2B' : 'B2CS';
+        (inv.items || []).forEach((it) => {
+          rows.push([
+            section,
+            inv.invoiceNumber,
+            inv.date,
+            `"${(inv.customerName || 'Walk-in').replace(/"/g, '""')}"`,
+            inv.customerGstin || '',
+            `"${(inv.placeOfSupply || '').replace(/"/g, '""')}"`,
+            it.hsnSac || '',
+            String(it.gstRate),
+            String(it.quantity),
+            formatPaiseToRupeeString(it.taxablePaise),
+            formatPaiseToRupeeString(it.cgstPaise),
+            formatPaiseToRupeeString(it.sgstPaise),
+            formatPaiseToRupeeString(it.igstPaise),
+            formatPaiseToRupeeString(it.lineTotalPaise),
+          ]);
+          if (rows.length >= 1000) flush();
+        });
       });
-    });
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    downloadFile(csv, `GSTR1_Data_${new Date().toLocaleDateString('sv-SE')}.csv`, 'text/csv');
+      flush();
+      const csv = new Blob(parts, { type: 'text/csv' });
+      downloadFile(csv, `GSTR1_Data_${new Date().toLocaleDateString('sv-SE')}.csv`, 'text/csv');
+    } catch {
+      showToast(tLang('common.error'), 'error');
+    } finally {
+      setExporting(false);
+    }
   };
-
-  if (!canViewReports(currentUser?.role)) {
-    return (
-      <div className="max-w-lg mx-auto mt-12 p-6 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 text-center space-y-2">
-        <ShieldAlert className="w-8 h-8 mx-auto text-amber-600 dark:text-amber-400" />
-        <h3 className="font-bold text-sm text-content">{tLang('ui.access_restricted')}</h3>
-        <p className="text-xs text-content-muted">
-          {tLang('ui.only_manager_or_owner_roles_can_view_financia')}
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="pb-page pb-20 sm:pb-8">
       {/* Date Filter Bar */}
@@ -277,7 +321,7 @@ export const ReportsView: React.FC = () => {
               onChange={(e) => e.target.value && e.target.validity.valid && setStartDate(e.target.value)}
               className="h-8 text-xs shrink-0"
             />
-            <span className="text-neutral-400 shrink-0">to</span>
+            <span className="text-neutral-400 shrink-0">–</span>
             <Input
               type="date"
               aria-label={tLang('reports.to_date')}
@@ -314,7 +358,7 @@ export const ReportsView: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={handleExportGstr1Csv}
+            disabled={exporting} onClick={handleExportGstr1Csv}
             className="flex items-center gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
@@ -331,7 +375,7 @@ export const ReportsView: React.FC = () => {
             {formatCurrency(grandTotalPaise)}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
-            {activeInvoices.length} {tLang('nav.invoices').toLowerCase()} {cancelledInvoices.length > 0 ? `(${cancelledInvoices.length} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
+            {activeCount} {tLang('nav.invoices').toLowerCase()} {cancelledCount > 0 ? `(${cancelledCount} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
           </span>
         </div>
 
@@ -615,10 +659,12 @@ export const ReportsView: React.FC = () => {
               <Button
                 size="xs"
                 variant="outline"
+                disabled={!pageItems.some(p => suggested(p) > 0)}
                 onClick={() => {
                   const text = [
-                    '*Stock Reorder List*',
-                    ...lowStockItems.map((p) => `- ${p.name}: ${p.stockQuantity} ${p.unit} left (min ${p.lowStockThreshold ?? 5})`),
+                    tLang('stock.suggested') + ' · ' + coverage + ' ' + tLang('stock.days'),
+                    ...pageItems.filter(p => suggested(p) > 0)
+                      .map(p => p.name + ' · ' + suggested(p) + ' ' + p.unit),
                   ].join('\n');
                   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
                 }}
@@ -629,15 +675,31 @@ export const ReportsView: React.FC = () => {
               </Button>
             )}
           </div>
+          {lowStockItems.length > 0 && <>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label className="flex gap-2 items-center">{tLang('stock.days')}
+                <select value={coverage} onChange={e => setCoverage(Number(e.target.value))}
+                  className="rounded-md border border-border bg-surface-raised px-3 py-2">
+                  {[3, 7, 14, 30].map(n => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+              {lowStockItems.length > 15 && <>
+                <Button size="xs" variant="outline" disabled={!page} onClick={() => setReorderPage(page - 1)}>{tLang('ui.previous')}</Button>
+                <span>{page + 1} / {Math.ceil(lowStockItems.length / 15)}</span>
+                <Button size="xs" variant="outline" disabled={(page + 1) * 15 >= lowStockItems.length} onClick={() => setReorderPage(page + 1)}>{tLang('ui.next')}</Button>
+              </>}
+            </div>
+            <p className="text-xs text-content-muted">{tLang('stock.formula')}</p>
+          </>}
           {lowStockItems.length === 0 ? (
             <p className="text-xs text-neutral-400 py-2">{tLang('ui.all_active_inventory_items_are_above_reorder')}</p>
           ) : (
             <div className="max-h-32 overflow-y-auto divide-y divide-border text-xs">
-              {lowStockItems.slice(0, 15).map((p) => (
-                <div key={p.id} className="py-1.5 flex items-center justify-between">
+              {pageItems.map((p) => (
+                <div key={p.id} className="py-1.5 flex flex-wrap gap-1 items-center justify-between">
                   <span className="font-medium text-content truncate">{p.name}</span>
-                  <span className="font-bold text-rose-600 dark:text-rose-400 shrink-0 ml-2">
-                    {p.stockQuantity} {p.unit}
+                  <span className="font-bold text-rose-600 dark:text-rose-400 break-words">
+                    {p.stockQuantity} {p.unit} · <span className="text-accent">{tLang('stock.suggested')} {suggested(p)} {p.unit}</span>
                   </span>
                 </div>
               ))}

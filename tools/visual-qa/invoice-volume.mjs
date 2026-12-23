@@ -9,13 +9,17 @@ const executablePath = process.env.CHROME_PATH || [
   '/usr/bin/chromium',
 ].find(existsSync);
 const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
-const browser = await puppeteer.launch({ executablePath, headless: true });
+const browser = await puppeteer.launch({ executablePath, headless: true, protocolTimeout: 3600000 });
 
 try {
   const page = await browser.newPage();
   const errors = [];
+  const blocks = Number(process.env.PB_TEST_BLOCKS ?? 20);
+  assert.ok(Number.isInteger(blocks) && blocks >= 1 && blocks <= 20);
+  const count = blocks * 50000;
   page.on('pageerror', (error) => errors.push(error.message));
   const visit = (path) => page.goto(new URL(path, origin).href, { waitUntil: 'networkidle0' });
+  page.setDefaultTimeout(60000);
   await visit('/settings');
   await page.evaluate(async () => {
     const { db } = await import('/src/lib/database/db.ts');
@@ -24,7 +28,7 @@ try {
     const { quota, usage } = await navigator.storage.estimate();
     if (quota - usage < 8e9) throw Error('Insufficient isolated profile quota');
   });
-  for (let block = 0; block < 20; block++) {
+  for (let block = 0; block < blocks; block++) {
     await page.evaluate(async block => {
       const { db } = await import('/src/lib/database/db.ts');
       for (let batch = 0; batch < 50; batch++) {
@@ -56,12 +60,40 @@ try {
   assert.deepEqual(await page.evaluate(async () => {
     const { db } = await import('/src/lib/database/db.ts');
     return [await db.invoices.count(), await db.invoices.where('date').equals('2022-01-01').count()];
-  }), [1000000, 1000]);
-  await page.type('input[name=receipt]', 'QA-1000000');
+  }), [count, 1000]);
+  await page.type('input[name=receipt]', 'QA-' + count);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('dialog[open]')?.innerText.includes('QA-1000000'));
+  await page.waitForFunction(count => document.querySelector('dialog[open]')?.innerText.includes('QA-' + count), {}, count);
+  await visit('/settings');
+  page.on('console', message => {
+    if (message.text().startsWith('Archive ')) console.log(message.text());
+  });
+  const restored = await page.evaluate(async count => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const { exportArchive, inspectArchive, restoreArchive } = await import('/src/lib/export/large-backup.ts');
+    if (await db.invoices.count() !== count || !(await db.invoices.where('invoiceNumber').equals('QA-' + count).first())) {
+      throw Error('Missing isolated test invoices');
+    }
+    const file = await exportArchive();
+    const preview = await inspectArchive(file);
+    console.log('Archive bytes', file.size, 'invoices', preview.tableCounts.invoices.incoming);
+    await db.invoices.update(1, { customerName: 'Changed after export' });
+    let last = 0;
+    await restoreArchive(file, ({ percentage }) => {
+      if (percentage >= last + 10) {
+        console.log('Archive restored', percentage);
+        last = percentage;
+      }
+    });
+    return [await db.invoices.count(), (await db.invoices.get(1)).customerName, (await db.invoices.get(count)).items.length];
+  }, count);
+  console.log('Restored values', restored);
+  assert.deepEqual(restored, [count, 'Customer 1', 10]);
   assert.deepEqual(errors, []);
-  console.log('Million-invoice history lookup and date index passed');
+  console.log(count, 'invoices, archive restore, history lookup and date index passed');
+} catch (error) {
+  console.log('Test failure', error.message.slice(0, 360));
+  process.exitCode = 1;
 } finally {
   await browser.close();
 }

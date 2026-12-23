@@ -30,6 +30,19 @@ interface InvoicesViewProps {
   onDuplicateInvoice?: (invoice: Invoice) => void;
 }
 
+// Keep receipt lines, payment details and print metadata out of the searchable register.
+function registerRow(inv: Invoice) {
+  return {
+    id: inv.id!, invoiceNumber: inv.invoiceNumber, date: inv.date, time: inv.time,
+    customerName: inv.customerName, customerPhone: inv.customerPhone,
+    status: inv.status, paymentStatus: inv.paymentStatus, method: inv.payments[0]?.method,
+    taxableTotalPaise: inv.taxableTotalPaise, taxTotalPaise: inv.taxTotalPaise,
+    grandTotalPaise: inv.grandTotalPaise, balanceDuePaise: inv.balanceDuePaise,
+    lineCount: inv.items.length,
+  };
+}
+type RegisterRow = ReturnType<typeof registerRow>;
+
 export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }) => {
   const { settings } = useSettings();
   const { currentUser } = useAuth();
@@ -56,19 +69,49 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
     } catch { showToast(tLang('common.error'), 'error'); }
   };
 
-  const invoices = useLiveQuery(() => {
-    if (dateFilter === 'all') return db.invoices.reverse().toArray();
-    if (dateFilter === 'custom') {
-      return db.invoices.where('date').between(rangeStart, rangeEnd, true, true).reverse().toArray();
+  const periodKey = [dateFilter, rangeStart, rangeEnd, today].join('|');
+  const register = useLiveQuery(async () => {
+    const rows: RegisterRow[] = [];
+    if (dateFilter === 'all') {
+      // Keyset pagination avoids a million separate cursor callbacks and expensive offsets.
+      await db.transaction('r', db.invoices, async () => {
+        let before: number | undefined;
+        while (true) {
+          const batch: Invoice[] = await (before == null ? db.invoices.toCollection() : db.invoices.where('id').below(before))
+            .reverse().limit(500).toArray();
+          for (const invoice of batch) rows.push(registerRow(invoice));
+          if (batch.length < 500) break;
+          before = batch[batch.length - 1].id;
+        }
+      });
+    } else {
+      const first = new Date(today);
+      const days = dateFilter === '7days' ? 7 : dateFilter === '30days' ? 30 : 1;
+      first.setUTCDate(first.getUTCDate() - days + 1);
+      const start = dateFilter === 'custom' ? rangeStart : first.toISOString().slice(0, 10);
+      const end = dateFilter === 'custom' ? rangeEnd : today;
+      await db.invoices.where('date').between(start, end, true, true).reverse().each(invoice => {
+        rows.push(registerRow(invoice));
+      });
     }
-    const first = new Date(today);
-    const days = dateFilter === '7days' ? 7 : dateFilter === '30days' ? 30 : 1;
-    first.setUTCDate(first.getUTCDate() - days + 1);
-    return db.invoices.where('date').between(first.toISOString().slice(0, 10), today, true, true).reverse().toArray();
-  }, [dateFilter, rangeStart, rangeEnd, today]);
+    return { periodKey, rows };
+  }, [periodKey]);
+  const invoices = register?.periodKey === periodKey ? register.rows : undefined;
+
+  const exportSelected = async (items: RegisterRow[]) => {
+    try {
+      const records = await db.invoices.bulkGet(items.map(item => item.id));
+      if (records.some((record, index) => record?.invoiceNumber !== items[index].invoiceNumber)) {
+        showToast(tLang('service.changed'), 'warning');
+        return;
+      }
+      exportInvoicesToCsv(records.filter((row): row is Invoice => !!row));
+    } catch { showToast(tLang('common.error'), 'error'); }
+  };
 
   const filteredInvoices = useMemo(() => {
-    return (invoices ?? []).filter((inv) => {
+    if (!invoices || statusFilter === 'all') return invoices ?? [];
+    return invoices.filter((inv) => {
       // Status filter
       let matchesStatus = true;
       if (statusFilter === 'paid') {
@@ -186,7 +229,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   };
 
   // Columns definition for DataTable
-  const columns: ColumnDef<Invoice>[] = [
+  const columns: ColumnDef<RegisterRow>[] = [
     {
       key: 'invoiceNumber',
       header: tLang('invoices.inv_number'),
@@ -244,7 +287,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       sortable: true,
       accessor: (inv) => inv.paymentStatus,
       render: (inv) => {
-        const method = inv.payments[0]?.method || 'cash';
+        const method = inv.method || 'cash';
         const isPaid = inv.paymentStatus === 'paid';
         const isCancelled = inv.status === 'cancelled';
 
@@ -316,7 +359,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
             {formatCurrency(inv.grandTotalPaise)}
           </span>
           <span className="text-[10px] text-neutral-400">
-            {inv.items.length} {tLang('pos.items')}
+            {inv.lineCount} {tLang('pos.items')}
           </span>
         </div>
       ),
@@ -331,7 +374,11 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           <Button
             size="xs"
             variant="outline"
-            onClick={() => setViewingInvoice(inv)}
+            onClick={async () => {
+                const record = await db.invoices.get(inv.id);
+                if (record?.invoiceNumber === inv.invoiceNumber) setViewingInvoice(record);
+                else showToast(tLang('service.changed'), 'warning');
+              }}
             className="h-7 px-2 text-xs gap-1 font-semibold"
             title={tLang('invoices.view_details')}
           >
@@ -346,7 +393,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
   return (
     <div className="pb-page pb-20">
       {/* Executive Invoice KPI Strip */}
-      <div className="ledger-summary grid grid-cols-2 lg:grid-cols-4">
+      <div aria-busy={!invoices} className="ledger-summary grid grid-cols-2 lg:grid-cols-4">
         <div className="pb-kpi gap-1.5">
           <span className="pb-label">{tLang('ui.total_invoices')}</span>
           <div className="text-2xl font-bold text-content tabular-nums">{filteredInvoices.length}</div>
@@ -421,7 +468,8 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
       </div>
 
       {/* Advanced Reusable DataTable */}
-      <DataTable<Invoice>
+      {!invoices ? <div role="status" className="py-8 text-center text-sm text-content-muted">{tLang('common.loading')}</div> :
+      <DataTable<RegisterRow>
         data={filteredInvoices}
         columns={columns}
         keyExtractor={(inv) => inv.id!}
@@ -436,7 +484,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         bulkActions={[
           {
             label: tLang('products.export_csv'),
-            onClick: (items) => exportInvoicesToCsv(items),
+            onClick: exportSelected,
           },
         ]}
         emptyState={dateFilter !== 'all' || statusFilter !== 'all' ? {
@@ -449,7 +497,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
           title: tLang('invoices.empty_title'),
           description: tLang('invoices.empty_desc'),
         }}
-      />
+      />}
 
       {/* Invoice Detail Modal */}
       {viewingInvoice && (

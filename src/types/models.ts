@@ -12,7 +12,14 @@ export type InvoiceStatus = 'draft' | 'finalized' | 'cancelled';
 
 export type UnitType = 'pcs' | 'kg' | 'gm' | 'ltr' | 'ml' | 'mtr' | 'box' | 'pkt' | 'hr' | string;
 
+export interface RecipeLine {
+  productId: number;
+  unit: UnitType;
+  quantity: number;
+}
+
 export interface Product {
+  recipe?: RecipeLine[];
   id?: number;
   name: string;
   sku?: string;
@@ -61,6 +68,7 @@ export interface Customer {
 }
 
 export interface InvoiceItem {
+  recipeCostPaise?: number;
   id: string; // unique row id
   productId?: number;
   name: string;

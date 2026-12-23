@@ -26,9 +26,35 @@ export const SuppliersView: React.FC = () => {
   const { t: tLang } = useTranslation();
 
   const suppliers = useLiveQuery(() => db.suppliers.orderBy('name').toArray(), []) || [];
-  const purchases = useLiveQuery(() => db.purchaseEntries.reverse().toArray(), []) || [];
-  const products = useLiveQuery(() => db.products.filter(product => !!product.isActive).toArray(), []) || [];
-  const invoices = useLiveQuery(() => db.invoices.where('status').notEqual('cancelled').toArray(), []) || [];
+  const [billPage, setBillPage] = useState(0);
+  const [billSearch, setBillSearch] = useState('');
+  const pageSize = 25;
+  const history = useLiveQuery(async () => {
+    const q = billSearch.trim().toLowerCase();
+    const bills = db.purchaseEntries.reverse();
+    if (q) bills.filter(b => [b.billNumber, b.supplierName].some(v => v.toLowerCase().includes(q)));
+    const count = await bills.clone().count();
+    const page = Math.min(billPage, Math.max(0, Math.ceil(count / pageSize) - 1));
+    return { count, page, rows: await bills.offset(page * pageSize).limit(pageSize).toArray() };
+  }, [billSearch, billPage]);
+  const purchases = history?.rows ?? [];
+  const purchaseTotals = useLiveQuery(async () => {
+    let totalPurchasesPaise = 0;
+    let inputItcPaise = 0;
+    await db.purchaseEntries.each(p => {
+      totalPurchasesPaise += p.grandTotalPaise || 0;
+      inputItcPaise += p.taxTotalPaise || 0;
+    });
+    return { totalPurchasesPaise, inputItcPaise };
+  }, []);
+  const outputGstPaise = useLiveQuery(async () => {
+    let sum = 0;
+    await db.invoices.each(inv => {
+      if (inv.status !== 'cancelled') sum += inv.taxTotalPaise || 0;
+    });
+    return sum;
+  }, []);
+
 
   const [search, setSearch] = useState('');
   const [isPurchaseOpen, setIsPurchaseOpen] = useState(false);
@@ -52,19 +78,14 @@ export const SuppliersView: React.FC = () => {
     );
   }, [suppliers, search]);
 
-  const totals = useMemo(() => {
-    const totalPurchasesPaise = purchases.reduce((sum, p) => sum + (p.grandTotalPaise || 0), 0);
-    const inputItcPaise = purchases.reduce((sum, p) => sum + (p.taxTotalPaise || 0), 0);
-    const totalPayablePaise = suppliers.reduce((sum, s) => sum + (s.outstandingPayablePaise || 0), 0);
-    const outputGstPaise = invoices.reduce((sum, inv) => sum + (inv.taxTotalPaise || 0), 0);
-    return {
-      totalPurchasesPaise,
-      inputItcPaise,
-      totalPayablePaise,
-      outputGstPaise,
-      netGstPayablePaise: Math.max(0, outputGstPaise - inputItcPaise),
-    };
-  }, [purchases, suppliers, invoices]);
+  const needsProducts = isPurchaseOpen || !!returnSupplier;
+  const products = useLiveQuery(async () => needsProducts
+    ? db.products.filter(product => !!product.isActive).toArray()
+    : [], [needsProducts]) || [];
+  const totalPayablePaise = suppliers.reduce((sum, s) => sum + (s.outstandingPayablePaise || 0), 0);
+  const netGst = purchaseTotals && outputGstPaise !== undefined
+    ? Math.max(0, outputGstPaise - purchaseTotals.inputItcPaise) : undefined;
+  const amount = (value?: number) => value === undefined ? tLang('common.loading') : formatCurrency(value);
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,28 +168,28 @@ export const SuppliersView: React.FC = () => {
         <div className="bg-surface-raised border border-border rounded-xl p-4">
           <span className="text-xs text-content-muted">{tLang('suppliers.total_purchases')}</span>
           <div className="text-lg font-bold text-content mt-1">
-            {formatCurrency(totals.totalPurchasesPaise)}
+            {amount(purchaseTotals?.totalPurchasesPaise)}
           </div>
         </div>
         <div className="bg-surface-raised border border-border rounded-xl p-4">
           <span className="text-xs text-content-muted">{tLang('suppliers.total_payable')}</span>
           <div className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-1">
-            {formatCurrency(totals.totalPayablePaise)}
+            {amount(totalPayablePaise)}
           </div>
         </div>
         <div className="bg-surface-raised border border-border rounded-xl p-4">
           <span className="text-xs text-content-muted">{tLang('suppliers.input_gst_itc')}</span>
           <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-            {formatCurrency(totals.inputItcPaise)}
+            {amount(purchaseTotals?.inputItcPaise)}
           </div>
         </div>
         <div className="bg-surface-raised border border-border rounded-xl p-4">
           <span className="text-xs text-content-muted">{tLang('ui.net_est_gst_payable')}</span>
           <div className="text-lg font-bold text-content mt-1">
-            {formatCurrency(totals.netGstPayablePaise)}
+            {amount(netGst)}
           </div>
           <div className="text-[10px] text-neutral-500 mt-0.5">
-            {tLang('ui.output')} {formatCurrency(totals.outputGstPaise)} - ITC {formatCurrency(totals.inputItcPaise)}
+            {tLang('ui.output')} {amount(outputGstPaise)} - ITC {amount(purchaseTotals?.inputItcPaise)}
           </div>
         </div>
       </div>
@@ -359,10 +380,22 @@ export const SuppliersView: React.FC = () => {
         <div className="lg:col-span-6 bg-surface-raised border border-border rounded-xl p-4 space-y-3">
           <h2 className="font-bold text-sm text-content flex items-center gap-1.5">
             <FileSpreadsheet className="w-4 h-4 text-brand-600" />
-            <span>{tLang('ui.purchase_bills')}{purchases.length})</span>
+            <span>{tLang('ui.purchase_bills')}{history?.count ?? "…"})</span>
           </h2>
+          <Input type="search" label={tLang('common.search')} value={billSearch}
+            placeholder={tLang('ui.supplier_bill_no') + ' / ' + tLang('ui.supplier_distributor_name')}
+            onChange={e => { setBillSearch(e.target.value); setBillPage(0); }} />
+          {history && history.count > pageSize && (
+            <div className="flex items-center justify-between text-xs">
+              <Button size="xs" variant="outline" disabled={!history.page}
+                onClick={() => setBillPage(history.page - 1)}>{tLang('ui.previous')}</Button>
+              {history.page + 1} / {Math.ceil(history.count / pageSize)}
+              <Button size="xs" variant="outline" disabled={(history.page + 1) * pageSize >= history.count}
+                onClick={() => setBillPage(history.page + 1)}>{tLang('ui.next')}</Button>
+            </div>
+          )}
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {purchases.length === 0 ? (
+            {!history ? tLang('common.loading') : purchases.length === 0 ? (
               <p className="text-xs text-neutral-500 py-8 text-center">
                 {tLang('ui.no_purchase_bills_recorded_yet')}
               </p>
@@ -385,7 +418,7 @@ export const SuppliersView: React.FC = () => {
                       {formatCurrency(p.grandTotalPaise || 0)}
                     </div>
                     <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                      {p.paymentStatus}
+                      {tLang('ui.' + p.paymentStatus)}
                     </span>
                   </div>
                 </div>

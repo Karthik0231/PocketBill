@@ -49,8 +49,10 @@ try {
   console.log('Empty startup, demo cleanup and draft protection passed');
   const seed = await page.evaluate(async () => {
     const { db } = await import('/src/lib/database/db.ts');
-    await db.settings.update('current', { onboardingCompleted: true, activeDomainPackId: 'restaurant-qsr' });
-    return db.products.add({ name: 'QA service', sellingPrice: 250, sellingPricePaise: 25000,
+    await db.settings.update('current', { onboardingCompleted: true, activeDomainPackId: 'restaurant-qsr', 'billing.trackInventory': true });
+    const productId = await db.products.add({ name: 'Kitchen rice', unit: 'kg', trackInventory: true,
+      stockQuantity: 5, sellingPrice: 50, costPricePaise: 4000, isActive: true, gstRate: 0, pricingType: 'inclusive' });
+    return db.products.add({ recipe: [{ productId, unit: 'kg', quantity: 0.25 }], name: 'QA service', sellingPrice: 250, sellingPricePaise: 25000,
       sku: 'QA77', unit: 'pcs', pricingType: 'exclusive', gstRate: 0, isActive: true, trackInventory: false });
   });
   const pay = async () => {
@@ -107,10 +109,11 @@ try {
     const invoice = await db.invoices.toCollection().first();
     await db.settings.update('current', { activeDomainPackId: 'salon-spa' });
     return [order.status, (await db.diningTables.toCollection().first()).status,
-      invoice.grandTotalPaise, order.invoiceNumber === invoice.invoiceNumber];
+      invoice.grandTotalPaise, order.invoiceNumber === invoice.invoiceNumber,
+      invoice.items[0].recipeCostPaise, (await db.products.where('name').equals('Kitchen rice').first()).stockQuantity];
   });
-  assert.deepEqual(table, ['settled', 'available', 25000, true]);
-  console.log('Table, kitchen ticket, payment and release passed');
+  assert.deepEqual(table, ['settled', 'available', 25000, true, 1000, 4.75]);
+  console.log('Table, kitchen ticket, recipe cost, ingredient stock, payment and release passed');
   await visit('/salon/appointments');
   await page.type('input[placeholder="Stylist name"]', 'QA stylist');
   await page.keyboard.press('Enter');

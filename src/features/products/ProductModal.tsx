@@ -1,3 +1,4 @@
+import { RecipeEditor } from './RecipeEditor';
 import { DomainFields } from '@/components/ui/DomainFields';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -153,6 +154,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     if (!validate()) return;
     setIsSaving(true);
     try {
+      if (formData.recipe?.length && activePack.id === 'restaurant-qsr') {
+        const parts = await db.products.bulkGet(formData.recipe.map(line => line.productId));
+        if (parts.some((p, index) => !p?.isActive || !p.trackInventory || p.recipe?.length || p.unit !== formData.recipe![index].unit)) {
+          setErrors({ recipe: tLang('recipe.invalid') });
+          return;
+        }
+      }
       const sPaise = parseRupeesToPaise(formData.sellingPrice);
       const cPaise = formData.costPrice ? parseRupeesToPaise(formData.costPrice) : undefined;
       const mPaise = formData.mrp ? parseRupeesToPaise(formData.mrp) : undefined;
@@ -257,7 +265,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             {settings.billing.trackInventory && (
               <div className="grid gap-2">
                 <label className="flex items-center gap-2 font-semibold">
-                  <input type="checkbox" checked={Boolean(formData.trackInventory)}
+                  <input type="checkbox" disabled={!!formData.recipe?.length} checked={Boolean(formData.trackInventory)}
                     onChange={(event) => setFormData({ ...formData, trackInventory: event.target.checked })} />
                   {tLang('checkout.track')}
                 </label>
@@ -276,6 +284,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           </div>
         </div>
 
+        {activePack.id === 'restaurant-qsr' && settings.billing.trackInventory && (
+          formData.trackInventory
+            ? <p className="text-content-muted">{tLang('recipe.switch')}</p>
+            : <RecipeEditor dishId={formData.id} lines={formData.recipe ?? []}
+                onChange={recipe => { setDirty(true); setFormData({ ...formData, recipe }); }} />
+        )}
+
+        {errors.recipe && <p role="alert" className="text-rose-600">{errors.recipe}</p>}
         {/* 2. Expandable Advanced / GST Details */}
         <div className="border border-border rounded-xl overflow-hidden">
           <button

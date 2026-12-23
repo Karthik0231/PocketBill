@@ -1,3 +1,5 @@
+import { exportArchive, inspectArchive, restoreArchive } from '@/lib/export/large-backup';
+import { auditBackupPerformed } from '@/lib/security/permissions';
 import { Modal } from '@/components/ui/Modal';
 import { ChevronDown } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
@@ -9,7 +11,8 @@ import {
   exportDatabaseToJson,
   downloadFile,
   inspectBackupPreview,
-  createPreRestoreSafetySnapshot,
+  saveSafetySnapshotToStore,
+  getSafetyArchive,
   restoreDatabaseAtomically,
   BackupPreview,
   BackupData,
@@ -86,9 +89,27 @@ export const SettingsView: React.FC = () => {
   const [storageMetrics, setStorageMetrics] = useState<StorageMetrics | null>(null);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [backupPreview, setBackupPreview] = useState<BackupPreview | null>(null);
-  const [pendingBackupData, setPendingBackupData] = useState<BackupData | null>(null);
+  const [pendingBackupData, setPendingBackupData] = useState<BackupData | File | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
-  const [snapshotDownloaded, setSnapshotDownloaded] = useState(false);
+  const [safetyDate, setSafetyDate] = useState('');
+  useEffect(() => {
+    if (activeTab !== 'data') return;
+    let stale = false;
+    getSafetyArchive().then(archive => {
+      if (!stale) setSafetyDate(archive?.createdAt ?? '');
+    }).catch(() => { if (!stale) setSafetyDate(''); });
+    return () => { stale = true; };
+  }, [activeTab, isRestoring]);
+
+  useEffect(() => {
+    if (!isRestoring) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [isRestoring]);
   const [restoreProgress, setRestoreProgress] = useState<{
     phase: string;
     table: string;
@@ -262,6 +283,22 @@ export const SettingsView: React.FC = () => {
     return () => window.removeEventListener('keydown', save);
   }, []);
 
+  const handleArchive = async () => {
+    setExporting(true);
+    try {
+      const file = await exportArchive();
+      const now = new Date().toISOString();
+      downloadFile(file, 'PocketBill_' + now.slice(0, 10) + '.pbar', file.type);
+      await db.settings.update('current', { lastBackupAt: now });
+      auditBackupPerformed('PocketBill archive');
+      showToast(tLang('ui.local_database_backup_exported_successfully'), 'success');
+    } catch {
+      showToast(tLang('archive.failure'), 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleExportBackup = async () => {
     try {
       const json = await exportDatabaseToJson();
@@ -281,6 +318,18 @@ export const SettingsView: React.FC = () => {
     const sizeInMB = file.size / (1024 * 1024);
     setImportFileSizeMB(Math.round(sizeInMB * 10) / 10);
 
+    if (file.name.toLowerCase().endsWith('.pbar')) {
+      e.target.value = '';
+      try {
+        setBackupPreview(await inspectArchive(file));
+        setPendingBackupData(file);
+        setRestoreProgress(null);
+        setPreviewModalOpen(true);
+      } catch {
+        showToast(tLang('archive.failure'), 'error');
+      }
+      return;
+    }
     if (sizeInMB > 50) {
       const proceed = window.confirm(
         `Warning: Selected backup file is ${sizeInMB.toFixed(1)} MB (over 50 MB limit). Restoring large backups will parse the entire file into memory before writing, which may cause low-RAM phones to freeze. Do you want to continue?`
@@ -327,7 +376,6 @@ export const SettingsView: React.FC = () => {
 
       setBackupPreview(previewRes.preview);
       setPendingBackupData(previewRes.parsedData);
-      setSnapshotDownloaded(false);
       setRestoreProgress(null);
       setPreviewModalOpen(true);
     };
@@ -348,14 +396,13 @@ export const SettingsView: React.FC = () => {
 
     try {
       // 1. Create emergency safety snapshot in separate local store and offer download
-      const snapshot = await createPreRestoreSafetySnapshot();
-      downloadFile(snapshot, `PocketBill_SafetySnapshot_BeforeRestore_${Date.now()}.json`, 'application/json');
-      setSnapshotDownloaded(true);
+      const snapshot = await exportArchive();
+      await saveSafetySnapshotToStore(snapshot);
+      downloadFile(snapshot, 'PocketBill_SafetySnapshot_' + Date.now() + '.pbar', snapshot.type);
 
-      // 2. Perform atomic restore inside single read-write transaction with live progress
-      const res = await restoreDatabaseAtomically(pendingBackupData, 1000, (prog) => {
-        setRestoreProgress(prog);
-      });
+      const res = pendingBackupData instanceof File
+        ? await restoreArchive(pendingBackupData, setRestoreProgress).then(() => ({ success: true, message: tLang('notice.restored') }))
+        : await restoreDatabaseAtomically(pendingBackupData, 1000, setRestoreProgress);
 
       if (res.success) {
         showToast(res.message, 'success');
@@ -370,7 +417,7 @@ export const SettingsView: React.FC = () => {
         showToast('Restore aborted: ' + res.message, 'error');
       }
     } catch (err: any) {
-      showToast('Unexpected restore failure: ' + (err?.message || err), 'error');
+      showToast(tLang('archive.failure'), 'error');
     } finally {
       setIsRestoring(false);
     }
@@ -1374,6 +1421,12 @@ export const SettingsView: React.FC = () => {
                     <Download className="w-4 h-4" />
                     <span>{tLang('ui.download_full_backup_json')}</span>
                   </Button>
+                  <Button variant="outline" size="sm" fullWidth disabled={exporting}
+                    onClick={handleArchive} className="gap-1.5" data-archive-export>
+                    <Download size={15} />
+                    {tLang(exporting ? 'common.loading' : 'archive.title')}
+                  </Button>
+                  <p className="text-xs text-content-muted">{tLang('archive.help')}</p>
                 </div>
 
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
@@ -1381,15 +1434,15 @@ export const SettingsView: React.FC = () => {
                     <span className="text-xs font-bold text-content">
                       {tLang('ui.restore_system_from_backup')}
                     </span>
-                    <span className="text-[10px] text-neutral-400">{tLang('ui.safe_merge')}</span>
+                    <span className="text-[10px] text-neutral-400">PBAR / JSON</span>
                   </div>
                   <p className="text-[11px] text-neutral-500">
-                    {tLang('ui.upload_a_previously_saved_pocketbill_json_bac')}
+                    {tLang('archive.restore')}
                   </p>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".json,.pbenc"
+                    accept=".json,.pbenc,.pbar"
                     className="hidden"
                     onChange={handleImportFile}
                   />
@@ -1401,8 +1454,17 @@ export const SettingsView: React.FC = () => {
                     className="gap-1.5"
                   >
                     <Upload className="w-4 h-4" />
-                    <span>{tLang('ui.select_restore_file_json_pbenc')}</span>
+                    <span>{tLang('btn.restore')} · JSON / PBENC / PBAR</span>
                   </Button>
+                  {safetyDate && <Button size="sm" variant="outline" fullWidth className="gap-2" onClick={async () => {
+                    try {
+                      const saved = await getSafetyArchive();
+                      if (!saved) throw new Error();
+                      downloadFile(saved.data, 'PocketBill_SafetySnapshot_' + saved.createdAt.slice(0, 10) + '.pbar', saved.data.type);
+                    } catch { showToast(tLang('archive.failure'), 'error'); }
+                  }}>
+                    <Download size={15} /> {tLang('archive.snapshot')} · {new Date(safetyDate).toLocaleString()}
+                  </Button>}
                 </div>
 
                 <div className="p-3.5 border border-border rounded-xl bg-surface-raised space-y-2">
@@ -1582,7 +1644,7 @@ export const SettingsView: React.FC = () => {
           <div className="space-y-4">
             <div>
               <Pill variant="warning" size="sm" className="font-bold">
-                {tLang('ui.pre_validation_complete')}
+                {pendingBackupData instanceof File ? 'PBAR' : tLang('ui.pre_validation_complete')}
               </Pill>
             </div>
 
@@ -1675,7 +1737,6 @@ export const SettingsView: React.FC = () => {
           if (previewRes.success && previewRes.preview && previewRes.parsedData) {
             setBackupPreview(previewRes.preview);
             setPendingBackupData(previewRes.parsedData);
-            setSnapshotDownloaded(false);
             setRestoreProgress(null);
             setPreviewModalOpen(true);
           } else {

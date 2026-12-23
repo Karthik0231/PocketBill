@@ -43,7 +43,7 @@ function openSnapshotDb(): Promise<IDBDatabase> {
 /**
  * Saves safety snapshot record in separate IndexedDB database.
  */
-export async function saveSafetySnapshotToStore(snapshotJson: string): Promise<void> {
+export async function saveSafetySnapshotToStore(snapshotJson: string | Blob): Promise<void> {
   const snapshotDb = await openSnapshotDb();
   return new Promise((resolve, reject) => {
     const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readwrite');
@@ -51,14 +51,29 @@ export async function saveSafetySnapshotToStore(snapshotJson: string): Promise<v
     const item = {
       id: SAFETY_SNAPSHOT_KEY,
       createdAt: new Date().toISOString(),
-      sizeBytes: snapshotJson.length,
+      sizeBytes: typeof snapshotJson === 'string' ? snapshotJson.length : snapshotJson.size,
       data: snapshotJson,
     };
+    if (typeof snapshotJson !== 'string') item.id = SAFETY_SNAPSHOT_KEY + '_archive';
     const req = store.put(item);
     req.onerror = () => reject(req.error);
     tx.onabort = () => { snapshotDb.close(); reject(tx.error ?? new Error('Snapshot aborted')); };
     tx.oncomplete = () => { snapshotDb.close(); resolve(); };
   });
+}
+
+export async function getSafetyArchive(): Promise<{ data: Blob; createdAt: string } | null> {
+  const snapshotDb = await openSnapshotDb();
+  try {
+    const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readonly');
+    const request = tx.objectStore(SAFETY_SNAPSHOT_STORE_NAME).get(SAFETY_SNAPSHOT_KEY + '_archive');
+    return await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result ?? null);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    snapshotDb.close();
+  }
 }
 
 /**
@@ -246,6 +261,7 @@ export async function restoreDatabaseAtomically(
   chunkSize = 1000,
   onProgress?: RestoreProgressCallback
 ): Promise<{ success: boolean; message: string }> {
+  if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) return { success: false, message: 'Invalid restore batch size' };
   const tableNames = getRegisteredTableNames();
   const allTables = tableNames.map((name) => db.table(name));
 

@@ -39,6 +39,9 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
   const [paidRupees, setPaidRupees] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  const [lines, setLines] = useState<PurchaseEntry['items']>([]);
+  const [query, setQuery] = useState('');
+
   if (!isOpen) return null;
 
   const selectedProduct = products.find((p) => String(p.id) === selectedProductId);
@@ -53,9 +56,43 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
     gstEnabled: gstRate > 0,
   });
 
+  const matches = [];
+  const term = query.trim().toLowerCase();
+  for (const product of products) {
+    if (product.isActive && (!term || [product.name, product.sku, product.barcode].some(v => v?.toLowerCase().includes(term)))) {
+      matches.push(product);
+      if (matches.length === 50) break;
+    }
+  }
+  const current = selectedProduct?.id && qtyNum > 0 && ratePaise > 0 && Number.isSafeInteger(gstCalc.finalLineTotalPaise) ? {
+    productId: selectedProduct.id,
+    name: selectedProduct.name,
+    hsnSac: selectedProduct.hsnSac,
+    quantity: qtyNum,
+    unit: selectedProduct.unit,
+    purchaseRatePaise: ratePaise,
+    gstRate,
+    taxablePaise: gstCalc.taxablePaise,
+    taxTotalPaise: gstCalc.totalTaxPaise,
+    lineTotalPaise: gstCalc.finalLineTotalPaise,
+  } : null;
+  const items = current ? [...lines, current] : lines;
+  const taxableTotalPaise = items.reduce((sum, item) => sum + item.taxablePaise, 0);
+  const taxTotalPaise = items.reduce((sum, item) => sum + item.taxTotalPaise, 0);
+  const grandTotalPaise = taxableTotalPaise + taxTotalPaise;
+  const resetLine = () => {
+    setSelectedProductId('');
+    setQuery('');
+    setQty('1');
+    setPurchaseRateRupees('');
+  };
+
   const handleSavePurchase = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!billDate || !supplierName.trim() || !billNumber.trim() || !selectedProduct || qtyNum <= 0 || ratePaise <= 0) {
+    if (isSaving) return;
+    const incomplete = !current && (selectedProductId || purchaseRateRupees || query || qty !== '1');
+    if (!billDate || !supplierName.trim() || !billNumber.trim() || !items.length || incomplete ||
+        !Number.isSafeInteger(grandTotalPaise)) {
       showToast(tLang('ui.enter_supplier_bill_number_product_quantity_a'), 'error');
       return;
     }
@@ -64,8 +101,8 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
     try {
       const now = new Date().toISOString();
       const paidPaise = parseRupeesToPaise(paidRupees || 0);
-      if (paidPaise < 0 || paidPaise > gstCalc.finalLineTotalPaise) throw new Error('Check the amount paid');
-      const duePaise = Math.max(0, gstCalc.finalLineTotalPaise - paidPaise);
+      if (paidPaise < 0 || paidPaise > grandTotalPaise) throw new Error(tLang('ui.paid_now'));
+      const duePaise = Math.max(0, grandTotalPaise - paidPaise);
       const paymentStatus: PurchaseEntry['paymentStatus'] =
         duePaise === 0 ? 'paid' : paidPaise > 0 ? 'partial' : 'unpaid';
 
@@ -73,8 +110,6 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
         'rw',
         [db.suppliers, db.purchaseEntries, db.products, db.stockMovements],
         async () => {
-          const product = await db.products.get(selectedProduct.id!);
-          if (!product?.isActive) throw new Error('Product unavailable');
           const supplier = await db.suppliers.filter(
             (s) => s.name.toLowerCase() === supplierName.trim().toLowerCase()
           ).first();
@@ -85,7 +120,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
             const duplicate = await db.purchaseEntries.where('supplierId').equals(supplierId)
               .filter(entry => entry.billNumber.toLowerCase() === billNumber.trim().toLowerCase() &&
                 entry.date === billDate).first();
-            if (duplicate) throw new Error('Supplier bill already recorded');
+            if (duplicate) throw new Error(tLang('purchase.duplicate'));
             await db.suppliers.update(supplierId, {
               outstandingPayablePaise: (supplier.outstandingPayablePaise || 0) + duePaise,
               gstin: supplierGstin.trim() || supplier.gstin,
@@ -107,42 +142,31 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
             supplierName: supplierName.trim(),
             supplierGstin: supplierGstin.trim() || undefined,
             date: billDate,
-            items: [
-              {
-                productId: selectedProduct.id,
-                name: selectedProduct.name,
-                hsnSac: selectedProduct.hsnSac,
-                quantity: qtyNum,
-                unit: selectedProduct.unit,
-                purchaseRatePaise: ratePaise,
-                gstRate,
-                taxablePaise: gstCalc.taxablePaise,
-                taxTotalPaise: gstCalc.totalTaxPaise,
-                lineTotalPaise: gstCalc.finalLineTotalPaise,
-              },
-            ],
-            taxableTotalPaise: gstCalc.taxablePaise,
-            taxTotalPaise: gstCalc.totalTaxPaise,
-            grandTotalPaise: gstCalc.finalLineTotalPaise,
+            items,
+            taxableTotalPaise,
+            taxTotalPaise,
+            grandTotalPaise,
             paidPaise,
             paymentStatus,
             createdAt: now,
           });
 
-          if (selectedProduct.id) {
+          for (const item of items) {
+            const product = await db.products.get(item.productId!);
+            if (!product?.isActive || product.unit !== item.unit) throw new Error(tLang('ui.select_product'));
             const prevStock = product.stockQuantity;
-            const nextStock = prevStock + qtyNum;
-            await db.products.update(selectedProduct.id, {
+            const nextStock = prevStock + item.quantity;
+            await db.products.update(item.productId!, {
               stockQuantity: nextStock,
-              costPricePaise: ratePaise,
-              costPrice: toRupees(ratePaise),
+              costPricePaise: item.purchaseRatePaise,
+              costPrice: toRupees(item.purchaseRatePaise),
               updatedAt: now,
             });
             await db.stockMovements.add({
-              productId: selectedProduct.id,
-              productName: selectedProduct.name,
+              productId: item.productId!,
+              productName: product.name,
               type: 'purchase',
-              change: qtyNum,
+              change: item.quantity,
               previousStock: prevStock,
               newStock: nextStock,
               notes: `Purchase #${billNumber.trim()} (${supplierName.trim()})`,
@@ -155,18 +179,18 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
 
       showToast(`${tLang('notice.purchase_recorded_and_stock_updated')}: ${billNumber.trim()}`, 'success');
       setBillNumber('');
-      setQty('1');
-      setPurchaseRateRupees('');
+      setLines([]);
+      resetLine();
       setPaidRupees('');
     } catch (err: any) {
-      showToast('Failed to save purchase: ' + err.message, 'error');
+      showToast(err.name === 'Error' ? err.message : tLang('common.error'), 'error');
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.purchase_entry_supplier_ledger')} maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.purchase_entry_supplier_ledger')} maxWidth="xl">
       <div className="space-y-4 text-xs">
         <form onSubmit={handleSavePurchase} className="space-y-3 p-3.5 rounded-xl border border-border bg-neutral-50/50 dark:bg-neutral-850">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -196,15 +220,19 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label={tLang('ui.supplier_bill_no')} placeholder="PUR-001" value={billNumber} onChange={(e) => setBillNumber(e.target.value)} />
             <Input label={tLang('ui.bill_date')} type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} />
-            <div>
+            <Input type="search" label={tLang('common.search')} value={query}
+            placeholder={tLang('ui.product') + ' / SKU'}
+            onChange={e => { resetLine(); setQuery(e.target.value); }} />
+          <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">{tLang('ui.product')}</label>
               <select
                 value={selectedProductId}
                 onChange={(e) => {
                   setSelectedProductId(e.target.value);
+                setPurchaseRateRupees('');
                   const p = products.find((pr) => String(pr.id) === e.target.value);
                   if (p) {
                     setGstRate(p.gstRate);
@@ -214,7 +242,7 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
                 className="w-full h-9 px-2.5 rounded-lg border border-border-strong bg-surface-raised text-xs text-content"
               >
                 <option value="">{tLang('ui.select_product')}</option>
-                {products.map((p) => (
+                {matches.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} ({p.stockQuantity} {p.unit})</option>
                 ))}
               </select>
@@ -241,19 +269,34 @@ export const PurchaseEntryModal: React.FC<PurchaseEntryModalProps> = ({
               type="number"
               step="0.01"
               min="0"
-              max={toRupees(gstCalc.finalLineTotalPaise)} placeholder="0.00"
+              max={toRupees(grandTotalPaise)} placeholder="0.00"
               value={paidRupees}
               onChange={(e) => setPaidRupees(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-border">
+          <Button type="button" size="sm" variant="outline" disabled={!current || isSaving}
+            onClick={() => { setLines(items); resetLine(); }}>
+            <PackagePlus className="h-4 w-4" /> {tLang('purchase.addLine')}
+          </Button>
+          {lines.map((item, index) => (
+            <div key={index} className="flex items-center gap-2 border-t border-border py-2">
+              <div className="flex-1 min-w-0 break-words">
+                <strong>{item.name}</strong>
+                <div>{item.quantity} {item.unit} × {formatCurrency(item.purchaseRatePaise)} · GST {item.gstRate}%</div>
+              </div>
+              <strong>{formatCurrency(item.lineTotalPaise)}</strong>
+              <Button type="button" variant="outline" size="xs" disabled={isSaving}
+                onClick={() => setLines(lines.filter((_, i) => i !== index))}>{tLang('btn.delete')}</Button>
+            </div>
+          ))}
+          <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-border">
             <div className="text-neutral-600 dark:text-neutral-300">
-              {tLang('ui.taxable')} <strong>{formatCurrency(gstCalc.taxablePaise)}</strong> {tLang('ui.gst')} <strong>{formatCurrency(gstCalc.totalTaxPaise)}</strong> {tLang('ui.total')} <strong className="text-brand-700 dark:text-brand-400">{formatCurrency(gstCalc.finalLineTotalPaise)}</strong>
+              {tLang('ui.taxable')} <strong>{formatCurrency(taxableTotalPaise)}</strong> {tLang('ui.gst')} <strong>{formatCurrency(taxTotalPaise)}</strong> {tLang('ui.total')} <strong className="text-brand-700 dark:text-brand-400">{formatCurrency(grandTotalPaise)}</strong>
             </div>
             <Button type="submit" size="sm" disabled={isSaving} className="gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{isSaving ? 'Saving...' : 'Save Purchase & Add Stock'}</span>
+              <span>{isSaving ? tLang('common.loading') : tLang('purchase.save')}</span>
             </Button>
           </div>
         </form>

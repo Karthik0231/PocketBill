@@ -1,3 +1,4 @@
+import { consumeRecipe } from '@/lib/calculations/recipe';
 import { getExpiryAlertLevel } from '@/lib/domain-packs/pharmacy-pack';
 import type { CheckoutSource } from '@/types/models';
 import { settleCheckout } from '@/lib/domain-packs/checkout';
@@ -889,7 +890,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             placeOfSupply,
             isInterState,
 
-            items: computedInvoice.items,
+            items: computedInvoice.items.map(line => ({ ...line })),
 
             subtotalGrossPaise: computedInvoice.subtotalGrossPaise,
             totalLineDiscountsPaise: computedInvoice.totalLineDiscountsPaise,
@@ -924,6 +925,16 @@ export const BillingView: React.FC<BillingViewProps> = ({
             totalSavingsPaise,
           };
 
+          if (current.activeDomainPackId === 'restaurant-qsr' && current.billing.trackInventory) {
+            for (const line of invoiceToSave.items) {
+              if (!line.productId) continue;
+              const dish = await db.products.get(line.productId);
+              if (!dish?.recipe?.length) continue;
+              line.recipeCostPaise = await consumeRecipe(dish, line.quantity, invoiceNumber, now.toISOString(),
+                current.billing.allowNegativeStock, tLang('recipe.invalid'),
+                (name, available) => tLang('checkout.stock', { name, available }));
+            }
+          }
           const invoiceId = await db.invoices.add(invoiceToSave!);
           if (invoiceToSave) {
             (invoiceToSave as Invoice).id = invoiceId;
