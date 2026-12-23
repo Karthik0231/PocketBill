@@ -53,6 +53,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [isCancelling, setIsCancelling] = useState(false);
   const [showReturnPanel, setShowReturnPanel] = useState(false);
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
+  const [returnBatch, setReturnBatch] = useState<Record<string, number>>({});
   const [returnMethod, setReturnMethod] = useState<CreditNote['refundMethod']>('cash');
   const [returnReason, setReturnReason] = useState('');
   const [isIssuingCn, setIsIssuingCn] = useState(false);
@@ -111,6 +112,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
       await onCancelInvoice(invoice, cancelReason);
       setShowCancelPrompt(false);
       onClose();
+    } catch {
+      showToast(existingCreditNotes.length ? tLang('ui.partial_return_credit_note') : tLang('common.error'), 'error');
     } finally {
       setIsCancelling(false);
     }
@@ -182,7 +185,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               {invoice.items.map((it) => (
                 <tr key={it.id}>
                   <td className="p-2.5">
-                    <div className="font-medium">{it.name}</div>
+                    <div className="font-medium">{it.name}
+                        {it.allocations?.map(lot => <small key={lot.batchId} className="block">
+                          {lot.batchNumber} · {lot.expiryDate} · {lot.quantity}
+                        </small>)}</div>
                     {it.hsnSac && <span className="text-[10px] text-neutral-400">HSN: {it.hsnSac}</span>}
                   </td>
                   <td className="p-2.5 text-right">{it.quantity} {it.unit}</td>
@@ -353,10 +359,19 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 </span>
                 <div className="space-y-1.5 max-h-40 overflow-y-auto">
                   {invoice.items.map((it) => (
-                    <div key={it.id} className="flex items-center justify-between gap-2">
+                    <div key={it.id} className="flex flex-wrap items-center justify-between gap-2">
                       <span className="truncate flex-1 text-content">
                         {it.name} {tLang('ui.billed')} {it.quantity} {it.unit})
                       </span>
+                      {it.allocations?.length ? <select className="order-last w-full rounded border border-border bg-surface p-2"
+                        aria-label={tLang('service.batch') + ' ' + it.name}
+                        value={returnBatch[it.id] ?? (it.allocations.length === 1 ? it.allocations[0].batchId : '')}
+                        onChange={e => setReturnBatch(prev => ({ ...prev, [it.id]: Number(e.target.value) }))}>
+                        <option value="">{tLang('service.batch')}</option>
+                        {it.allocations.map(a => <option key={a.batchId} value={a.batchId}>
+                          {a.batchNumber} · {a.expiryDate} · {Number((a.quantity * it.quantity / it.stockQuantitySold!).toFixed(4))} {it.unit}
+                        </option>)}
+                      </select> : null}
                       <input
                         type="number"
                         min="0"
@@ -408,7 +423,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       try {
                         const returnLines = Object.entries(returnQuantities)
                           .filter(([, q]) => q > 0)
-                          .map(([itemId, quantity]) => ({ itemId, quantity }));
+                          .map(([itemId, quantity]) => ({ itemId, quantity, batchId: returnBatch[itemId] }));
                         const cn = await issueCreditNote({
                           invoice,
                           returnLines,
@@ -418,9 +433,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                         showToast(`${tLang('notice.credit_note_issued')}: ${cn.creditNoteNumber} · ${formatCurrency(cn.totalRefundPaise)}`, 'success');
                         setShowReturnPanel(false);
                         setReturnQuantities({});
+                        setReturnBatch({});
                         setReturnReason('');
                       } catch (err: any) {
-                        showToast(err?.message || 'Could not issue credit note', 'error');
+                        showToast(tLang('service.changed'), 'error');
                       } finally {
                         setIsIssuingCn(false);
                       }

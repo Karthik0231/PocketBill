@@ -547,7 +547,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+            <div className="cash-shortcuts flex items-center gap-1.5 flex-wrap pt-1">
               <span className="text-[10px] text-neutral-500">{tLang('ui.quick_cash_notes')}</span>
               {commonCashNotes.map((note) => (
                 <button
@@ -579,7 +579,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               {isFinalizing ? tLang('common.loading') : `${tLang('pay.complete_payment')} • ${formatCurrency(grandTotalPaise)}`}
             </span>
           </Button>
-          <p className="text-[11px] text-center text-neutral-500 mt-2">
+          <p className="hidden sm:block text-[11px] text-center text-neutral-500 mt-2">
             {tLang('ui.shortcuts')} <strong>Ctrl + Enter</strong> {tLang('ui.to_finalize')} <strong>Esc</strong> {tLang('ui.to_cancel')}
           </p>
         </div>

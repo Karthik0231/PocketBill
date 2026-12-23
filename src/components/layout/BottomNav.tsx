@@ -19,6 +19,17 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   activeItemCount = 0,
   onOpenHelp,
 }) => {
+  const nav = React.useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const element = nav.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty('--nav-height', element.offsetHeight + 'px');
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(element);
+    return () => { observer.disconnect(); root.style.removeProperty('--nav-height'); };
+  }, []);
   const [showMore, setShowMore] = useState(false);
   const { isInstalled, openInstallGuide } = usePwa();
   const { t, activePack, isModuleEnabled } = useDomain();
@@ -39,7 +50,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <>
-      <nav className="mobile-nav sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-raised border-t border-border pb-[env(safe-area-inset-bottom)]">
+      <nav ref={nav} className="mobile-nav sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface-raised border-t border-border pb-[env(safe-area-inset-bottom)]">
         <div className="grid items-center h-16 px-1" style={{ gridTemplateColumns: 'repeat(' + (navItems.length + 1) + ', minmax(0, 1fr))' }}>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -88,7 +99,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
       {/* More menu drawer */}
       <BottomSheet isOpen={showMore} onClose={() => setShowMore(false)} title={tLang('pos.management_hub')}>
-        <div className="grid grid-cols-3 gap-3 py-2">
+        <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-3 py-2">
           {(isTemple || isRestaurant || isSalon) && isModuleEnabled('products') && (
                 <button type="button" className="flex flex-col items-center justify-center gap-1.5 p-3 border border-border rounded-xl text-xs font-semibold text-content"
                   onClick={() => { onSelectView('products'); setShowMore(false); }}>

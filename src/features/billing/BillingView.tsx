@@ -1,3 +1,6 @@
+import { allocateBatches } from '@/lib/calculations/batches';
+import { verifiedWeight } from '@/lib/domain-packs/supermarket-pack';
+import { FileText } from 'lucide-react';
 import { scoped } from '@/lib/database/branch';
 import { consumeRecipe } from '@/lib/calculations/recipe';
 import { getExpiryAlertLevel } from '@/lib/domain-packs/pharmacy-pack';
@@ -124,7 +127,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [selectedCartItemId, setSelectedCartItemId] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<RawBillItem[][]>([]);
   const [lastRemovedItem, setLastRemovedItem] = useState<{ item: RawBillItem; index: number } | null>(null);
-  const swipeTouchStartXRef = useRef<number | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [productSearch, setProductSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock'>('all');
@@ -156,6 +159,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
   const [priceToQtyItem, setPriceToQtyItem] = useState<any | null>(null);
   const [isDomainToolsOpen, setIsDomainToolsOpen] = useState(false);
+  const [savingQuote, setSavingQuote] = useState(false);
   const [isQuotationsOpen, setIsQuotationsOpen] = useState(false);
   const [isListeningVoice, setIsListeningVoice] = useState(false);
   const [loyaltyPointsRedeemed, setLoyaltyPointsRedeemed] = useState(0);
@@ -489,12 +493,17 @@ export const BillingView: React.FC<BillingViewProps> = ({
   };
 
   // Add Product to bill
+  const batchProductIds = useLiveQuery(async () => activePack.id === 'pharmacy-retail'
+    ? new Set(await db.medicineBatches.orderBy('productId').uniqueKeys())
+    : undefined, [activePack.id]);
+
   const handleAddProduct = (product: Product, customQty?: number) => {
     if (!product.isActive) {
       showToast(tLang('common.inactive'), 'warning');
       return;
     }
     if (activePack.id === 'pharmacy-retail' &&
+        !(product.trackInventory && product.id && batchProductIds?.has(product.id)) &&
         getExpiryAlertLevel(String(product.domainFields?.expiryDate ?? '')).level === 'expired') {
       showToast(product.name + ' · ' + tLang('service.expired'), 'error');
       return;
@@ -557,6 +566,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       setProductSearch('');
       searchInputRef.current?.focus();
     }
+    return true;
   };
 
   const addProductRef = useRef(handleAddProduct);
@@ -618,6 +628,22 @@ export const BillingView: React.FC<BillingViewProps> = ({
   };
 
   // Barcode / Enter key direct match with multiplier support (e.g. 5*sugar or 3*barcode)
+  const addScaleLabel = (code: string) => {
+    const scale = verifiedWeight(code);
+    if (!scale) {
+      showToast(tLang('ui.not_a_valid_13_digit_weighing_scale_barcode_m'), 'error');
+      return false;
+    }
+    const matches = products.filter(p => p.isActive && (p.barcode === scale.itemCode || p.sku === scale.itemCode));
+    const product = matches[0];
+    const unit = product?.unit.toLowerCase();
+    if (matches.length !== 1 || !['kg', 'gm', 'g'].includes(unit)) {
+      showToast(tLang('notice.unknown_barcode') + ' · ' + scale.itemCode + ' (kg / g)', 'warning');
+      return false;
+    }
+    return handleAddProduct(product, unit === 'kg' ? scale.weightKg : scale.weightGrams) === true;
+  };
+
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       const rawInput = productSearch.trim();
@@ -644,6 +670,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
         return;
       }
 
+      if (activePack.id === 'supermarket-mart' && /^20[0-9]{11}$/.test(queryStr)) {
+        if (addScaleLabel(queryStr)) setProductSearch('');
+        return;
+      }
       if (filteredProducts.length === 1) {
         handleAddProduct(filteredProducts[0], qty);
         setProductSearch('');
@@ -661,8 +691,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
     );
 
     if (matched) {
-      handleAddProduct(matched);
-      showToast(`${tLang('notice.scanned')}: ${matched.name}`, 'success');
+      if (handleAddProduct(matched)) showToast(`${tLang('notice.scanned')}: ${matched.name}`, 'success');
+    } else if (activePack.id === 'supermarket-mart' && /^20[0-9]{11}$/.test(code)) {
+      addScaleLabel(code);
     } else {
       showToast(`${tLang('notice.unknown_barcode')}: ${barcode}`, 'warning');
     }
@@ -742,11 +773,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
     if (idx >= 0) {
       const removed = billItems[idx];
       pushUndoSnapshot(billItems);
+      const empty = billItems.length === 1;
+      if (empty) {
+        setDeliveryCharge(0);
+        setPackagingCharge(0);
+        setServiceCharge(0);
+        setBillDiscountValue(0);
+        setLoyaltyPointsRedeemed(0);
+      }
       setLastRemovedItem({ item: removed, index: idx });
       setBillItems((prev) => prev.filter((it) => it.id !== id));
       showToast(`${tLang('notice.removed')}: ${removed.name}`, 'info', {
         actionLabel: tLang('btn.undo'),
         onAction: () => {
+          if (empty) {
+            setDeliveryCharge(deliveryCharge);
+            setPackagingCharge(packagingCharge);
+            setServiceCharge(serviceCharge);
+            setBillDiscountValue(billDiscountValue);
+            setLoyaltyPointsRedeemed(loyaltyPointsRedeemed);
+          }
           setBillItems((prev) => {
             const copy = [...prev];
             copy.splice(idx, 0, removed);
@@ -849,7 +895,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           db.drafts,
           db.khataTransactions,
           db.cashMovements,
-          db.scheduleHRegister,
+          db.scheduleHRegister, db.medicineBatches,
           db.runningOrders, db.diningTables, db.salonAppointments,
         ],
         async () => {
@@ -936,23 +982,38 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 (name, available) => tLang('checkout.stock', { name, available }));
             }
           }
+          for (const line of invoiceToSave.items) {
+            if (!line.productId) continue;
+            const raw = billItems.find(item => item.id === line.id);
+            line.isLooseUnit = raw?.isLooseUnit;
+            line.packSize = raw?.packSize;
+            const product = await db.products.get(line.productId);
+            if (!current.billing.trackInventory || !product?.trackInventory) {
+              line.stockQuantitySold = 0;
+              continue;
+            }
+            const quantity = raw?.isLooseUnit && raw.packSize && raw.packSize > 1
+              ? Number((line.quantity / raw.packSize).toFixed(4)) : line.quantity;
+            if (quantity <= 0) throw new Error(tLang('checkout.positive'));
+            line.stockQuantitySold = quantity;
+            if (current.activeDomainPackId === 'pharmacy-retail') {
+              line.allocations = await allocateBatches(line.productId, quantity, dateStr.slice(0, 7),
+                product.name + ' · ' + tLang('service.batch') + ' · ' + tLang('notice.insufficient_stock_available_quantity'));
+            }
+          }
           const invoiceId = await db.invoices.add(invoiceToSave!);
           if (invoiceToSave) {
             (invoiceToSave as Invoice).id = invoiceId;
           }
 
-          for (const item of billItems) {
+          for (const item of invoiceToSave.items) {
             if (item.productId) {
               const prod = await db.products.get(item.productId);
               if (!prod || !prod.isActive) throw new Error(item.name + ' · ' + tLang('common.inactive'));
               if (current.billing.trackInventory && prod.trackInventory) {
-                const rawCartItem = billItems.find((b) => b.id === item.id);
-                const stockDelta =
-                  rawCartItem?.isLooseUnit && rawCartItem.packSize && rawCartItem.packSize > 1
-                    ? Number((item.quantity / rawCartItem.packSize).toFixed(4))
-                    : item.quantity;
+                const stockDelta = item.stockQuantitySold!;
                 const prev = prod.stockQuantity;
-                const updated = prev - stockDelta;
+                const updated = Number((prev - stockDelta).toFixed(4));
                 if (updated < 0 && !current.billing.allowNegativeStock) {
                   throw new Error(tLang('checkout.stock', { name: prod.name, available: prev }));
                 }
@@ -974,17 +1035,18 @@ export const BillingView: React.FC<BillingViewProps> = ({
               }
               if (current.activeDomainPackId === 'pharmacy-retail') {
                 const expiry = String(prod.domainFields?.expiryDate ?? '');
-                if (getExpiryAlertLevel(expiry, now).level === 'expired') {
+                if (!item.allocations?.length && getExpiryAlertLevel(expiry, now).level === 'expired') {
                   throw new Error(prod.name + ' · ' + tLang('service.expired'));
                 }
                 if (prod.domainFields?.scheduleH) {
                   if (!selectedCustomer?.id) throw new Error(tLang('pos.customer_select'));
                   if (!prescriber.trim()) throw new Error(tLang('service.doctor'));
-                  if (!prod.domainFields.batchNumber) throw new Error(prod.name + ' · ' + tLang('service.batch'));
-                  await db.scheduleHRegister.add({
+                  if (!item.allocations?.length && !prod.domainFields.batchNumber) throw new Error(prod.name + ' · ' + tLang('service.batch'));
+                  const lots = item.allocations ?? [{ batchNumber: String(prod.domainFields.batchNumber), quantity: item.quantity }];
+                  for (const lot of lots) await db.scheduleHRegister.add({
                     date: dateStr, patientName: selectedCustomer.name, patientPhone: selectedCustomer.phone,
                     doctorName: prescriber.trim(), medicineName: prod.name,
-                    batchNumber: String(prod.domainFields.batchNumber), quantity: item.quantity,
+                    batchNumber: lot.batchNumber, quantity: item.allocations ? Number((item.quantity * lot.quantity / item.stockQuantitySold!).toFixed(4)) : item.quantity,
                     unit: item.unit, invoiceNumber, createdAt: now.toISOString(),
                   });
                 }
@@ -1115,6 +1177,29 @@ export const BillingView: React.FC<BillingViewProps> = ({
     await handleFinalizeBill([cashPayment], computedInvoice.grandTotalPaise);
   };
 
+  const saveQuotation = async () => {
+    if (!billItems.length) return setIsQuotationsOpen(true);
+    if (savingQuote) return;
+    if (loyaltyPointsRedeemed) return showToast(tLang('checkout.points'), 'error');
+    setSavingQuote(true);
+    try {
+      const now = new Date();
+      const date = now.toLocaleDateString('sv-SE');
+      const quoteNumber = 'QT-' + date.replace(/-/g, '') + '-' + now.getTime().toString(36).toUpperCase();
+      await db.quotations.add({
+        quoteNumber, date, customerId: selectedCustomer?.id, customerName: selectedCustomer?.name,
+        customerPhone: selectedCustomer?.phone, items: computedInvoice.items.map((line, index) => ({
+          ...line, isLooseUnit: billItems[index]?.isLooseUnit, packSize: billItems[index]?.packSize,
+        })),
+        grandTotalPaise: computedInvoice.grandTotalPaise, notes: billNotes || undefined,
+        adjustments: { billDiscountType, billDiscountValue, deliveryCharge, packagingCharge, serviceCharge, autoRoundOff },
+        status: 'open', createdAt: now.toISOString(), updatedAt: now.toISOString(),
+      });
+      showToast(tLang('notice.quotation_saved') + ' · ' + quoteNumber, 'success');
+    } catch { showToast(tLang('common.error'), 'error'); }
+    finally { setSavingQuote(false); }
+  };
+
   return (
     <div className="checkout-workspace h-full w-full flex flex-col lg:flex-row overflow-hidden bg-surface">
       {/* 1. MOBILE TOP STATUS TOOLBAR (<lg) */}
@@ -1136,6 +1221,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {!billItems.length && <button type="button" className="grid h-10 w-10 place-items-center rounded-lg border border-border"
+            title={tLang('ui.open_saved_quotations')} onClick={() => setIsQuotationsOpen(true)}><FileText size={17} /></button>}
           <Button
             size="sm"
             variant="outline"
@@ -1189,11 +1276,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   className="pr-14"
                   ref={searchInputRef}
                   prefixText={<Search className="w-4 h-4 text-content-muted" />}
-                  placeholder={
-                    isQuickBill
-                      ? 'Type name or barcode, press Enter... [F2]'
-                      : tLang('pos.search_placeholder')
-                  }
+                  placeholder={tLang('pos.search_placeholder')}
                   value={productSearch}
                   onChange={(e) => {
                     setProductSearch(e.target.value);
@@ -1668,33 +1751,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
               <button
                 type="button"
-                onClick={async () => {
-                  if (billItems.length === 0) {
-                    setIsQuotationsOpen(true);
-                    return;
-                  }
-                  const now = new Date();
-                  const dateStr = now.toLocaleDateString('sv-SE');
-                  const quoteNumber = `QT-${dateStr.replace(/-/g, '')}-${Math.floor(1000 + Math.random() * 9000)}`;
-                  await db.quotations.add({
-                    quoteNumber,
-                    date: dateStr,
-                    customerId: selectedCustomer?.id,
-                    customerName: selectedCustomer?.name,
-                    customerPhone: selectedCustomer?.phone,
-                    items: computedInvoice.items,
-                    grandTotalPaise: computedInvoice.grandTotalPaise,
-                    notes: billNotes || undefined,
-                    status: 'open',
-                    createdAt: now.toISOString(),
-                    updatedAt: now.toISOString(),
-                  });
-                  showToast(`${tLang('notice.quotation_saved')}: ${quoteNumber}`, 'success');
-                }}
+                onClick={saveQuotation}
                 className="flex items-center gap-1 px-2 h-7 rounded-md border border-border-strong bg-surface-raised text-neutral-600 dark:text-neutral-300 text-xs font-semibold hover:bg-surface-subtle"
-                title={billItems.length > 0 ? 'Save cart as Quotation' : 'View saved Quotations'}
+                title={billItems.length > 0 ? tLang('quote.save') : tLang('ui.open_saved_quotations')}
               >
-                <span>{billItems.length > 0 ? '+ Quote' : 'Quotes'}</span>
+                <span>{billItems.length > 0 ? tLang('quote.save') : tLang('ui.quotations')}</span>
               </button>
               {billItems.length > 0 && (
                 <button
@@ -2114,10 +2175,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
         </div>
 
       {/* 3. MOBILE FLOATING CART ACTION BAR (<1024px) */}
-      <div className="mobile-receipt lg:hidden fixed left-0 right-0 z-30 bg-accent text-accent-text px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
+      <div hidden={!billItems.length} className="mobile-receipt lg:hidden fixed left-0 right-0 z-30 bg-accent text-accent-text px-4 py-2.5 shadow-xl border-t border-brand-800 flex items-center justify-between">
         <div>
           <span className="text-[10px] text-emerald-300 font-semibold uppercase block">
-            {billItems.length} {billItems.length === 1 ? 'item' : 'items'}
+            {tLang('invoices.items')} · {billItems.length}
           </span>
           <div className="text-lg font-bold text-white tabular-nums">
             {formatCurrency(computedInvoice.grandTotalPaise)}
@@ -2152,9 +2213,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
       <BottomSheet
         isOpen={isMobileCartOpen}
         onClose={() => setIsMobileCartOpen(false)}
-        title={`Current Bill (${billItems.length} items)`}
+        title={tLang('ui.review_cart') + ' · ' + billItems.length}
       >
-        <div className="space-y-4 max-h-[75vh] overflow-y-auto pb-4">
+        <div className="phone-cart space-y-4 pb-4">
           {/* Cart items list in bottom sheet */}
           <div className="divide-y divide-border">
             {billItems.length === 0 ? (
@@ -2164,21 +2225,24 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 <div
                   key={item.id}
                   onTouchStart={(e) => {
-                    swipeTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+                    const touch = e.touches[0];
+                      swipeStart.current = e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
                   }}
                   onTouchEnd={(e) => {
-                    const startX = swipeTouchStartXRef.current;
-                    const endX = e.changedTouches[0]?.clientX ?? null;
-                    swipeTouchStartXRef.current = null;
-                    if (startX !== null && endX !== null) {
-                      if (startX - endX > 65) {
+                    const start = swipeStart.current;
+                      swipeStart.current = null;
+                      const touch = e.changedTouches[0];
+                      if (start && touch && Math.abs(touch.clientY - start.y) < 30) {
+                        const startX = start.x;
+                        const endX = touch.clientX;
+                        if (startX - endX > 65) {
                         handleRemoveItem(item.id);
                       } else if (endX - startX > 65) {
                         handleUpdateItem(item.id, { quantity: item.quantity + 1 });
                       }
                     }
                   }}
-                  className="py-2.5 flex items-center justify-between gap-2"
+                  className="cart-line py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0 flex-1">
                     <span className="font-semibold text-xs text-content block truncate">
@@ -2203,16 +2267,28 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     <div className="flex items-center border border-border-strong rounded-lg">
                       <button
                         type="button"
-                        onClick={() =>
+                        disabled={item.quantity <= 1}
+                          aria-label={'− ' + item.name}
+                          onClick={() =>
                           handleUpdateItem(item.id, {
-                            quantity: Math.max(0.01, item.quantity - 1),
+                            quantity: item.quantity > 1 ? Number((item.quantity - 1).toFixed(4)) : item.quantity,
                           })
                         }
                         className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-8 h-8'} flex items-center justify-center text-neutral-600 dark:text-neutral-300`}
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus aria-label="−" className="w-3 h-3" />
                       </button>
-                      <span className="w-8 text-center text-xs font-bold text-content">{item.quantity}</span>
+                      <input type="number" inputMode="decimal" aria-label={tLang('ui.quantity') + ' ' + item.name}
+                          key={item.quantity} defaultValue={item.quantity} min="0.0001" step="any"
+                          className="w-16 bg-transparent text-center text-base font-semibold"
+                          onFocus={e => e.target.select()}
+                          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                          onBlur={e => {
+                            const quantity = e.target.valueAsNumber;
+                            if (Number.isFinite(quantity) && quantity >= 0.0001 && quantity !== item.quantity) {
+                              handleUpdateItem(item.id, { quantity: Number(quantity.toFixed(4)) });
+                            } else e.target.value = String(item.quantity);
+                          }} />
                       <button
                         type="button"
                         onClick={() =>
@@ -2222,7 +2298,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                         }
                         className={`${experienceMode === 'simple' ? 'w-11 h-11' : 'w-8 h-8'} flex items-center justify-center text-neutral-600 dark:text-neutral-300`}
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus aria-label="+" className="w-3 h-3" />
                       </button>
                     </div>
 
@@ -2232,7 +2308,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => handleRemoveItem(item.id)}
+                      aria-label={tLang('btn.delete') + ' ' + item.name}
+                        onClick={() => handleRemoveItem(item.id)}
                       className="p-1 text-neutral-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2278,6 +2355,31 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </div>
           )}
 
+          {billItems.length > 0 && <details className="rounded-lg border border-border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">{tLang('common.details')} · {tLang('ui.quotations')}</summary>
+            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              {([
+                ['pos.delivery_freight', deliveryCharge, setDeliveryCharge],
+                ['ui.packing', packagingCharge, setPackagingCharge],
+                ['ui.service', serviceCharge, setServiceCharge],
+              ] as const).map(([label, value, set]) => (
+                <label key={label} className="grid min-w-0 gap-1">{tLang(label)}
+                  <input type="number" step="0.01" min="0" inputMode="decimal" value={value || ''}
+                    placeholder="0.00" className="w-full rounded-md border border-border bg-surface p-2"
+                    onChange={e => set(Math.max(0, e.target.valueAsNumber || 0))} />
+                </label>
+              ))}
+              <label className="flex items-center gap-2"><input type="checkbox" checked={autoRoundOff}
+                onChange={e => setAutoRoundOff(e.target.checked)} />{tLang('pos.round_off')}</label>
+              <label className="col-span-full grid gap-1">{tLang('common.notes')}
+                <input value={billNotes} className="rounded-md border border-border bg-surface p-2"
+                  onChange={e => setBillNotes(e.target.value)} />
+              </label>
+              <Button type="button" className="col-span-full" variant="outline" disabled={savingQuote} onClick={saveQuotation}>
+                {tLang('quote.save')}
+              </Button>
+            </div>
+          </details>}
           {/* Totals in bottom sheet */}
           <div className="pt-2 border-t border-border space-y-1.5 text-xs">
             <div className="flex justify-between text-content-muted">
@@ -2306,7 +2408,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             }}
             disabled={billItems.length === 0}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12"
-          >{tLang('pos.proceed_payment')}</Button>
+          >{tLang('ui.pay_now')}</Button>
         </div>
       </BottomSheet>
 
@@ -2445,6 +2547,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             onClearCartAfterSendToTable={() => {
               window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'));
             }}
+            onScaleLabel={addScaleLabel}
             onLoadTableOrderToCart={() => window.dispatchEvent(new CustomEvent('pocketbill:draft-updated'))}
           />
         </React.Suspense>
@@ -2456,11 +2559,26 @@ export const BillingView: React.FC<BillingViewProps> = ({
             isOpen={isQuotationsOpen}
             onClose={() => setIsQuotationsOpen(false)}
             onConvertToBill={async (q) => {
-              pushUndoSnapshot(billItems);
+              if (billItems.length || checkoutSource) {
+                showToast(tLang('service.busy'), 'error');
+                return false;
+              }
               const customer = q.customerId ? await db.customers.get(q.customerId) : null;
+              if (q.id) await db.quotations.update(q.id, { status: 'converted', updatedAt: new Date().toISOString() });
               changeBillCustomer(customer ?? null);
+              setBillDiscountType(q.adjustments?.billDiscountType ?? 'percentage');
+              setBillDiscountValue(q.adjustments?.billDiscountValue ?? 0);
+              setDeliveryCharge(q.adjustments?.deliveryCharge ?? 0);
+              setPackagingCharge(q.adjustments?.packagingCharge ?? 0);
+              setServiceCharge(q.adjustments?.serviceCharge ?? 0);
+              setAutoRoundOff(q.adjustments?.autoRoundOff ?? true);
+              setLoyaltyPointsRedeemed(0);
+              setUndoStack([]);
+              setLastRemovedItem(null);
+              setBillNotes(q.notes ?? '');
               setBillItems(
                 q.items.map((it) => ({
+                  isLooseUnit: it.isLooseUnit, packSize: it.packSize,
                   id: `qt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                   productId: it.productId,
                   name: it.name,

@@ -12,7 +12,7 @@ import { FileText, ArrowRight, Share2, Trash2 } from 'lucide-react';
 interface QuotationsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConvertToBill: (quote: Quotation) => void;
+  onConvertToBill: (quote: Quotation) => Promise<boolean | void>;
 }
 
 export const QuotationsModal: React.FC<QuotationsModalProps> = ({
@@ -22,20 +22,32 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
-  const quotations = useLiveQuery(() => db.quotations.reverse().limit(50).toArray(), []);
+  const [query, setQuery] = React.useState('');
+  const [page, setPage] = React.useState(0);
+  const results = useLiveQuery(async () => {
+    const term = query.trim().toLowerCase();
+    const list = db.quotations.reverse();
+    if (term) list.filter(row => [row.quoteNumber, row.customerName, row.customerPhone]
+      .some(value => value?.toLowerCase().includes(term)));
+    const count = await list.clone().count();
+    const last = Math.max(0, Math.ceil(count / 20) - 1);
+    const current = Math.min(last, page);
+    return { last, current, rows: await list.offset(current * 20).limit(20).toArray() };
+  }, [query, page]);
+  const quotations = results?.rows;
 
   if (!isOpen) return null;
 
   const handleShareWhatsApp = (q: Quotation) => {
     const lines = [
-      `*Quotation / Estimate: ${q.quoteNumber}*`,
-      `Date: ${q.date}`,
-      q.customerName ? `Customer: ${q.customerName}` : '',
+      `*${tLang('ui.quotations')} ${q.quoteNumber}*`,
+      `${tLang('common.date')} ${q.date}`,
+      q.customerName ? `${tLang('customer.name')} ${q.customerName}` : '',
       '',
       ...q.items.map((it) => `- ${it.name} x${it.quantity} ${it.unit}: ${formatCurrency(it.lineTotalPaise)}`),
       '',
-      `*Estimated Total: ${formatCurrency(q.grandTotalPaise)}*`,
-      '(Estimate only, not a tax invoice)',
+      `*${tLang('common.total')} ${formatCurrency(q.grandTotalPaise)}*`,
+      tLang('quote.info'),
     ].filter(Boolean);
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -44,6 +56,14 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={tLang('ui.quotations')} maxWidth="lg">
       <div className="space-y-3 text-xs">
+        <input type="search" aria-label={tLang('common.search')} placeholder={tLang('common.search')}
+          className="w-full rounded-lg border border-border bg-surface p-3" value={query}
+          onChange={e => { setQuery(e.target.value); setPage(0); }} />
+        {results && results.last > 0 && <div className="flex items-center justify-between">
+          <Button size="sm" disabled={!results.current} onClick={() => setPage(results.current - 1)}>{tLang('ui.previous')}</Button>
+          {results.current + 1} / {results.last + 1}
+          <Button size="sm" disabled={results.current === results.last} onClick={() => setPage(results.current + 1)}>{tLang('ui.next')}</Button>
+        </div>}
         {Boolean(quotations?.length) && <p className="text-content-muted">{tLang('ui.share_an_estimate_or_open_it_at_checkout_stoc')}</p>}
 
         {!quotations ? <p role="status">{tLang('ui.loading_quotations')}</p> : quotations.length === 0 ? (
@@ -62,11 +82,11 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                       }`}>
-                      {q.status}
+                      {tLang(q.status === 'converted' ? 'quote.used' : q.status === 'expired' ? 'service.expired' : 'ui.open')}
                     </span>
                   </div>
                   <p className="text-neutral-500 mt-0.5">
-                    {q.date} {tLang('ui.middot')} {q.customerName || 'Walk-in'} {tLang('ui.middot')} {q.items.length} {q.items.length === 1 ? 'item' : 'items'} {tLang('ui.middot')} <strong>{formatCurrency(q.grandTotalPaise)}</strong>
+                    {q.date} {tLang('ui.middot')} {q.customerName || tLang('pos.walk_in')} {tLang('ui.middot')} {q.items.length} {tLang('pos.items')} {tLang('ui.middot')} <strong>{formatCurrency(q.grandTotalPaise)}</strong>
                   </p>
                 </div>
 
@@ -76,23 +96,22 @@ export const QuotationsModal: React.FC<QuotationsModalProps> = ({
                   </Button>
                   <Button
                     size="xs"
+                    data-convert-quote
                     variant="primary"
                     onClick={async () => {
-                      if (q.id) {
-                        await db.quotations.update(q.id, { status: 'converted', updatedAt: new Date().toISOString() });
-                      }
-                      onConvertToBill(q);
-                      onClose();
+                      try {
+                        if (await onConvertToBill(q) !== false) onClose();
+                      } catch { showToast(tLang('common.error'), 'error'); }
                     }}
                     className="gap-1"
                   >
-                    <span>{q.status === 'converted' ? 'Use again' : 'Open at checkout'}</span>
+                    <span>{q.status === 'converted' ? tLang('quote.again') : tLang('quote.checkout')}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Button>
                   <button
                     type="button"
                     onClick={async () => {
-                      if (q.id) {
+                      if (q.id && window.confirm(tLang('ui.delete_quotation') + ' · ' + q.quoteNumber + '?')) {
                         await db.quotations.delete(q.id);
                         showToast(`${tLang('notice.deleted')}: ${q.quoteNumber}`, 'info');
                       }

@@ -443,6 +443,21 @@ export const SettingsView: React.FC = () => {
     }
   };
 
+  const tabs = [
+          { id: 'business', label: tLang('settings.tab_business'), icon: Store },
+          { id: 'printer', label: tLang('settings.tab_printer'), icon: Printer },
+          { id: 'invoice', label: tLang('settings.tab_invoice'), icon: FileText },
+          { id: 'tax', label: tLang('settings.tab_tax'), icon: Percent },
+          { id: 'billing', label: tLang('settings.tab_billing'), icon: Sliders },
+          { id: 'security', label: tLang('ui.security_pin'), icon: ShieldCheck },
+          { id: 'data', label: tLang('settings.tab_data'), icon: HardDrive },
+        ] as const;
+  const openSection = (id: typeof activeTab) => {
+    const invalid = document.querySelector<HTMLInputElement>('.settings-layout input:invalid');
+    if (invalid) invalid.reportValidity();
+    else setActiveTab(id);
+  };
+
   return (
     <div className="pb-page settings-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -498,26 +513,21 @@ export const SettingsView: React.FC = () => {
 
       <div className="settings-layout">
       {/* Settings Navigation Tabs */}
+      <label className="flex items-center gap-3 text-sm font-semibold sm:hidden">
+        <Sliders size={18} className="shrink-0 text-accent" />
+        <select className="min-w-0 flex-1 rounded-lg border border-border-strong bg-surface-raised p-3"
+          aria-label={tLang('nav.settings')} value={activeTab} onChange={e => openSection(e.target.value as typeof activeTab)}>
+          {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+      </label>
       <nav aria-label={tLang('nav.settings')} className="settings-nav">
-        {[
-          { id: 'business', label: tLang('settings.tab_business'), icon: Store },
-          { id: 'printer', label: tLang('settings.tab_printer'), icon: Printer },
-          { id: 'invoice', label: tLang('settings.tab_invoice'), icon: FileText },
-          { id: 'tax', label: tLang('settings.tab_tax'), icon: Percent },
-          { id: 'billing', label: tLang('settings.tab_billing'), icon: Sliders },
-          { id: 'security', label: tLang('ui.security_pin'), icon: ShieldCheck },
-          { id: 'data', label: tLang('settings.tab_data'), icon: HardDrive },
-        ].map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
               aria-current={activeTab === tab.id ? 'page' : undefined}
-              onClick={() => {
-                const invalid = document.querySelector<HTMLInputElement>('.settings-layout input:invalid');
-                if (invalid) invalid.reportValidity();
-                else setActiveTab(tab.id as typeof activeTab);
-              }}
+              onClick={() => openSection(tab.id)}
               className="flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors shrink-0 text-content-muted hover:bg-surface-subtle"
 
             >

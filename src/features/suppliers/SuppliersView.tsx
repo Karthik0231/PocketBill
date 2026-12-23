@@ -164,7 +164,7 @@ export const SuppliersView: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="summary-pairs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-surface-raised border border-border rounded-xl p-4">
           <span className="text-xs text-content-muted">{tLang('suppliers.total_purchases')}</span>
           <div className="text-lg font-bold text-content mt-1">

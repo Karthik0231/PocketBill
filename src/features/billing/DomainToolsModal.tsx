@@ -1,3 +1,6 @@
+import { useAuth } from '@/context/AuthContext';
+import { canEditProductPrices } from '@/lib/security/permissions';
+import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
 import { stageTable } from '@/lib/domain-packs/checkout';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,7 +15,7 @@ import { splitBillPaise, formatKotTicketText } from '@/lib/domain-packs/restaura
 import { isValidImei } from '@/lib/domain-packs/electronics-pack';
 import { buildGarmentMatrix, GARMENT_SIZES } from '@/lib/domain-packs/garments-pack';
 import { calculateCuttingWaste } from '@/lib/domain-packs/hardware-pack';
-import { parseScaleBarcode } from '@/lib/domain-packs/supermarket-pack';
+import { verifiedWeight } from '@/lib/domain-packs/supermarket-pack';
 import { generateDailyAppointmentSlots, calculateStylistCommission } from '@/lib/domain-packs/salon-pack';
 import { calculateLooseWeightPaise } from '@/lib/domain-packs/kirana-pack';
 import { Modal } from '@/components/ui/Modal';
@@ -25,6 +28,7 @@ interface DomainToolsModalProps {
   onClose: () => void;
   grandTotalPaise: number;
   cartItems: { productId?: number; name: string; quantity: number; unitPricePaise?: number; unit?: string; gstRate?: number; pricingType?: 'inclusive' | 'exclusive' }[];
+  onScaleLabel?: (code: string) => boolean;
   onApplyQuickItem?: (name: string, priceRupees: number, qty: number, unit: string) => void;
   onLoadTableOrderToCart?: (order: RunningOrder) => void;
   onClearCartAfterSendToTable?: () => void;
@@ -35,11 +39,13 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   onClose,
   grandTotalPaise,
   cartItems,
+  onScaleLabel,
   onApplyQuickItem,
   onLoadTableOrderToCart,
   onClearCartAfterSendToTable,
 }) => {
   const { activePack } = useDomain();
+  const { currentUser } = useAuth();
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
 
@@ -61,7 +67,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const tables = useLiveQuery<DiningTable[]>(() => (activePack.id === 'restaurant-qsr' ? db.diningTables.toArray() : Promise.resolve([])), [activePack.id]) || [];
   const openOrders = useLiveQuery<RunningOrder[]>(() => (activePack.id === 'restaurant-qsr' ? db.runningOrders.where('status').anyOf(['open', 'billed']).toArray() : Promise.resolve([])), [activePack.id]) || [];
   const [splitWays, setSplitWays] = useState(2);
-  const [kotTable, setKotTable] = useState('T1');
+  const [kotTable, setKotTable] = useState('');
   const [kotText, setKotText] = useState('');
 
   // Electronics states
@@ -77,24 +83,32 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const [jobIssue, setJobIssue] = useState('');
 
   // Garments states
-  const [garmentBaseSku, setGarmentBaseSku] = useState('SHIRT-OXF');
-  const [garmentColors, setGarmentColors] = useState('White, Navy, Olive');
-  const [garmentMrp, setGarmentMrp] = useState('799');
+  const [garmentBaseSku, setGarmentBaseSku] = useState('');
+  const [garmentColors, setGarmentColors] = useState('');
+  const [garmentMrp, setGarmentMrp] = useState('');
 
+  const [styleName, setStyleName] = useState('');
+  const [category, setCategory] = useState('');
+  const [sizes, setSizes] = useState<string[]>([]);
+  const [sellingPrice, setSellingPrice] = useState('');
+  const [rate, setRate] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [count, setCount] = useState('1');
+  const [quickName, setQuickName] = useState('');
   // Hardware states
-  const [hwStockLen, setHwStockLen] = useState('20');
-  const [hwCutLen, setHwCutLen] = useState('6.5');
+  const [hwStockLen, setHwStockLen] = useState('');
+  const [hwCutLen, setHwCutLen] = useState('');
 
   // Supermarket states
   const [scaleBarcode, setScaleBarcode] = useState('');
 
   // Salon states
   const [salonServiceTotal, setSalonServiceTotal] = useState(String(toRupees(grandTotalPaise)));
-  const [salonCommPct, setSalonCommPct] = useState('20');
+  const [salonCommPct, setSalonCommPct] = useState('');
 
   // Kirana states
-  const [kiranaPricePerKg, setKiranaPricePerKg] = useState('64');
-  const [kiranaGrams, setKiranaGrams] = useState('250');
+  const [kiranaPricePerKg, setKiranaPricePerKg] = useState('');
+  const [kiranaGrams, setKiranaGrams] = useState('');
 
   const slots = useLiveQuery(async () => {
     if (activePack.id !== 'salon-spa') return [];
@@ -110,14 +124,37 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const sortedBatches = sortBatchesFefo(batches);
   const splitParts = splitBillPaise(grandTotalPaise, Math.max(1, splitWays));
   const imeiValid = imeiInput.trim().length > 0 ? isValidImei(imeiInput.trim()) : null;
-  const garmentVariants = buildGarmentMatrix(
-    garmentBaseSku.trim() || 'ITEM',
-    GARMENT_SIZES.slice(1, 5),
-    garmentColors.split(',').map((s) => s.trim()).filter(Boolean),
-    10
-  );
-  const hwWaste = calculateCuttingWaste(parseFloat(hwStockLen) || 0, [{ length: parseFloat(hwCutLen) || 0, count: 1 }]);
-  const parsedScale = scaleBarcode.trim() ? parseScaleBarcode(scaleBarcode.trim()) : null;
+  const garmentVariants = buildGarmentMatrix(garmentBaseSku, sizes,
+    garmentColors.split(',').map(s => s.trim()).filter(Boolean), 0);
+  const sellingPricePaise = parseRupeesToPaise(sellingPrice || 0);
+  const mrpPaise = parseRupeesToPaise(garmentMrp || 0);
+  const ready = !!styleName.trim() && !!category.trim() && /[A-Z0-9]/i.test(garmentBaseSku) &&
+    garmentVariants.length > 0 && sellingPricePaise > 0 && mrpPaise >= sellingPricePaise && rate !== '';
+  const createVariants = async () => {
+    if (!ready || creating || !canEditProductPrices(currentUser?.role)) return;
+    setCreating(true);
+    try {
+      const keys = garmentVariants.map(v => v.sku);
+      const saved = await db.transaction('rw', db.products, async () => {
+        if (new Set(keys).size !== keys.length || await db.products.where('sku').anyOfIgnoreCase(keys).first() ||
+            await db.products.where('barcode').anyOfIgnoreCase(keys).first()) return false;
+        const now = new Date().toISOString();
+        await db.products.bulkAdd(garmentVariants.map(({ sku, size, color }) => ({
+          sku, name: [styleName.trim(), color, size].join(' · '), category: category.trim(),
+          domainFields: {size, color}, unit: 'pcs', gstRate: Number(rate), pricingType: 'inclusive' as const,
+          stockQuantity: 0, trackInventory: true, isActive: true, mrpPaise, mrp: toRupees(mrpPaise),
+          sellingPricePaise, sellingPrice: toRupees(sellingPricePaise), createdAt: now, updatedAt: now,
+        })));
+        return true;
+      });
+      if (!saved) return showToast(tLang('matrix.conflict'), 'error');
+      showToast(tLang('notice.product_added') + ' · ' + keys.length, 'success');
+      onClose();
+    } catch { showToast(tLang('common.error'), 'error'); }
+    finally { setCreating(false); }
+  };
+  const hwWaste = calculateCuttingWaste(Number(hwStockLen), [{ length: Number(hwCutLen), count: Number(count) }]);
+  const parsedScale = scaleBarcode.trim() ? verifiedWeight(scaleBarcode.trim()) : null;
   const salonSlots = slots ?? [];
   const salonCommissionPaise = calculateStylistCommission(
     parseRupeesToPaise(salonServiceTotal || 0),
@@ -129,7 +166,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`${activePack.name} — Quick Tools`} maxWidth="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title={`${activePack.name} · ${tLang('ui.tools')}`} maxWidth="lg">
       <div className="space-y-4 text-xs">
         {activePack.id === 'pharmacy-retail' && (
           <div className="space-y-4">
@@ -387,7 +424,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
 
               <div className="space-y-2">
                 <h4 className="font-bold text-content">{tLang('ui.split_current_bill')}{formatCurrency(grandTotalPaise)})</h4>
-                <Input label={tLang('ui.number_of_ways')} type="number" min="1" max="20" value={splitWays} onChange={(e) => setSplitWays(parseInt(e.target.value, 10) || 1)} />
+                <Input label={tLang('ui.number_of_ways')} type="number" min="1" max="20" value={splitWays} onChange={(e) => setSplitWays(Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
                 <div className="flex flex-wrap gap-1.5">
                   {splitParts.map((part, idx) => (
                     <span key={idx} className="px-2 py-1 rounded bg-surface-subtle font-semibold">
@@ -491,14 +528,34 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
               <Layers className="w-3.5 h-3.5" />
               <span>{tLang('ui.size_color_sku_matrix_generator')}</span>
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <Input label={tLang('ui.base_sku')} value={garmentBaseSku} onChange={(e) => setGarmentBaseSku(e.target.value)} />
-              <Input label={tLang('ui.colors_comma_separated')} value={garmentColors} onChange={(e) => setGarmentColors(e.target.value)} />
-              <Input label={tLang('ui.mrp')} type="number" value={garmentMrp} onChange={(e) => setGarmentMrp(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label={tLang('product.name')} value={styleName} onChange={e => setStyleName(e.target.value)} />
+              <Input label={tLang('product.category')} value={category} onChange={e => setCategory(e.target.value)} />
+              <Input label={tLang('ui.base_sku')} maxLength={40} value={garmentBaseSku} onChange={e => setGarmentBaseSku(e.target.value)} />
+              <Input label={tLang('ui.colors_comma_separated')} maxLength={160} value={garmentColors} onChange={e => setGarmentColors(e.target.value)} />
+              <Input label={tLang('ui.mrp')} type="number" min="0" step="0.01" value={garmentMrp} onChange={e => setGarmentMrp(e.target.value)} />
+              <Input label={tLang('product.selling_price')} type="number" min="0" step="0.01" value={sellingPrice} onChange={e => setSellingPrice(e.target.value)} />
+              <label className="col-span-2">{tLang('product.gst_rate')}
+                <select className="ml-3 rounded-md border border-border bg-surface p-2" value={rate} onChange={e => setRate(e.target.value)}>
+                  <option value="">—</option>
+                  {STANDARD_GST_RATES.map(value => <option key={value} value={value}>{value}%</option>)}
+                </select>
+              </label>
             </div>
+            <fieldset>
+              <legend className="mb-2 font-medium">{tLang('catalog.size')}</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {GARMENT_SIZES.map(size => <button key={size} type="button" aria-pressed={sizes.includes(size)}
+                  className="h-10 min-w-10 rounded-md border border-border px-2 aria-pressed:bg-accent aria-pressed:text-accent-text"
+                  onClick={() => setSizes(prev => prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size])}>{size}</button>)}
+              </div>
+            </fieldset>
+            {canEditProductPrices(currentUser?.role) && <Button fullWidth disabled={!ready || creating} onClick={createVariants}>
+              {tLang('matrix.create')} · {garmentVariants.length}
+            </Button>}
             <div className="max-h-48 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              {garmentVariants.map((v) => (
-                <div key={v.sku} className="p-2 rounded border border-border bg-surface-subtle">
+              {garmentVariants.map((v, index) => (
+                <div key={v.sku + index} className="p-2 rounded border border-border bg-surface-subtle">
                   <div className="font-mono font-bold text-content">{v.sku}</div>
                   <div className="text-neutral-500">{v.size} / {v.color} {tLang('ui.stock')} {v.stockQty}</div>
                 </div>
@@ -517,18 +574,24 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
               <Input label={tLang('ui.stock_length_mtr_ft')} type="number" step="0.1" value={hwStockLen} onChange={(e) => setHwStockLen(e.target.value)} />
               <Input label={tLang('ui.cut_length_needed')} type="number" step="0.1" value={hwCutLen} onChange={(e) => setHwCutLen(e.target.value)} />
             </div>
-            <div className="p-3 rounded-lg bg-surface-subtle font-semibold">
+            <Input type="number" min="1" step="1" label={tLang('cut.count')} value={count} onChange={e => setCount(e.target.value)} />
+            {Number(hwStockLen) > 0 && Number(hwCutLen) > 0 && Number.isSafeInteger(Number(count)) && Number(count) > 0 &&
+              (hwWaste.totalUsed > Number(hwStockLen) + 1e-9 ? <p role="alert">{tLang('cut.excess')}</p> :
+              <div className="p-3 rounded-lg bg-surface-subtle font-semibold">
               {tLang('ui.remaining_offcut')} {hwWaste.remainingOffcut} {tLang('ui.units')}{hwWaste.wastePercentage}{tLang('ui.scrap')}
-            </div>
+            </div>)}
           </div>
         )}
 
         {activePack.id === 'supermarket-mart' && (
           <div className="space-y-3">
             <h4 className="font-bold text-content">{tLang('ui.weighing_scale_ean_13_barcode_decoder_prefix')}</h4>
-            <Input label={tLang('ui.scan_enter_13_digit_scale_barcode')} placeholder="2012345005000" value={scaleBarcode} onChange={(e) => setScaleBarcode(e.target.value)} />
+            <Input label={tLang('ui.scan_enter_13_digit_scale_barcode')} placeholder="2012345005006" value={scaleBarcode} onChange={(e) => setScaleBarcode(e.target.value)} />
             {parsedScale ? (
               <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+                {onScaleLabel && <Button size="sm" className="mb-2 w-full" onClick={() => {
+                  if (onScaleLabel(scaleBarcode)) onClose();
+                }}>{tLang('ui.add_to_bill')}</Button>}
                 {tLang('ui.item_code')} <strong>{parsedScale.itemCode}</strong> {tLang('ui.weight')} <strong>{parsedScale.weightKg} kg</strong>
               </div>
             ) : scaleBarcode.trim() ? (
@@ -560,6 +623,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
         {(activePack.id === 'kirana-general' || activePack.id === 'blank-custom') && (
           <div className="space-y-3">
             <h4 className="font-bold text-content">{tLang('ui.loose_weight_quick_item_calculator')}</h4>
+            <Input label={tLang('product.name')} value={quickName} onChange={e => setQuickName(e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
               <Input label={tLang('ui.rate_per_kg')} type="number" value={kiranaPricePerKg} onChange={(e) => setKiranaPricePerKg(e.target.value)} />
               <Input label={tLang('ui.weight_grams')} type="number" value={kiranaGrams} onChange={(e) => setKiranaGrams(e.target.value)} />
@@ -569,12 +633,13 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
               {onApplyQuickItem && (
                 <Button
                   size="xs"
+                  disabled={!quickName.trim() || !(Number(kiranaPricePerKg) > 0 && Number(kiranaGrams) > 0 && kiranaCalcPaise > 0)}
                   onClick={() => {
                     onApplyQuickItem(
-                      `Loose Item (${kiranaGrams}g)`,
-                      toRupees(kiranaCalcPaise),
-                      1,
-                      'pkt'
+                      quickName.trim() + ' (' + kiranaGrams + 'g)',
+                      Number(kiranaPricePerKg),
+                      Number(kiranaGrams) / 1000,
+                      'kg'
                     );
                     onClose();
                   }}

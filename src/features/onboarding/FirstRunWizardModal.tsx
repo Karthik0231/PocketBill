@@ -220,10 +220,10 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
             sellingPricePaise: p.sellingPricePaise,
             gstRate: p.gstRate as any,
             pricingType: 'inclusive' as const,
-            stockQuantity: 50,
-            lowStockThreshold: 10,
+            stockQuantity: 0,
+            lowStockThreshold: 0,
             isActive: true,
-            trackInventory: true,
+            trackInventory: !['salon-spa', 'temple-trust'].includes(selectedPackId),
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           }));
@@ -381,7 +381,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                     className="w-4 h-4 accent-brand-600 rounded"
                   />
                   <span className="text-xs text-content">
-                    {uiText('ui.load')} {chosenPack.sampleProducts.length} {uiText('ui.starter')} {chosenPack.terminology.itemPlural.toLowerCase()} {uiText('ui.for')} {chosenPack.name}
+                    {uiText('ui.load')} {chosenPack.sampleProducts.length} {uiText('ui.starter')} {chosenPack.terminology.itemPlural.toLowerCase()} {uiText('ui.for')} {chosenPack.name} · {uiText('product.stock')}: 0
                   </span>
                 </label>
               )}

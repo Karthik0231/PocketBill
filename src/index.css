@@ -304,8 +304,8 @@
   }
   @media (max-width: 639px) {
     .mobile-nav button { min-width: 0; padding-inline: .15rem; line-height: 1.15; }
-    .mobile-nav button > span:last-child { overflow-wrap: anywhere; }
-    .mobile-receipt { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+    .mobile-nav button > span:last-child { overflow-wrap: anywhere; letter-spacing: -.035em; }
+    .mobile-receipt { bottom:var(--nav-height,4rem); }
     .terminal-toolbar { padding-inline: .55rem; min-height: 3.2rem; gap: .3rem; }
     .management-content { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
     .catalogue-search { gap: .3rem; padding: .6rem; }
@@ -440,4 +440,111 @@
 @media (max-width: 360px) {
   .floor-setup { grid-template-columns: minmax(0, 1fr) 4rem; }
   .floor-setup button { grid-column: 1 / -1; }
+}
+
+
+/* Phone workspaces keep the first record and main action within reach. */
+@media screen and (max-width: 639px) {
+  .management-content { padding:.75rem .75rem calc(var(--nav-height,4rem) + 1rem); }
+  .management-content > .pb-page { gap: .75rem; padding-bottom: .5rem; }
+  .management-content .pb-page > .grid:has(> .pb-kpi:nth-child(2)):not(:has(> :not(.pb-kpi))) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .management-content .pb-page > .grid:has(> .pb-kpi:nth-child(2)) > .pb-kpi {
+    padding: .75rem; gap: .35rem; justify-content: space-between;
+  }
+  .management-content .pb-kpi .text-2xl { font-size: 1.17rem; line-height: 1.35; }
+  .management-content .pb-kpi .pb-label { font-size: .75rem; line-height: 1.35; }
+  .management-content:is([data-view=customers],[data-view=products],[data-view=invoices]) .pb-kpi > span:last-child { display: none; }
+  .management-content[data-view=customers] .pb-kpi:last-child { grid-column: 1/-1; display:flex; flex-direction:row; align-items:center; }
+  .management-content[data-view=customers] .pb-card:has([title]) > :first-child { flex-wrap:wrap; }
+  .overview-heading { gap: .65rem; padding: 0; }
+  .overview-heading > div:last-child > button { display:none; }
+  .overview-heading .inline-flex { display:grid; width:100%; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .overview-heading .inline-flex button { padding:.4rem .15rem; min-height:2.5rem; overflow-wrap:anywhere; }
+  .ledger-summary .pb-kpi svg { width: 15px; height: 15px; }
+  .ledger-summary .pb-kpi .w-8 { width:1.5rem; height:1.5rem; }
+  .settings-page .settings-nav { display:none; }
+  .management-content .summary-pairs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .summary-pairs > div { padding:.7rem; overflow-wrap:anywhere; min-width:0; }
+  .summary-pairs .text-2xl { font-size:1.1rem; }
+  .report-actions > div { flex-wrap:wrap; overflow:visible; }
+  .report-actions button { flex:1 1 auto; white-space:normal; min-height:40px; }
+  .register-controls > form { width:100%; }
+  .register-controls > form > label { flex:1 1 7rem; }
+  .register-controls > form > button { min-height:40px; }
+  .cash-shortcuts button { min-height:38px; min-width:3rem; }
+  .workspace-dialog .dialog-body:has(.payment-submit) { scroll-padding-bottom:5rem; }
+  .phone-cart > button:last-child { position:sticky; bottom:0; }
+  .management-content .pb-page > * + * { margin-top: .75rem; }
+  .record-tools > div:last-child > div:last-child { flex-wrap:wrap; }
+  .record-tools .record-options { align-items:center; }
+  .record-tools > div:last-child:has(.record-options) > div:last-child:not(.record-options) { gap:.3rem; }
+  .settings-page .settings-save { position:fixed; left:0; right:0; bottom:var(--nav-height,4rem); padding:.5rem .75rem; }
+  .management-content:has(.settings-save) { padding-bottom:calc(var(--nav-height,4rem) + 5rem); scroll-padding-bottom:calc(var(--nav-height,4rem) + 5rem); }
+  .settings-save > button { width:100%; min-height:2.75rem; }
+  .settings-page .settings-layout { gap:.75rem; }
+  .settings-page .settings-identity { padding:.5rem; }
+  .workspace-dialog[open] { width:100%; max-width:100%; max-height:96dvh; }
+  .workspace-dialog[open] > div { max-height:96dvh; }
+  .dialog-heading { padding:.6rem 1rem; }
+  .dialog-heading h3 { overflow-wrap:anywhere; font-size:1rem; }
+  .dialog-heading button { min-width:44px; min-height:44px; }
+  .dialog-body { padding:1rem 1rem max(1rem,env(safe-area-inset-bottom)); }
+  :is(.dialog-body,.management-content,.catalogue-search) :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) {
+    font-size:16px; min-width:0; max-width:100%;
+  }
+  .record-tools { gap:.5rem; }
+  .record-search { flex: 1 1 100%; min-width:0; }
+  .record-search > div { min-width:0; }
+  .record-search input { min-height:44px; }
+  .record-tools > div:last-child { justify-content:space-between; gap:.4rem; }
+  .record-tools > div:last-child button, .record-bulk button { min-height:42px; }
+  .record-options { order:3; width:100%; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .record-options > .relative { position:static; }
+  .record-options { position:relative; }
+  .record-options .absolute { top:100%; left:0; right:0; width:auto; }
+  .record-bulk, .record-bulk > div { flex-wrap:wrap; gap:.5rem; }
+  .records-panel table:has(tr[data-selected]) thead { display:none; }
+  .records-panel table:has(tr[data-selected]) thead tr { max-width:100%; }
+  .records-panel table:has(tr[data-selected]) thead th { flex:none; min-height:44px; }
+  .records-panel tr[data-selected] { gap:.6rem; position:relative; }
+  .records-panel tr[data-selected] > td:not([data-field]) { position:absolute; top:1rem; right:1rem; }
+  .records-panel tr[data-selected] td[data-field=actions] { border-top:1px solid rgb(var(--border)); padding-top:.5rem; }
+  .records-panel tr[data-selected] td[data-field=actions] button { min-height:42px; min-width:42px; background:rgb(var(--surface-subtle)); }
+  .records-panel tr[data-selected] td:is([data-field=name],[data-field=invoiceNumber],[data-field=customerName]) { grid-row:1; padding-right:2rem; }
+  .records-panel tr[data-selected] td[data-field=customerName] { grid-row:auto; }
+  .records-panel tr[data-selected] td:is([data-field=name],[data-field=invoiceNumber])::before { display:none; }
+  .records-panel tr[data-selected] input[type=checkbox] { width:1.25rem; height:1.25rem; }
+  .records-panel > div:last-child button { min-height:40px; min-width:40px; }
+  .catalogue-grid > button { padding:.65rem; min-height:6.5rem; }
+  .catalogue-grid > button .font-semibold { font-size:.875rem; line-height:1.3; }
+  .catalogue-results { padding-bottom:calc(9.5rem + env(safe-area-inset-bottom)); }
+  .catalogue-filters > div { gap:.4rem; }
+  .catalogue-filters :is(button,select) { min-height:2.1rem; }
+  .catalogue-search > button { min-height:42px; min-width:40px; }
+  .mobile-nav > div { height:auto; min-height:4rem; align-items:stretch; }
+  .mobile-nav button { gap:2px; padding:.35rem .15rem; }
+  .mobile-nav button[aria-current=page] { color:rgb(var(--accent)); background:transparent; }
+  .mobile-nav button[aria-current=page] > div { border-radius:.6rem; background:rgb(var(--accent)/.1); padding-inline:.9rem; }
+  .mobile-nav button > span.absolute { display:none; }
+}
+@media screen and (max-width:1023px) {
+  .mobile-receipt[hidden] { display:none; }
+  .mobile-receipt { padding:.65rem .75rem; gap:.5rem; background:rgb(var(--surface-raised)); color:rgb(var(--text)); border-color:rgb(var(--border)); box-shadow:0 -5px 18px #12203a0d; }
+  .mobile-receipt > div:first-child { min-width:0; overflow-wrap:anywhere; }
+  .mobile-receipt > div:first-child > div { color:inherit; font-size:1rem; }
+  .mobile-receipt > div:first-child > span { color:rgb(var(--text-muted)); }
+  .mobile-receipt > div:last-child { max-width:66%; }
+  .mobile-receipt button { min-height:44px; padding:.6rem; justify-content:center; overflow-wrap:anywhere; }
+  .mobile-receipt button:first-child { background:rgb(var(--surface-subtle)); }
+  .mobile-receipt button:last-child { background:rgb(var(--accent)); color:rgb(var(--accent-text)); }
+  .mobile-receipt button svg { flex-shrink:0; }
+  .cart-line { flex-direction:column; align-items:stretch; }
+  .cart-line > div:first-child { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.35rem; }
+  .cart-line > div:first-child > span:first-child { font-size:.93rem; white-space:normal; overflow-wrap:anywhere; }
+  .cart-line > div:last-child { flex-wrap:wrap; justify-content:space-between; }
+  .cart-line button { min-width:40px; min-height:42px; }
+  .cart-line button:disabled { opacity:.35; }
+  .cart-line > div:last-child > span { font-size:.95rem; }
 }

@@ -1,3 +1,4 @@
+import { batchText } from './batch-label';
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
 import { buildUpiPayUri, generateQrDataUrl } from '../utils/qr';
@@ -161,7 +162,7 @@ export async function generateInvoicePdf(
       ? `${item.name} [HSN: ${item.hsnSac}]`
       : item.name;
 
-    const lines = doc.splitTextToSize(itemLabel, 60);
+    const lines = doc.splitTextToSize([itemLabel, batchText(item)].filter(Boolean).join(' / '), 60);
     const rowHeight = Math.max(7, lines.length * 5 + 2);
     if (y + rowHeight > 280) {
       doc.addPage();

@@ -1,3 +1,4 @@
+import { restoreBatch } from '@/lib/calculations/batches';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -140,7 +141,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
 
     await db.transaction(
       'rw',
-      [db.invoices, db.products, db.stockMovements, db.customers, db.khataTransactions, db.cashMovements],
+      [db.invoices, db.products, db.stockMovements, db.customers, db.khataTransactions, db.cashMovements, db.medicineBatches, db.creditNotes],
       async () => {
         const current = await db.invoices.get(invoice.id!);
         if (!current || current.status === 'cancelled') {
@@ -153,6 +154,15 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         const totalPaid = current.totalPaidPaise ?? current.payments.reduce(
           (sum, entry) => entry.method === 'credit' ? sum : sum + entry.amountPaise, 0
         );
+
+        if (await db.creditNotes.where('originalInvoiceId').equals(invoice.id!).first()) {
+          throw new Error(tLang('ui.partial_return_credit_note'));
+        }
+        for (const line of current.items) {
+          for (const allocation of line.allocations ?? []) {
+            await restoreBatch(line.productId!, allocation, allocation.quantity);
+          }
+        }
 
         // 1. Mark invoice cancelled
         await db.invoices.update(invoice.id!, {
@@ -426,7 +436,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         <form className="flex gap-2 items-end flex-wrap" onSubmit={lookupInvoice}>
           <label className="min-w-0">
             <span>{tLang('invoices.inv_number')} · {tLang('invoices.all_dates')}</span>
-            <input name="receipt" type="search" required autoComplete="off" className="w-44" />
+            <input name="receipt" type="search" required autoComplete="off" className="w-full sm:w-44" />
           </label>
           <Button type="submit" variant="outline" size="sm"><Eye size={16} /> {tLang('table.search')}</Button>
         </form>

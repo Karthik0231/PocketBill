@@ -65,6 +65,7 @@ export const ProductsView: React.FC = () => {
   const products = catalogue ?? [];
   const tracksStock = products.some((product) => product.trackInventory);
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [inactiveDays, setInactiveDays] = useState(0);
   const sales = useLiveQuery(async () => inactiveDays ? recentSales(inactiveDays) : undefined, [inactiveDays]);
   const restaurant = activePack.id === 'restaurant-qsr';
@@ -476,6 +477,14 @@ export const ProductsView: React.FC = () => {
         </div></>}
       </div>}
 
+      {products.length > 0 && <button type="button" aria-expanded={filtersOpen}
+        className="flex w-full items-center gap-2 rounded-lg border border-border bg-surface-raised px-3 py-3 text-sm font-medium sm:hidden"
+        onClick={() => setFiltersOpen(!filtersOpen)}>
+        <Sliders size={16} className="text-accent" />{tLang('table.filters')}
+        <span className="ml-auto tabular-nums text-content-muted">{filteredProducts.length} / {products.length}</span>
+        <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+      </button>}
+      <div className={`${filtersOpen ? 'grid gap-3' : 'hidden'} sm:contents`}>
       {pharmacy && <div className="flex flex-wrap gap-2">
         {(['expired', 'expiry'] as const).map(key => <button key={key} type="button"
           aria-pressed={expiryFilter === key} onClick={() => setExpiryFilter(expiryFilter === key ? null : key)}
@@ -547,6 +556,7 @@ export const ProductsView: React.FC = () => {
           ))}
         </div>
       )}
+      </div>
       {inactiveDays > 0 && sales?.days !== inactiveDays ? <p role="status">{tLang('common.loading')}</p> : (
 
       <DataTable<Product>

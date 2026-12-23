@@ -67,7 +67,18 @@ export interface Customer {
   updatedAt: string;
 }
 
+export interface BatchAllocation {
+  batchId: number;
+  batchNumber: string;
+  expiryDate: string;
+  quantity: number;
+}
+
 export interface InvoiceItem {
+  allocations?: BatchAllocation[];
+  stockQuantitySold?: number;
+  isLooseUnit?: boolean;
+  packSize?: number;
   recipeCostPaise?: number;
   id: string; // unique row id
   productId?: number;
@@ -655,6 +666,9 @@ export interface ElectronicJobCard {
 // Returns / Credit Notes, Suppliers & Purchase Ledger
 // ----------------------------------------------------
 export interface CreditNoteItem {
+  invoiceItemId?: string;
+  batchId?: number;
+  stockQuantityReturned?: number;
   productId?: number;
   name: string;
   quantity: number;
@@ -743,6 +757,14 @@ export interface PrintQueueJob {
 }
 
 export interface Quotation {
+  adjustments?: {
+    billDiscountType: 'fixed' | 'percentage';
+    billDiscountValue: number;
+    deliveryCharge: number;
+    packagingCharge: number;
+    serviceCharge: number;
+    autoRoundOff: boolean;
+  };
   id?: number;
   quoteNumber: string;
   date: string;

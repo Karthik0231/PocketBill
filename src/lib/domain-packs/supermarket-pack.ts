@@ -15,7 +15,7 @@ export function parseScaleBarcode(barcode: string): {
   weightKg?: number;
 } {
   const clean = barcode.trim();
-  if (clean.length !== 13 || !clean.startsWith('20')) {
+  if (!/^20[0-9]{11}$/.test(clean)) {
     return { isScaleBarcode: false };
   }
 
@@ -23,7 +23,7 @@ export function parseScaleBarcode(barcode: string): {
   const gramsStr = clean.substring(7, 12);
   const weightGrams = parseInt(gramsStr, 10);
 
-  if (isNaN(weightGrams)) {
+  if (!weightGrams) {
     return { isScaleBarcode: false };
   }
 
@@ -33,6 +33,15 @@ export function parseScaleBarcode(barcode: string): {
     weightGrams,
     weightKg: Number((weightGrams / 1000).toFixed(3)),
   };
+}
+
+// Some legacy scales print an arbitrary suffix. Only verified EAN-13 labels can add stock to a bill.
+export function verifiedWeight(code: string) {
+  const label = code.trim();
+  const result = parseScaleBarcode(label);
+  if (!result.isScaleBarcode) return null;
+  const sum = Array.from(label).reduce((total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1), 0);
+  return sum % 10 === 0 ? result : null;
 }
 
 /**

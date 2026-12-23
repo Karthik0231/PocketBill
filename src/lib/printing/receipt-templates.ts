@@ -1,3 +1,4 @@
+import { batchText } from './batch-label';
 import { escapeHtml } from './escape';
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
@@ -168,7 +169,7 @@ export function generateReceiptHtml(
           ${invoice.items.map((it) => `
             <tr>
               <td>
-                <div><strong>${escapeHtml(it.name)}</strong></div>
+                <div><strong>${escapeHtml([it.name, batchText(it)].filter(Boolean).join(' · '))}</strong></div>
                 ${it.hsnSac && invoiceSettings.showHsn ? `<span style="font-size:9px;color:#666;">HSN: ${escapeHtml(it.hsnSac)}</span>` : ''}
               </td>
               <td class="text-right">${escapeHtml(it.quantity)} ${escapeHtml(it.unit)}</td>
@@ -437,7 +438,7 @@ export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile
                 (it, idx) => `
               <tr>
                 <td>${idx + 1}</td>
-                <td>${escapeHtml(it.name)}${it.description ? ` (${escapeHtml(it.description)})` : ''}</td>
+                <td>${escapeHtml([it.name, batchText(it)].filter(Boolean).join(' · '))}${it.description ? ` (${escapeHtml(it.description)})` : ''}</td>
                 <td>${escapeHtml(it.hsnSac || '-')}</td>
                 <td style="text-align:right; font-weight:700;">${escapeHtml(it.quantity)}</td>
                 <td>${escapeHtml(it.unit)}</td>

@@ -310,7 +310,7 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="pb-page pb-20 sm:pb-8">
       {/* Date Filter Bar */}
-      <div className="pb-card p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="report-actions pb-card p-3 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-0.5 no-scrollbar">
           <Calendar className="w-4 h-4 text-content-muted mr-1 shrink-0" />
           {[
@@ -389,7 +389,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Revenue & Tax Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-pairs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="pb-kpi">
           <span className="pb-label">{tLang('reports.net_revenue')}</span>
           <div className="text-xl sm:text-2xl font-bold text-accent mt-1 tabular-nums">

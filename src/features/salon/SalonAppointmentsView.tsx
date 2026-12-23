@@ -384,8 +384,8 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         </form>
       )}
 
-      {!stylists.length && <div className="py-10 text-center text-sm text-content-muted">
-        {tLang('salon.add_stylist')}
+      {!stylists.length && <div className="py-5 text-center text-sm text-content-muted">
+        {tLang('salon.first_stylist')}
       </div>}
       {stylists.length > 1 && <div className="flex flex-wrap gap-1.5">
         {['', ...stylists].map(staff => <button type="button" key={staff}
@@ -396,7 +396,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
         </button>)}
       </div>}
       {/* Appointment Grid */}
-      <div className="schedule-grid bg-surface-raised border border-border rounded-xl overflow-auto">
+      {stylists.length > 0 && <div className="schedule-grid bg-surface-raised border border-border rounded-xl overflow-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-border bg-surface">
@@ -482,7 +482,7 @@ export const SalonAppointmentsView: React.FC<SalonAppointmentsViewProps> = ({ on
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   );
 };

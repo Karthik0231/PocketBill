@@ -1,3 +1,4 @@
+import { batchText } from './batch-label';
 import { BusinessProfile, Invoice, InvoiceSettings, PrinterSettings } from '@/types/models';
 import { formatPaiseToRupeeString } from '../calculations/money';
 
@@ -242,6 +243,7 @@ export function encodeEscPosReceipt(
       for (const line of rest) builder.line(line);
     }
 
+    if (batchText(it)) for (const line of wrapText(batchText(it), cols)) builder.line(line);
     if (printerSettings.showTaxBreakdown && it.gstRate > 0 && it.totalTaxPaise > 0) {
       builder.line(`  GST ${it.gstRate}% (Rs.${formatPaiseToRupeeString(it.totalTaxPaise)})`);
     }

@@ -90,6 +90,7 @@ export function DataTable<T extends Record<string, any>>({
 }: DataTableProps<T>) {
   const { t, locale } = useTranslation();
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const [showTools, setShowTools] = useState(false);
   const [searchColumn, setSearchColumn] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortKey, setSortKey] = useState<string | undefined>(initialSortKey);
@@ -350,6 +351,12 @@ export function DataTable<T extends Record<string, any>>({
           {/* Right: Actions, Column Picker, Density, Export & Primary CTA */}
           <div className="flex flex-wrap items-center gap-2 xl:justify-end">
             {data.length > 0 && <>
+            <button type="button" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-raised px-3 text-xs font-semibold sm:hidden">
+              <SlidersHorizontal size={15} /> {t('ui.tools')}
+            </button>
+            <div className={`record-options ${showTools ? 'flex' : 'hidden'} sm:contents`}>
+
             <select aria-label={t('table.density')} value={density} className="density-select"
               onChange={(event) => setDensity(event.target.value as TableDensity)}>
               {(['compact', 'normal', 'spacious'] as const).map((option) => (
@@ -434,7 +441,8 @@ export function DataTable<T extends Record<string, any>>({
               <span className="hidden sm:inline">{t('table.export')}</span>
             </Button>
 
-            </>}
+              </div>
+          </>}
             {/* Primary Action Slot (e.g. Add Product / Add Customer) */}
             {primaryAction}
           </div>
@@ -476,7 +484,7 @@ export function DataTable<T extends Record<string, any>>({
 
         {/* Bulk Action Bar when rows selected */}
         {selectable && selectedIds.size > 0 && (
-          <div className="flex items-center justify-between p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 animate-in fade-in duration-150">
+          <div className="record-bulk flex items-center justify-between p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs text-emerald-900 dark:text-emerald-200 animate-in fade-in duration-150">
             <div className="flex items-center gap-2 font-medium">
               <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] font-bold">
                 {selectedIds.size}
@@ -531,6 +539,23 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* 2. MAIN DATA TABLE */}
       <div className="records-panel bg-surface-raised border border-border rounded-xl overflow-hidden">
+        {totalRecords > 0 && <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-subtle px-3 py-2 text-xs sm:hidden">
+          {selectable && <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={isAllPageSelected} onChange={handleSelectAllCurrentPage} className="h-5 w-5" />
+            {t('table.select_page')}
+          </label>}
+          <select aria-label={t('table.order')} value={sortKey ?? ''}
+            className="min-w-0 flex-1 rounded-md border border-border bg-surface-raised p-2"
+            onChange={e => { setSortKey(e.target.value || undefined); setSortDirection('asc'); setCurrentPage(1); }}>
+            <option value="">{t('table.order')}</option>
+            {columns.filter(col => col.sortable).map(col => <option key={col.key} value={col.key}>{col.header}</option>)}
+          </select>
+          <button type="button" className="h-10 w-10 rounded-md border border-border bg-surface-raised disabled:opacity-40"
+            disabled={!sortKey} aria-label={t('table.order') + (sortDirection === 'asc' ? ' ↓' : ' ↑')}
+            onClick={() => { setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc'); setCurrentPage(1); }}>
+            {sortDirection === 'asc' ? <ChevronUp className="mx-auto" size={17} /> : <ChevronDown className="mx-auto" size={17} />}
+          </button>
+        </div>}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse" role="table">
             <thead hidden={!totalRecords}>
