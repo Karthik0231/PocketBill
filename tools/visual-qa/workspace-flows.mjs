@@ -55,6 +55,31 @@ try {
     return (await db.customers.toArray()).some((customer) => customer.name === expected);
   }, name));
 
+  await page.evaluate(async expected => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const row = await db.customers.filter(c => c.name === expected).first();
+    await db.customers.update(row.id, { outstandingBalancePaise: 1234 });
+  }, name);
+  await visit('/customers');
+  await clickButton('Cards');
+  await page.type('main input[type=search]', name);
+  await clickButton('Khata');
+  await page.waitForSelector('dialog[open]');
+  await page.evaluate(() => [...document.querySelectorAll('dialog[open] button')]
+    .find(el => el.innerText.includes('Collect Payment')).click());
+  const amount = 'dialog[open] input[type=number]';
+  await page.waitForSelector(amount);
+  assert.equal(await page.$eval(amount, input => input.value), '12.34');
+  await page.$eval(amount, input => input.form.requestSubmit());
+  await page.waitForFunction(() => document.querySelector('dialog[open]')?.innerText.includes('Payment received'));
+  const statement = await page.evaluate(() => {
+    let result = '';
+    window.open = () => ({ document: { write: html => { result = html; }, close() {} }, focus() {}, print() {} });
+    [...document.querySelectorAll('dialog[open] button')].find(el => el.innerText.includes('Print Statement')).click();
+    return result;
+  });
+  assert.ok(statement.includes(name) && statement.includes('12.34') && statement.includes('0.00'));
+  console.log('Card search, payment and statement passed');
   await visit('/customers');
   await clickButton('columns');
   await page.focus('main input[type=range]');

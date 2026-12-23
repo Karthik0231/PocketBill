@@ -1,4 +1,6 @@
 export const en: Record<string, string> = {
+  'ledger.changed': 'Check the latest balance and enter the payment again.',
+  'ledger.protected': 'Nothing deleted. A selected customer has a balance, points or linked records.',
   'purchase.addLine': 'Add another item',
   'purchase.save': 'Save purchase and update stock',
   'purchase.duplicate': 'This supplier bill is already recorded.',

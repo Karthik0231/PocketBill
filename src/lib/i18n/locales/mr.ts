@@ -1,4 +1,6 @@
 export const mr: Record<string, string> = {
+  'ledger.changed': 'सध्याची बाकी तपासा आणि भरणा पुन्हा नोंदवा.',
+  'ledger.protected': 'काहीही हटवले नाही. निवडलेल्या ग्राहकाची बाकी, गुण किंवा संबंधित नोंदी आहेत.',
   'purchase.addLine': 'आणखी एक वस्तू जोडा',
   'purchase.save': 'खरेदी जतन करा आणि साठा अद्ययावत करा',
   'purchase.duplicate': 'पुरवठादाराचे हे बिल आधीच नोंदले आहे.',

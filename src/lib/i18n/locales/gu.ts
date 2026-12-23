@@ -1,4 +1,6 @@
 export const gu: Record<string, string> = {
+  'ledger.changed': 'હાલની બાકી રકમ તપાસી ચુકવણી ફરી દાખલ કરો.',
+  'ledger.protected': 'કંઈ કાઢ્યું નથી. પસંદ કરેલા ગ્રાહકની બાકી રકમ, પૉઇન્ટ અથવા જોડાયેલા રેકોર્ડ છે.',
   'purchase.addLine': 'બીજી વસ્તુ ઉમેરો',
   'purchase.save': 'ખરીદી સાચવો અને સ્ટૉક અપડેટ કરો',
   'purchase.duplicate': 'સપ્લાયરનું આ બિલ પહેલેથી નોંધાયેલું છે.',

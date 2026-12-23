@@ -1,4 +1,6 @@
 export const hi: Record<string, string> = {
+  'ledger.changed': 'वर्तमान बकाया जाँचें और भुगतान फिर दर्ज करें।',
+  'ledger.protected': 'कुछ भी नहीं हटाया गया। चयनित ग्राहक का बकाया, अंक या जुड़े रिकॉर्ड हैं।',
   'purchase.addLine': 'एक और वस्तु जोड़ें',
   'purchase.save': 'खरीद सहेजें और स्टॉक अपडेट करें',
   'purchase.duplicate': 'यह आपूर्तिकर्ता बिल पहले से दर्ज है।',

@@ -1,3 +1,4 @@
+import { deleteUnusedCustomers } from '@/lib/calculations/customer-ledger';
 import React, { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -59,10 +60,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
     try {
       const now = new Date().toISOString();
       if (editingCustomer?.id) {
-        await db.customers.update(editingCustomer.id, {
-          ...data,
+        const { name, phone, email, address, city, state, gstin, notes, creditLimitPaise, domainFields } = data;
+        if (!name || !await db.customers.update(editingCustomer.id, {
+          name, phone, email, address, city, state, gstin, notes, creditLimitPaise, domainFields,
           updatedAt: now,
-        });
+        })) throw new Error();
         showToast(`${tLang('notice.customer_updated')}: ${data.name}`, 'success');
       } else {
         await db.customers.add({
@@ -75,34 +77,38 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
         showToast(`${tLang('notice.customer_added')}: ${data.name}`, 'success');
       }
     } catch (e: any) {
-      showToast('Error saving customer: ' + e.message, 'error');
+      showToast(tLang('common.error'), 'error');
       return false;
     }
   };
 
-  const handleDeleteCustomer = async (customer: Customer) => {
-    if (!customer.id) return;
-    if (window.confirm(`Delete customer "${customer.name}"?`)) {
-      await db.customers.delete(customer.id);
-      showToast(`${tLang('notice.deleted')}: ${customer.name}`, 'info');
-    }
-  };
-
   const handleBulkDelete = async (selected: Customer[]) => {
-    if (selected.length === 0) return;
-    if (
-      window.confirm(
-        `Are you sure you want to delete ${selected.length} customers? Outstanding ledger history may be affected.`
-      )
-    ) {
-      const ids = selected.map((c) => c.id!).filter(Boolean);
-      await db.customers.bulkDelete(ids);
+    if (!selected.length || !window.confirm(tLang('btn.delete') + ' · ' +
+      (selected.length === 1 ? selected[0].name : selected.length) + '?')) return;
+    try {
+      if (!await deleteUnusedCustomers(selected.map(c => c.id!))) {
+        showToast(tLang('ledger.protected'), 'error');
+        return;
+      }
       setSelectedCustomerIds(new Set());
-      showToast(`${tLang('notice.customers_deleted')}: ${selected.length}`, 'info');
+      showToast(tLang('notice.customers_deleted') + ' · ' + selected.length, 'info');
+    } catch {
+      showToast(tLang('common.error'), 'error');
     }
   };
 
-  // Columns definition for DataTable
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const cards = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (viewMode !== 'cards' || !q) return filteredCustomers;
+    return filteredCustomers.filter(c => [c.name, c.phone, c.email, c.city, c.gstin]
+      .some(value => value?.toLowerCase().includes(q)));
+  }, [filteredCustomers, query, viewMode]);
+  const pageSize = 24;
+  const lastPage = Math.max(0, Math.ceil(cards.length / pageSize) - 1);
+  const currentPage = Math.min(page, lastPage);
+
   const columns: ColumnDef<Customer>[] = [
     {
       key: 'name',
@@ -261,7 +267,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
 
           <button
             type="button"
-            onClick={() => handleDeleteCustomer(c)}
+            onClick={() => handleBulkDelete([c])}
             className="p-1.5 rounded-md text-neutral-400 hover:text-rose-600 hover:bg-surface-subtle transition-colors"
             title={tLang('btn.delete')}
           >
@@ -439,15 +445,28 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
       ) : (
         /* CARDS GRID VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCustomers.length === 0 ? (
+          <div className="col-span-full flex flex-wrap items-center gap-3">
+            <input type="search" className="min-w-0 flex-auto rounded-lg border border-border bg-surface-raised p-2 text-sm"
+              aria-label={tLang('common.search')} placeholder={tLang('customers.search_placeholder')}
+              value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />
+            <Button size="sm" variant="outline" disabled={!currentPage}
+              onClick={() => setPage(currentPage - 1)}>{tLang('ui.previous')}</Button>
+            <span className="text-xs tabular-nums">{currentPage + 1} / {lastPage + 1}</span>
+            <Button size="sm" variant="outline" disabled={currentPage === lastPage}
+              onClick={() => setPage(currentPage + 1)}>{tLang('ui.next')}</Button>
+            <Button size="sm" onClick={() => { setEditingCustomer(null); setIsModalOpen(true); }}>
+              {tLang('customers.add_customer')}
+            </Button>
+          </div>
+          {cards.length === 0 ? (
             <div className="col-span-full p-12 text-center bg-surface-raised rounded-xl border border-border">
               <Users className="w-10 h-10 text-neutral-300 dark:text-neutral-700 mx-auto mb-2" />
               <p className="font-semibold text-xs text-neutral-700 dark:text-neutral-300">
-                {customers.length ? 'No customers match this balance filter' : tLang('customers.empty_title')}
+                {customers.length ? tLang('ui.no_match') : tLang('customers.empty_title')}
               </p>
             </div>
           ) : (
-            filteredCustomers.map((c) => (
+            cards.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((c) => (
               <div
                 key={c.id}
                 className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm space-y-3 flex flex-col justify-between"
@@ -478,7 +497,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({ onSelectForBilling
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteCustomer(c)}
+                        onClick={() => handleBulkDelete([c])}
                         className="p-1 text-neutral-400 hover:text-rose-600"
                         title={tLang('btn.delete')}
                       >

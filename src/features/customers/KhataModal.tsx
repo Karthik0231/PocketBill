@@ -1,7 +1,9 @@
+import { balanceOf, collectBalance } from '@/lib/calculations/customer-ledger';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { escapeHtml } from '@/lib/printing/escape';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { db } from '@/lib/database/db';
-import { Customer, KhataTransaction, PaymentMethod } from '@/types/models';
+import { Customer, PaymentMethod } from '@/types/models';
 import { formatCurrency, toPaise, toRupees, formatPaiseToRupeeString, parseRupeesToPaise } from '@/lib/calculations/money';
 import { useSettings } from '@/context/SettingsContext';
 import { useToast } from '@/context/ToastContext';
@@ -33,55 +35,34 @@ interface KhataModalProps {
 export const KhataModal: React.FC<KhataModalProps> = ({
   isOpen,
   onClose,
-  customer,
+  customer: initial,
   onCustomerUpdated,
 }) => {
-  const { t: tLang } = useTranslation();
+  const { t: tLang, locale } = useTranslation();
+  const label = (key: string) => escapeHtml(tLang(key));
+  const dates = new Intl.DateTimeFormat(locale + '-IN', { dateStyle: 'medium' });
+  const dateText = (value: string) => {
+    const date = new Date(value + 'T00:00:00');
+    return Number.isNaN(date.getTime()) ? value : dates.format(date);
+  };
   const { t: tDomain } = useDomain();
   const { settings } = useSettings();
   const { showToast } = useToast();
 
-  const [transactions, setTransactions] = useState<KhataTransaction[]>([]);
-  const [loading, setLoading] = useState(true);
-
   // Settlement Form State
   const [showCollectForm, setShowCollectForm] = useState(false);
-  const [collectAmountRupees, setCollectAmountRupees] = useState<number>(0);
+  const [collectAmountRupees, setCollectAmountRupees] = useState('');
   const [collectMethod, setCollectMethod] = useState<PaymentMethod>('cash');
   const [collectNote, setCollectNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const outstandingPaise = customer.outstandingBalancePaise !== undefined
-    ? customer.outstandingBalancePaise
-    : toPaise(customer.outstandingBalance || 0);
-
-  const loadTransactions = async () => {
-    if (!customer.id) return;
-    try {
-      setLoading(true);
-      const list = await db.khataTransactions
-        .where('customerId')
-        .equals(customer.id)
-        .reverse()
-        .sortBy('createdAt');
-      setTransactions(list);
-    } catch (err) {
-      console.error('Failed to load khata transactions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      loadTransactions();
-      const currentDuePaise = customer.outstandingBalancePaise !== undefined
-        ? customer.outstandingBalancePaise
-        : toPaise(customer.outstandingBalance || 0);
-      setCollectAmountRupees(toRupees(currentDuePaise));
-      setShowCollectForm(false);
-    }
-  }, [isOpen, customer]);
+  const customer = useLiveQuery(() => db.customers.get(initial.id!), [initial.id]) ?? initial;
+  const outstandingPaise = balanceOf(customer);
+  const history = useLiveQuery(() => db.khataTransactions.where('customerId')
+    .equals(initial.id!).reverse().sortBy('createdAt'), [initial.id]);
+  const transactions = history ?? [];
+  const loading = history === undefined;
+  const [expected, setExpected] = useState(outstandingPaise);
 
   const handleCollectPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,49 +71,17 @@ export const KhataModal: React.FC<KhataModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      const newBalancePaise = Math.max(0, outstandingPaise - paidPaise);
-      const newBalanceRupees = toRupees(newBalancePaise);
-
-      await db.transaction('rw', [db.khataTransactions, db.customers, db.cashMovements], async () => {
-        // 1. Record credit entry in ledger
-        const tx: KhataTransaction = {
-          customerId: customer.id!,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          type: 'credit', // payment received from customer
-          amountPaise: paidPaise,
-          balanceAfterPaise: newBalancePaise,
-          paymentMethod: collectMethod,
-          notes: collectNote || 'Payment collected towards outstanding balance',
-          date: new Date().toLocaleDateString('sv-SE'),
-          createdAt: new Date().toISOString(),
-        };
-
-        await db.khataTransactions.add(tx);
-
-        // 2. Update customer record with integer paise and rupees
-        await db.customers.update(customer.id!, {
-          outstandingBalancePaise: newBalancePaise,
-          outstandingBalance: newBalanceRupees,
-          updatedAt: new Date().toISOString(),
-        });
-
-        // 3. Also record in cash movements if paid in cash
-        if (collectMethod === 'cash') {
-          await db.cashMovements.add({
-            type: 'in',
-            amountPaise: paidPaise,
-            reason: `Khata collection: ${customer.name}`,
-            date: new Date().toLocaleDateString('sv-SE'),
-            createdAt: new Date().toISOString(),
-          });
-        }
-      });
-
+      const saved = await collectBalance(customer.id, expected, paidPaise, collectMethod,
+        collectNote.trim(), tLang('notice.payment_received'));
+      if (!saved) {
+        showToast(tLang('ledger.changed'), 'error');
+        setShowCollectForm(false);
+        return;
+      }
       showToast(`${tLang('notice.payment_received')}: ${formatCurrency(paidPaise)} · ${customer.name}`, 'success');
       setShowCollectForm(false);
       setCollectNote('');
-      await loadTransactions();
+
       onCustomerUpdated();
     } catch (err) {
       console.error('Failed to collect payment:', err);
@@ -212,29 +161,30 @@ Phone: ${settings.business.phone}`;
             <Button
               size="sm"
               variant="outline"
+              disabled={loading}
               onClick={() => {
                 const win = window.open('', '_blank', 'width=720,height=900');
                 if (!win) return showToast(tLang('print.blocked'), 'error');
-                const rowsHtml = transactions
+                const rowsHtml = transactions.slice().reverse()
                   .map(
                     (tx) =>
                       `<tr>
-                        <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(tx.date)}</td>
-                        <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(tx.notes || (tx.type === 'debit' ? 'Bill Credit' : 'Payment'))}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(dateText(tx.date))}</td>
+                        <td style="padding:6px;border-bottom:1px solid #ddd;">${escapeHtml(tx.notes || (tx.type === 'debit' ? tLang('reports.credit_issued') : tLang('notice.payment_received')))}</td>
                         <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;">${tx.type === 'debit' ? formatCurrency(tx.amountPaise) : '-'}</td>
                         <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;">${tx.type === 'credit' ? formatCurrency(tx.amountPaise) : '-'}</td>
                         <td style="padding:6px;border-bottom:1px solid #ddd;text-align:right;font-weight:bold;">${formatCurrency(tx.balanceAfterPaise)}</td>
                       </tr>`
                   )
                   .join('');
-                win.document.write(`<!doctype html><html><head><title>Khata Statement - ${escapeHtml(customer.name)}</title><style>@page{margin:12mm} tr{break-inside:avoid} td{overflow-wrap:anywhere}</style></head><body style="font-family:sans-serif;padding:24px;color:#111;">
+                win.document.write(`<!doctype html><html><head><title>${label('customers.khata_ledger')} - ${escapeHtml(customer.name)}</title><style>@page{margin:12mm} tr{break-inside:avoid} th,td,h3{overflow-wrap:anywhere}thead{display:table-header-group}table{table-layout:fixed;font-variant-numeric:tabular-nums}</style></head><body style="font-family:sans-serif;padding:24px;color:#111;">
                   <h2 style="margin:0;">${escapeHtml(settings.business.name)}</h2>
                   <p style="margin:4px 0 16px;font-size:12px;color:#555;">${escapeHtml(settings.business.address || '')} ${escapeHtml(settings.business.phone ? '| ' + settings.business.phone : '')}</p>
-                  <h3 style="margin:0 0 4px;">Customer Khata Statement: ${escapeHtml(customer.name)}</h3>
-                  <p style="margin:0 0 16px;font-size:13px;">Phone: ${escapeHtml(customer.phone || 'N/A')} | Current Due Balance: <strong>${formatCurrency(outstandingPaise)}</strong></p>
+                  <h3 style="margin:0 0 4px;">${label('customers.khata_ledger')} · ${escapeHtml(customer.name)}</h3>
+                  <p style="margin:0 0 16px;font-size:13px;">${label('customer.phone')} ${escapeHtml(customer.phone || '—')} | ${label('customer.balance')} <strong>${formatCurrency(outstandingPaise)}</strong></p>
                   <table style="width:100%;border-collapse:collapse;font-size:12px;">
-                    <thead><tr style="background:#f5f5f5;"><th style="padding:8px;text-align:left;">Date</th><th style="padding:8px;text-align:left;">Particulars</th><th style="padding:8px;text-align:right;">Debit (+)</th><th style="padding:8px;text-align:right;">Credit (-)</th><th style="padding:8px;text-align:right;">Balance</th></tr></thead>
-                    <tbody>${rowsHtml || '<tr><td colspan="5" style="padding:12px;text-align:center;">No transactions</td></tr>'}</tbody>
+                    <thead><tr style="background:#f5f5f5;"><th style="padding:8px;text-align:left;">${label('common.date')}</th><th style="padding:8px;text-align:left;">${label('common.notes')}</th><th style="padding:8px;text-align:right;">${label('reports.credit_issued')} (+)</th><th style="padding:8px;text-align:right;">${label('notice.payment_received')} (−)</th><th style="padding:8px;text-align:right;">${label('customers.due_balance')}</th></tr></thead>
+                    <tbody>${rowsHtml || '<tr><td colspan="5" style="padding:12px;text-align:center;">' + label('ui.no_ledger_transactions_recorded_yet') + '</td></tr>'}</tbody>
                   </table>
                 </body></html>`);
                 win.document.close();
@@ -260,7 +210,12 @@ Phone: ${settings.business.phone}`;
 
             <Button
               size="sm"
-              onClick={() => setShowCollectForm(!showCollectForm)}
+              disabled={outstandingPaise <= 0}
+              onClick={() => {
+                setExpected(outstandingPaise);
+                setCollectAmountRupees(String(toRupees(outstandingPaise)));
+                setShowCollectForm(!showCollectForm);
+              }}
               className="gap-1.5 bg-brand-700 hover:bg-brand-800 text-white font-medium"
             >
               <PlusCircle className="w-4 h-4" />
@@ -287,11 +242,11 @@ Phone: ${settings.business.phone}`;
                 </label>
                 <Input
                   type="number"
-                  min="1"
+                  min="0.01" max={toRupees(expected)}
                   step="0.01"
                   value={collectAmountRupees || ''}
-                  onChange={(e) => setCollectAmountRupees(e.target.value as any)}
-                  placeholder="e.g. 500"
+                  onChange={(e) => setCollectAmountRupees(e.target.value)}
+                  placeholder="500.00"
                   required
                   className="font-bold text-base"
                 />
@@ -344,7 +299,7 @@ Phone: ${settings.business.phone}`;
               <Button
                 type="submit"
                 size="sm"
-                disabled={isSubmitting || collectAmountRupees <= 0}
+                disabled={isSubmitting || Number(collectAmountRupees) <= 0}
                 className="bg-brand-700 hover:bg-brand-800 text-white"
               >
                 {tLang('btn.save')}
@@ -392,12 +347,12 @@ Phone: ${settings.business.phone}`;
                     </div>
                     <div className="space-y-0.5">
                       <p className="font-semibold text-content">
-                        {tx.type === 'debit' ? 'Credit Purchase (Udhar)' : 'Payment Received'}
-                        {tx.invoiceNumber ? ` • Invoice #${tx.invoiceNumber}` : ''}
+                        {tx.type === 'debit' ? tLang('reports.credit_issued') : tLang('notice.payment_received')}
+                        {tx.invoiceNumber ? ` • #${tx.invoiceNumber}` : ''}
                       </p>
                       <p className="text-[11px] text-neutral-400 flex items-center gap-1.5">
                         <Clock className="w-3 h-3" />
-                        {tx.date} • {tx.paymentMethod ? tx.paymentMethod.toUpperCase() : 'Credit'}
+                        {dateText(tx.date)} • {tx.paymentMethod ? tx.paymentMethod.toUpperCase() : 'Credit'}
                         {tx.notes ? ` • ${tx.notes}` : ''}
                       </p>
                     </div>
