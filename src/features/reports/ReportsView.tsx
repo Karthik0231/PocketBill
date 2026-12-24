@@ -237,6 +237,10 @@ export const ReportsView: React.FC = () => {
   } = summary;
   const days = Math.max(1, 1 + (Date.parse(end) - Date.parse(start)) / 86400000);
   const suggested = (p: Product) => reorderQuantity(p.stockQuantity, p.lowStockThreshold ?? 5, sold.get(p.id!) ?? 0, days, coverage);
+  const dormant = inventory.filter(p => p.stockQuantity > 0 && !sold.has(p.id!) &&
+    (!p.createdAt || localDay(new Date(p.createdAt)) <= start));
+  const stockValue = (p: Product) => Math.round(p.stockQuantity * (p.costPricePaise ?? (p.costPrice ?? 0) * 100));
+  if (allowCostMargin) dormant.sort((a, b) => stockValue(b) - stockValue(a));
   const lowStockItems = inventory.filter(p => p.stockQuantity <= (p.lowStockThreshold ?? 5) || suggested(p) > 0);
   const page = Math.min(reorderPage, Math.max(0, Math.ceil(lowStockItems.length / 15) - 1));
   const pageItems = lowStockItems.slice(page * 15, page * 15 + 15);
@@ -520,7 +524,10 @@ export const ReportsView: React.FC = () => {
           </div>}
         </details>
       )}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div key={'brief-' + start + end} className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {inventory.length > 0 && <Briefing title={tLang('catalog.dormant')} rows={dormant}
+          value={p => [p.stockQuantity.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 4 }), p.unit,
+            allowCostMargin && stockValue(p) > 0 ? '? ' + formatCurrency(stockValue(p)) : ''].join(' ')} />}
         {allowCostMargin && <Briefing title={tLang('brief.loss')} rows={summary.shortfalls}
           value={row => formatCurrency(row.amount)} />}
         <Briefing title={tLang('brief.visit')} rows={summary.forecasts}

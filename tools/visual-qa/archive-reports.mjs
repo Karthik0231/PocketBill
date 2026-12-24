@@ -51,6 +51,28 @@ try {
   await picker.asElement().select('14');
   await page.waitForFunction(() => document.body.innerText.includes('Suggested order 31 pcs'));
   console.log('Replenishment excludes cancelled sales and responds to coverage changes');
+  const idle = await page.evaluate(async () => {
+    const { db } = await import('/src/lib/database/db.ts');
+    const tea = await db.products.get(1);
+    await db.products.update(1, { stockQuantity: 10 });
+    return db.products.add({ ...tea, id: undefined, name: 'Idle beans', stockQuantity: 20 });
+  });
+  await page.waitForFunction(() => document.body.innerText.includes('Suggested order 23 pcs'));
+  await page.setViewport({ width: 360, height: 740 });
+  await page.waitForFunction(() => [...document.querySelectorAll('summary')].some(el =>
+    el.innerText.includes('In stock without sales (1)')));
+  await page.evaluate(() => [...document.querySelectorAll('summary')].find(el =>
+    el.innerText.includes('In stock without sales')).click());
+  await page.waitForFunction(() => document.body.innerText.includes('Idle beans'));
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('summary')].filter(el =>
+    el.innerText.includes('In stock without sales')).length), 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewport({ width: 1360, height: 840 });
+  await page.evaluate(async id => {
+    const { db } = await import('/src/lib/database/db.ts');
+    await db.products.delete(id);
+    await db.products.update(1, { stockQuantity: 2 });
+  }, idle);
   await visit('/suppliers');
   const second = await page.evaluate(async () => {
     const { db } = await import('/src/lib/database/db.ts');
