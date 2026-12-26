@@ -1,6 +1,7 @@
 export type UserRole = 'cashier' | 'manager' | 'owner';
 
 export interface StaffUser {
+  restoredOwner?: boolean;
   id: string;
   name: string;
   role: UserRole;

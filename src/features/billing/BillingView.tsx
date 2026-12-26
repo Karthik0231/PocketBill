@@ -113,7 +113,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const { t: tLang } = useTranslation();
   const { showToast } = useToast();
 
-  const { isLocked } = useAuth();
+  const { isLocked, currentUser, securitySettings } = useAuth();
+  const managerDiscount = currentUser?.role === 'cashier' && securitySettings.requireManagerForDiscounts !== false;
+  const managerPrice = currentUser?.role === 'cashier' && securitySettings.requireManagerForPriceOverride !== false;
   const catalogue = useLiveQuery(() => db.products.toArray(), []);
   const products = catalogue ?? [];
   const productsById = useMemo(() => new Map(products.map(p => [p.id, p])), [catalogue]);
@@ -220,34 +222,46 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   const [checkoutSource, setCheckoutSource] = useState<CheckoutSource>();
   const [draftReady, setDraftReady] = useState(false);
-  // Save edits before navigation can unmount the terminal.
+  const revision = useRef<string | undefined>(undefined);
+  const skipAutosave = useRef(false);
+  const [draftConflict, setDraftConflict] = useState(false);
+
+  // Called inside the same write transaction as the cart change or invoice.
+  async function checkDraft(expected: string | undefined, requireCart = false) {
+    const saved = await db.drafts.get('current_draft');
+    if ((saved?.revision ?? saved?.savedAt) !== expected || (requireCart && !saved?.data?.billItems?.length)) {
+      setDraftConflict(true);
+      throw new Error(tLang('draft.changed'));
+    }
+  }
+
   useEffect(() => {
-    if (!draftReady) return;
-    const persistDraft = async () => {
-      try {
-        if (billItems.length > 0 || selectedCustomer || billNotes || deliveryCharge || packagingCharge || serviceCharge || billDiscountValue) {
-          await db.drafts.put({
-            id: 'current_draft',
-            savedAt: new Date().toISOString(),
-            data: {
-              billItems,
-              selectedCustomer,
-              billDiscountType,
-              billDiscountValue,
-              deliveryCharge,
-              packagingCharge,
-              serviceCharge,
-              billNotes, checkoutSource, loyaltyPointsRedeemed, autoRoundOff,
-            },
-          });
-        } else {
-          await db.drafts.delete('current_draft');
-        }
-      } catch (e) {
-        console.error('Failed to auto-save bill draft:', e);
-      }
-    };
-    void persistDraft();
+    if (!draftReady || draftConflict) return;
+    if (skipAutosave.current) {
+      skipAutosave.current = false;
+      return;
+    }
+    const hasData = billItems.length || selectedCustomer || billNotes || deliveryCharge ||
+      packagingCharge || serviceCharge || billDiscountValue;
+    const expected = revision.current;
+    if (!hasData && !expected) return;
+    const next = hasData ? crypto.randomUUID() : undefined;
+    // Dexie queues writes on the same table. Each edit depends on its predecessor.
+    revision.current = next;
+    void db.transaction('rw', db.drafts, async () => {
+      await checkDraft(expected);
+      if (!next) return db.drafts.delete('current_draft');
+      await db.drafts.put({
+        id: 'current_draft', revision: next, savedAt: new Date().toISOString(),
+        data: {
+          billItems, selectedCustomer, billDiscountType, billDiscountValue, deliveryCharge,
+          packagingCharge, serviceCharge, billNotes, checkoutSource, loyaltyPointsRedeemed, autoRoundOff,
+        },
+      });
+    }).catch(() => {
+      setDraftConflict(true);
+      showToast(tLang('draft.changed'), 'error');
+    });
   }, [
     draftReady,
     checkoutSource,
@@ -270,6 +284,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
       try {
         const draft = await db.drafts.get('current_draft');
         if (!active) return;
+        revision.current = draft?.revision ?? draft?.savedAt;
+        skipAutosave.current = true;
+        setDraftConflict(false);
         setUndoStack([]);
         setLastRemovedItem(null);
         setCheckoutSource(draft?.data?.checkoutSource);
@@ -379,7 +396,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   }, [
     checkoutSource, selectedCustomer, billNotes, billDiscountType, billDiscountValue, serviceCharge,
     packagingCharge, deliveryCharge, loyaltyPointsRedeemed, autoRoundOff, undoStack,
-    billItems, settings, catalogue, placeOfSupply,
+    billItems, settings, catalogue, placeOfSupply, draftConflict, managerDiscount,
     selectedCartItemId,
     isLocked,
     draftReady,
@@ -408,6 +425,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   const committing = useRef(false);
   const checkoutIssue = (() => {
+    if (draftConflict) return tLang('draft.changed');
+    if (managerDiscount && ((billDiscountValue > 0 && !loyaltyPointsRedeemed) || billItems.some(item => item.discountValue > 0)))
+      return tLang('manager.required');
     if (!computedInvoice.validDiscounts) return tLang('pos.discount') + ' · ' + tLang('checkout.limit');
     if (!Number.isSafeInteger(computedInvoice.grandTotalPaise) || computedInvoice.grandTotalPaise <= 0) return tLang('checkout.positive');
     if (settings.tax.gstEnabled && (!validSeller(settings.business.state, settings.business.gstin) ||
@@ -743,7 +763,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
       return;
     }
     try {
+      const expected = revision.current;
       await db.transaction('rw', db.heldBills, db.drafts, async () => {
+        await checkDraft(expected, true);
         await parkActiveBill();
         await db.drafts.delete('current_draft');
       });
@@ -758,7 +780,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const handleResumeBill = async (bill: HeldBill) => {
     const id = bill.id;
     if (!id) throw new Error(tLang('common.no_records'));
+    const expected = revision.current;
     await db.transaction('rw', db.heldBills, db.drafts, async () => {
+      await checkDraft(expected);
       const stored = await db.heldBills.get(id);
       if (!stored || !Array.isArray(stored.cartData?.billItems)) throw new Error(tLang('common.no_records'));
       if (billItems.length) await parkActiveBill();
@@ -863,7 +887,6 @@ export const BillingView: React.FC<BillingViewProps> = ({
     setPackagingCharge(0);
     setServiceCharge(0);
     setBillNotes('');
-    db.drafts.delete('current_draft');
     showToast(tLang('ui.bill_cleared'), 'info', {
       actionLabel: tLang('btn.undo'),
       onAction: () => {
@@ -889,6 +912,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       return false;
     }
 
+    const expectedDraft = revision.current;
     committing.current = true;
     setIsFinalizingInvoice(true);
 
@@ -927,6 +951,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
           db.runningOrders, db.diningTables, db.salonAppointments,
         ],
         async () => {
+          await checkDraft(expectedDraft, true);
           const current = await db.settings.get('current');
           if (!current) throw new Error(tLang('nav.settings'));
           if (current.tax.gstEnabled !== settings.tax.gstEnabled || current.tax.sellerState !== settings.tax.sellerState ||
@@ -1157,6 +1182,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         }
       );
 
+      revision.current = undefined;
       playPaymentSuccess(settings.ui.soundEffects);
       playCashDrawer(settings.ui.soundEffects);
       showToast(`${tLang('notice.invoice_finalized')}: ${invoiceNumber}`, 'success');
@@ -1856,7 +1882,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                           </span>
 
                           <div className="flex items-center gap-2 text-[11px] text-neutral-500 mt-0.5">
-                            {settings.billing.allowPriceEditing ? (
+                            {settings.billing.allowPriceEditing && !managerPrice ? (
                               <div className="flex items-center gap-0.5">
                                 <span>₹</span>
                                 <input
@@ -2510,7 +2536,11 @@ export const BillingView: React.FC<BillingViewProps> = ({
         onAddCustomItem={handleAddCustomItem}
       />
 
-      {billItems.length > 0 && checkoutIssue && !isPaymentModalOpen && <div role="alert" className="fixed inset-x-4 top-16 z-40 mx-auto max-w-md rounded-lg bg-rose-800 p-2 text-center text-sm text-white pointer-events-none">{checkoutIssue}</div>}
+      {draftConflict && !isPaymentModalOpen && <button type="button" onClick={() => window.location.reload()}
+        className="fixed inset-x-4 top-16 z-50 mx-auto max-w-md rounded-lg bg-rose-800 p-3 text-sm text-white">
+        {tLang('draft.changed')}
+      </button>}
+      {!draftConflict && billItems.length > 0 && checkoutIssue && !isPaymentModalOpen && <div role="alert" className="fixed inset-x-4 top-16 z-40 mx-auto max-w-md rounded-lg bg-rose-800 p-2 text-center text-sm text-white pointer-events-none">{checkoutIssue}</div>}
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}

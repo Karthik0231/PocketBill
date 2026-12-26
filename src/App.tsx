@@ -389,6 +389,7 @@ export const App: React.FC = () => {
     showToast(`${tLang('notice.customer')}: ${customer.name}`, 'info');
   };
 
+  if (isLocked) return <PinLockScreenModal />;
   const isPosWorkspace = currentView === 'billing';
 
   return (
@@ -583,9 +584,6 @@ export const App: React.FC = () => {
           business={settings.business}
           invoiceSettings={settings.invoice}
           onDuplicate={handleDuplicateInvoice}
-          onCancelInvoice={async () => {
-            setSelectedInvoiceForModal(null);
-          }}
         />
       )}
       {/* Global Command Palette (Ctrl+K) */}
@@ -618,8 +616,7 @@ export const App: React.FC = () => {
         </Suspense>
       )}
 
-      {/* POS Security PIN Lock Screen */}
-      <PinLockScreenModal />
+
     </div>
   );
 };

@@ -73,14 +73,14 @@ export const PinLockScreenModal: React.FC = () => {
   if (!isLocked) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121614]/95 backdrop-blur-md select-none animate-in fade-in duration-200">
-      <div className="w-full max-w-sm flex flex-col items-center bg-surface-raised border border-border rounded-3xl p-6 sm:p-8 shadow-2xl">
+    <div role="dialog" aria-modal="true" aria-labelledby="terminal-lock-title" className="fixed inset-0 z-50 flex items-start overflow-y-auto justify-center p-4 bg-[#121614]/95 backdrop-blur-md select-none animate-in fade-in duration-200">
+      <div className="my-auto w-full max-w-sm flex flex-col items-center bg-surface-raised border border-border rounded-3xl p-6 sm:p-8 shadow-2xl">
         {/* Terminal Lock Icon */}
         <div className="w-16 h-16 rounded-2xl bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-700/30 flex items-center justify-center mb-4 shadow-inner">
           <Lock className="w-8 h-8" />
         </div>
 
-        <h2 className="text-xl font-bold text-content tracking-tight">
+        <h2 id="terminal-lock-title" className="text-xl font-bold text-content tracking-tight">
           {uiText('ui.terminal_locked')}
         </h2>
         <p className="text-xs text-content-muted mt-1 mb-6 text-center">

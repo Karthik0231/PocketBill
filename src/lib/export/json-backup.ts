@@ -1,3 +1,4 @@
+import { guardRestoredOwner } from './restore-access';
 import { branch, scoped } from '@/lib/database/branch';
 import { db } from '../database/db';
 import { auditBackupPerformed, auditRestorePerformed } from '../security/permissions';
@@ -350,6 +351,7 @@ export async function restoreDatabaseAtomically(
           }
         }
       }
+      if (Array.isArray(backup.data.staffUsers)) await guardRestoredOwner();
     });
 
     if (onProgress) {

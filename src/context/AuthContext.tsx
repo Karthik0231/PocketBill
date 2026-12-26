@@ -38,28 +38,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [isLocked, setIsLocked] = useState(securitySettings.pinLockEnabled);
 
-  // Load default owner on initial mount
+  const [accessReady, setAccessReady] = useState(false);
   useEffect(() => {
+    let active = true;
     async function initUser() {
-      try {
-        if (!db.staffUsers) return;
-        const owner = await db.staffUsers.get('owner-default');
-        if (owner) {
-          setCurrentUser(owner);
-          setCurrentAuditActor({
-            id: owner.id,
-            name: owner.name,
-            role: owner.role,
-          });
-        }
-      } catch (err) {
-        console.error('Failed to initialize staff user:', err);
+      const restored = await db.staffUsers.filter(user => !!user.restoredOwner && user.isActive && user.role === 'owner').first();
+      const owner = await db.staffUsers.get('owner-default');
+      if (!active) return;
+      if (restored && !securitySettings.pinLockEnabled) {
+        const protectedSettings = { ...securitySettings, pinLockEnabled: true };
+        setSecuritySettings(protectedSettings);
+        try { localStorage.setItem(scoped('pocketbill_security_settings'), JSON.stringify(protectedSettings)); }
+        catch { /* The restored owner record still requires a PIN on next launch. */ }
+        setIsLocked(true);
+      } else if (!securitySettings.pinLockEnabled && owner) {
+        setCurrentUser(owner);
+        setCurrentAuditActor({ id: owner.id, name: owner.name, role: owner.role });
       }
+      setAccessReady(true);
     }
-    if (!securitySettings.pinLockEnabled) initUser();
+    void initUser().catch(() => {
+      if (active) { setIsLocked(true); setAccessReady(true); }
+    });
+    return () => { active = false; };
   }, []);
 
   const updateSecuritySettings = useCallback((updates: Partial<SecuritySettings>) => {
+    if (updates.pinLockEnabled === false && currentUser?.role !== 'owner') return;
+    if (updates.pinLockEnabled === false) {
+      void db.staffUsers.filter(user => !!user.restoredOwner).modify({ restoredOwner: false });
+    }
     setSecuritySettings((prev) => {
       const next = { ...prev, ...updates };
       try {
@@ -67,7 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch {}
       return next;
     });
-  }, []);
+  }, [currentUser?.role]);
 
   const lockScreen = useCallback(() => {
     if (securitySettings.pinLockEnabled) {
@@ -90,8 +98,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!db.staffUsers) return { success: true };
         const staff = await db.staffUsers.filter(user => !!user.isActive).toArray();
 
-        // Check if any active staff member matches this PIN
+        // Never allow the factory PIN to unlock a protected terminal.
         for (const user of staff) {
+          if (user.pinSalt === 'default_salt_owner') continue;
           const isMatch = await verifyPin(pin, user.pinSalt, user.pinHash);
           if (isMatch) {
             resetPinLockout();
@@ -190,6 +199,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ]
   );
 
+  if (!accessReady) return null;
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

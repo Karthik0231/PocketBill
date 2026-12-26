@@ -45,6 +45,7 @@ export let lastMigrationDiagnostic: MigrationDiagnostic = {
 };
 
 export interface BillDraft {
+  revision?: string;
   id: string; // 'current_draft'
   savedAt: string;
   data: any;

@@ -1,3 +1,4 @@
+import type { UserRole } from '@/types/auth';
 import { restoreBatch } from './batches';
 import { db } from '@/lib/database/db';
 import { CreditNote, CreditNoteItem, Invoice } from '@/types/models';
@@ -11,11 +12,14 @@ export interface ReturnLineRequest {
 }
 
 export async function issueCreditNote(params: {
+  actorRole?: UserRole;
+  requireManager?: boolean;
   invoice: Invoice;
   returnLines: ReturnLineRequest[];
   refundMethod: CreditNote['refundMethod'];
   reason: string;
 }): Promise<CreditNote> {
+  if (params.actorRole === 'cashier' && params.requireManager !== false) throw new Error('Manager required');
   const { invoice, returnLines, refundMethod, reason } = params;
   if (!invoice.id) throw new Error('Invoice ID is required for a credit note');
   if (invoice.status === 'cancelled') throw new Error('Cannot issue credit note on a cancelled invoice');

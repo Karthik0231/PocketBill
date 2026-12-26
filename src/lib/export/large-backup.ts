@@ -1,3 +1,4 @@
+import { guardRestoredOwner } from './restore-access';
 import { branch } from '../database/branch';
 import Dexie from 'dexie';
 import { db } from '../database/db';
@@ -113,6 +114,7 @@ export async function restoreArchive(file: Blob, progress?: RestoreProgressCallb
       processed += rows.length;
       progress?.({ phase: 'restoring', table: block.name, processed, total, percentage: Math.floor(processed * 100 / total) });
     }
+    await guardRestoredOwner();
   });
   auditRestorePerformed(manifest.exportedAt);
 }

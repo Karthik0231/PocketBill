@@ -135,6 +135,7 @@ export const SecuritySettingsTab: React.FC = () => {
           </div>
           <button
             type="button"
+            disabled={securitySettings.pinLockEnabled && !hasRole('owner')}
             onClick={handleTogglePinLock}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
               securitySettings.pinLockEnabled

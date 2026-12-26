@@ -407,6 +407,10 @@ export const SettingsView: React.FC = () => {
         : await restoreDatabaseAtomically(pendingBackupData, 1000, setRestoreProgress);
 
       if (res.success) {
+        if (await db.staffUsers.filter(user => !!user.restoredOwner).first()) {
+          window.location.reload();
+          return;
+        }
         showToast(res.message, 'success');
         setPreviewModalOpen(false);
         setPendingBackupData(null);

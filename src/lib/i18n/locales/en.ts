@@ -51,6 +51,8 @@ export const en: Record<string, string> = {
   'cut.count': 'Pieces to cut',
   'cut.excess': 'Cuts exceed available length.',
   'salon.first_stylist': 'Add your first stylist to start booking appointments.',
+  'manager.required': 'Manager or owner approval required',
+  'draft.changed': 'This cart changed or could not be saved. Tap to reload saved data and check invoice history before retrying.',
   'pack.shared': 'Switching changes this business. Existing products and invoices stay in the same database. Continue?',
   'checkout.limit': '0–100% or up to subtotal',
   'checkout.nonGst': 'Non-GST',

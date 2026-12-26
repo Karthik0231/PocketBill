@@ -1,3 +1,6 @@
+import { canCancelInvoice } from '@/lib/security/permissions';
+import { cancelInvoice } from '@/lib/calculations/cancel-invoice';
+import { useAuth } from '@/context/AuthContext';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -33,7 +36,6 @@ interface InvoiceDetailModalProps {
   invoiceSettings: InvoiceSettings;
   printerSettings?: PrinterSettings;
   onDuplicate: (invoice: Invoice) => void;
-  onCancelInvoice: (invoice: Invoice, reason: string) => Promise<void>;
 }
 
 export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
@@ -44,8 +46,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   invoiceSettings,
   printerSettings = DEFAULT_PRINTER_SETTINGS,
   onDuplicate,
-  onCancelInvoice,
 }) => {
+  const { currentUser, securitySettings } = useAuth();
+  const canCancel = canCancelInvoice(currentUser?.role);
+  const canReturn = canCancel || securitySettings.requireManagerForRefunds === false;
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
   const [cancelReason, setCancelReason] = useState('');
@@ -115,7 +119,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
     }
     setIsCancelling(true);
     try {
-      await onCancelInvoice(invoice, cancelReason);
+      const changed = await cancelInvoice(invoice, cancelReason, currentUser?.role);
+      if (changed) showToast(tLang('notice.invoice_cancelled_and_stock_restored') + ' · ' + invoice.invoiceNumber, 'success');
+      else showToast(tLang('ui.invoice_was_already_cancelled'), 'warning');
       setShowCancelPrompt(false);
       onClose();
     } catch {
@@ -337,11 +343,12 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         {/* Cancellation & Partial Return Section */}
         {invoice.status !== 'cancelled' && (
           <div className="pt-2 border-t border-border space-y-3">
+            {!canReturn && <p className="text-xs text-content-muted">{tLang('manager.required')}</p>}
             {!showCancelPrompt && !showReturnPanel && (
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  disabled={fullyReturned} onClick={() => setShowReturnPanel(true)}
+                  disabled={!canReturn || fullyReturned} onClick={() => setShowReturnPanel(true)}
                   className="text-xs text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 font-medium"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -349,7 +356,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={existingCreditNotes.length > 0} onClick={() => setShowCancelPrompt(true)}
+                  disabled={!canCancel || existingCreditNotes.length > 0} onClick={() => setShowCancelPrompt(true)}
                   className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -358,7 +365,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </div>
             )}
 
-            {showReturnPanel && (
+            {canReturn && showReturnPanel && (
               <div className="p-3 bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg space-y-2.5 text-xs">
                 <span className="font-semibold text-amber-900 dark:text-amber-200 block">
                   {tLang('ui.select_quantities_to_return_credit_note')}
@@ -431,6 +438,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           .filter(([, q]) => q > 0)
                           .map(([itemId, quantity]) => ({ itemId, quantity, batchId: returnBatch[itemId] }));
                         const cn = await issueCreditNote({
+                          actorRole: currentUser?.role,
+                          requireManager: securitySettings.requireManagerForRefunds,
                           invoice,
                           returnLines,
                           refundMethod: returnMethod,
@@ -454,7 +463,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               </div>
             )}
 
-            {showCancelPrompt && (
+            {canCancel && showCancelPrompt && (
               <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-lg space-y-2">
                 <span className="text-xs font-semibold text-rose-800 dark:text-rose-300 block">
                   {tLang('btn.confirm')} {tLang('invoices.cancel_invoice')}
