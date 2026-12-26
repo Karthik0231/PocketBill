@@ -113,6 +113,11 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
         }
       }
 
+      // Cash refunds already debit cashMovements. Never deduct those twice.
+      await db.creditNotes.where('date').equals(todayStr).each(note => {
+        grossTotal -= note.totalRefundPaise;
+        if (note.refundMethod === 'upi') upiTotal -= note.totalRefundPaise;
+      });
       setCashSalesPaise(grossCashTotal);
       setUpiSalesPaise(upiTotal);
       setCardSalesPaise(cardTotal);

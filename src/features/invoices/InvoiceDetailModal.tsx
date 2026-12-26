@@ -65,6 +65,12 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [isPrinting, setIsPrinting] = useState(false);
 
   if (!invoice) return null;
+  const returned = existingCreditNotes.flatMap(note => note.items);
+  const remaining = (line: Invoice['items'][number]) => Math.max(0, Number((line.quantity -
+    returned.filter(item => item.invoiceItemId ? item.invoiceItemId === line.id :
+      line.productId ? item.productId === line.productId : item.name === line.name)
+      .reduce((sum, item) => sum + item.quantity, 0)).toFixed(6)));
+  const fullyReturned = invoice.items.every(line => !remaining(line));
 
   const handlePrint = async (format?: '80mm' | '58mm' | 'a4') => {
     if (isPrinting) return;
@@ -335,15 +341,15 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowReturnPanel(true)}
+                  disabled={fullyReturned} onClick={() => setShowReturnPanel(true)}
                   className="text-xs text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 font-medium"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{tLang('ui.partial_return_credit_note')}</span>
+                  <span>{tLang('ui.partial_return_credit_note')}{fullyReturned && ' · 0'}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCancelPrompt(true)}
+                  disabled={existingCreditNotes.length > 0} onClick={() => setShowCancelPrompt(true)}
                   className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -375,14 +381,14 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       <input
                         type="number"
                         min="0"
-                        max={it.quantity}
+                        disabled={!remaining(it)} max={remaining(it)}
                         step="any"
                         placeholder="0"
                         value={returnQuantities[it.id] || ''}
                         onChange={(e) =>
                           setReturnQuantities((prev) => ({
                             ...prev,
-                            [it.id]: Math.min(it.quantity, Math.max(0, parseFloat(e.target.value) || 0)),
+                            [it.id]: Math.min(remaining(it), Math.max(0, parseFloat(e.target.value) || 0)),
                           }))
                         }
                         className="w-20 h-7 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content text-right"
@@ -417,7 +423,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     type="button"
                     variant="primary"
                     size="xs"
-                    disabled={isIssuingCn}
+                    disabled={isIssuingCn || fullyReturned || !invoice.items.some(it => returnQuantities[it.id] > 0) || invoice.items.some(it => returnQuantities[it.id] > remaining(it))}
                     onClick={async () => {
                       setIsIssuingCn(true);
                       try {

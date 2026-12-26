@@ -1,3 +1,4 @@
+import { validSeller, INDIAN_STATES } from '@/lib/calculations/gst';
 import { allocateBatches } from '@/lib/calculations/batches';
 import { verifiedWeight } from '@/lib/domain-packs/supermarket-pack';
 import { FileText } from 'lucide-react';
@@ -337,10 +338,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
         handleHoldCurrentBill();
       } else if (e.key === 'F8' || (e.ctrlKey && e.key.toLowerCase() === 'p')) {
         e.preventDefault();
-        if (billItems.length > 0) setIsPaymentModalOpen(true);
+        if (billItems.length > 0) openCheckout();
       } else if (e.ctrlKey && e.key === 'Enter') {
         e.preventDefault();
-        if (billItems.length > 0) setIsPaymentModalOpen(true);
+        if (billItems.length > 0) openCheckout();
       } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
         const targetTag = (e.target as HTMLElement)?.tagName;
         if (!['INPUT', 'TEXTAREA'].includes(targetTag)) {
@@ -378,7 +379,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
   }, [
     checkoutSource, selectedCustomer, billNotes, billDiscountType, billDiscountValue, serviceCharge,
     packagingCharge, deliveryCharge, loyaltyPointsRedeemed, autoRoundOff, undoStack,
-    billItems,
+    billItems, settings, catalogue, placeOfSupply,
     selectedCartItemId,
     isLocked,
     draftReady,
@@ -404,6 +405,31 @@ export const BillingView: React.FC<BillingViewProps> = ({
     serviceChargeRupees: serviceCharge,
     autoRoundOff,
   });
+
+  const committing = useRef(false);
+  const checkoutIssue = (() => {
+    if (!computedInvoice.validDiscounts) return tLang('pos.discount') + ' · ' + tLang('checkout.limit');
+    if (!Number.isSafeInteger(computedInvoice.grandTotalPaise) || computedInvoice.grandTotalPaise <= 0) return tLang('checkout.positive');
+    if (settings.tax.gstEnabled && (!validSeller(settings.business.state, settings.business.gstin) ||
+      settings.tax.sellerState !== settings.business.state || !INDIAN_STATES.some(s => s.name === placeOfSupply)))
+      return tLang('nav.settings') + ' · ' + tLang('ui.gstin_state_code');
+    if (settings.billing.trackInventory && !settings.billing.allowNegativeStock) {
+      const totals = new Map<number, number>();
+      for (const item of billItems) {
+        if (!item.productId) continue;
+        const product = productsById.get(item.productId);
+        if (!product?.trackInventory) continue;
+        const qty = (totals.get(item.productId) ?? 0) + item.quantity / (item.isLooseUnit && item.packSize ? item.packSize : 1);
+        if (qty > product.stockQuantity + 1e-9) return product.name + ' · ' + tLang('notice.insufficient_stock_available_quantity') + ' ' + product.stockQuantity;
+        totals.set(item.productId, qty);
+      }
+    }
+    return '';
+  })();
+  function openCheckout() {
+    if (checkoutIssue) return showToast(checkoutIssue, 'error');
+    setIsPaymentModalOpen(true);
+  }
 
   // Calculate customer savings vs MRP using integer paise
   const totalSavingsPaise = computedInvoice.items.reduce((acc, it) => {
@@ -856,12 +882,14 @@ export const BillingView: React.FC<BillingViewProps> = ({
 
   // Finalize Invoice
   const handleFinalizeBill = async (payments: PaymentEntry[], cashTenderedPaise = 0, prescriber = '') => {
-    if (isFinalizingInvoice || isLocked) return false;
+    if (committing.current || isFinalizingInvoice || isLocked) return false;
+    if (checkoutIssue) { showToast(checkoutIssue, 'error'); return false; }
     if (billItems.length === 0) {
       showToast(tLang('pos.cart_empty'), 'error');
       return false;
     }
 
+    committing.current = true;
     setIsFinalizingInvoice(true);
 
     try {
@@ -901,6 +929,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
         async () => {
           const current = await db.settings.get('current');
           if (!current) throw new Error(tLang('nav.settings'));
+          if (current.tax.gstEnabled !== settings.tax.gstEnabled || current.tax.sellerState !== settings.tax.sellerState ||
+            current.business.state !== settings.business.state || current.business.gstin !== settings.business.gstin ||
+            current.activeDomainPackId !== settings.activeDomainPackId) throw new Error(tLang('service.changed'));
           if (current.billing.requireCustomer && !selectedCustomer?.id) throw new Error(tLang('pos.customer_select'));
           if (billItems.some(item => !Number.isFinite(item.quantity) || item.quantity <= 0)) {
             throw new Error(tLang('checkout.positive'));
@@ -988,7 +1019,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
             line.isLooseUnit = raw?.isLooseUnit;
             line.packSize = raw?.packSize;
             const product = await db.products.get(line.productId);
-            if (!current.billing.trackInventory || !product?.trackInventory) {
+            const unitCost = product?.costPricePaise ?? (product?.costPrice == null ? undefined : toPaise(product.costPrice));
+              const units = line.quantity / (raw?.isLooseUnit && raw.packSize ? raw.packSize : 1);
+              line.saleCostPaise = line.recipeCostPaise ?? (unitCost == null ? null : Math.round(unitCost * units));
+              if (!current.billing.trackInventory || !product?.trackInventory) {
               line.stockQuantitySold = 0;
               continue;
             }
@@ -1154,6 +1188,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       showToast(tLang('common.error') + ' · ' + e.message, 'error');
       return false;
     } finally {
+      committing.current = false;
       setIsFinalizingInvoice(false);
     }
   };
@@ -1165,7 +1200,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
       return;
     }
     if (prescriptionRequired) {
-      setIsPaymentModalOpen(true);
+      openCheckout();
       return;
     }
     const cashPayment: PaymentEntry = {
@@ -1709,7 +1744,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
             </button>
 
             <span className="text-xs text-neutral-500 font-semibold shrink-0">
-              {isInterState ? (
+              {!settings.tax.gstEnabled ? <Badge variant="brand" size="xs">{tLang('checkout.nonGst')}</Badge> : isInterState ? (
                 <Badge variant="warning" size="xs">{tLang('pos.igst')}</Badge>
               ) : (
                 <Badge variant="brand" size="xs">CGST+SGST</Badge>
@@ -1998,7 +2033,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
                       step="any"
                       placeholder="0"
                       className="w-full h-7 px-2 text-xs border border-border-strong rounded bg-surface-raised text-right"
-                      value={billDiscountValue || ''}
+                      aria-label={tLang('pos.overall_discount')} aria-invalid={!computedInvoice.validDiscounts}
+                    max={billDiscountType === 'percentage' ? 100 : undefined}
+                    value={billDiscountValue || ''}
                       onChange={(e) => { setLoyaltyPointsRedeemed(0); setBillDiscountValue(parseFloat(e.target.value) || 0); }}
                     />
                     <button
@@ -2143,7 +2180,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     variant="primary"
                     size="lg"
                     onClick={handleQuickCashCheckout}
-                    disabled={billItems.length === 0}
+                    disabled={billItems.length === 0 || Boolean(checkoutIssue) || isFinalizingInvoice}
                     className="w-full text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
                   >
                     {tLang('pos.exact_cash')}
@@ -2151,8 +2188,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                   <Button
                     variant="outline"
                     size="lg"
-                    onClick={() => setIsPaymentModalOpen(true)}
-                    disabled={billItems.length === 0}
+                    onClick={() => openCheckout()}
+                    disabled={billItems.length === 0 || Boolean(checkoutIssue) || isFinalizingInvoice}
                     className="w-full text-xs sm:text-sm font-bold bg-brand-700 hover:bg-brand-800 text-white border-brand-700"
                   >
                     {tLang('pos.split_upi')}
@@ -2161,8 +2198,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setIsPaymentModalOpen(true)}
-                  disabled={billItems.length === 0}
+                  onClick={() => openCheckout()}
+                  disabled={billItems.length === 0 || Boolean(checkoutIssue) || isFinalizingInvoice}
                   className="w-full h-12 rounded-xl flex items-center justify-center gap-2 text-base font-bold shadow-md transition-all active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
                   <CreditCard className="w-5 h-5 text-white" />
@@ -2198,9 +2235,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              if (billItems.length > 0) setIsPaymentModalOpen(true);
+              if (billItems.length > 0) openCheckout();
             }}
-            disabled={billItems.length === 0}
+            disabled={billItems.length === 0 || Boolean(checkoutIssue) || isFinalizingInvoice}
             className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 shadow-sm flex items-center gap-1"
           >
             <CreditCard className="w-3.5 h-3.5" />
@@ -2332,6 +2369,8 @@ export const BillingView: React.FC<BillingViewProps> = ({
                     step="any"
                     placeholder="0"
                     className="w-full h-8 px-2 text-xs border border-border-strong rounded bg-surface-raised text-content text-right"
+                    aria-label={tLang('pos.overall_discount')} aria-invalid={!computedInvoice.validDiscounts}
+                    max={billDiscountType === 'percentage' ? 100 : undefined}
                     value={billDiscountValue || ''}
                     onChange={(e) => { setLoyaltyPointsRedeemed(0); setBillDiscountValue(parseFloat(e.target.value) || 0); }}
                   />
@@ -2404,9 +2443,9 @@ export const BillingView: React.FC<BillingViewProps> = ({
             fullWidth
             onClick={() => {
               setIsMobileCartOpen(false);
-              setIsPaymentModalOpen(true);
+              openCheckout();
             }}
-            disabled={billItems.length === 0}
+            disabled={billItems.length === 0 || Boolean(checkoutIssue) || isFinalizingInvoice}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-12"
           >{tLang('ui.pay_now')}</Button>
         </div>
@@ -2471,6 +2510,7 @@ export const BillingView: React.FC<BillingViewProps> = ({
         onAddCustomItem={handleAddCustomItem}
       />
 
+      {billItems.length > 0 && checkoutIssue && !isPaymentModalOpen && <div role="alert" className="fixed inset-x-4 top-16 z-40 mx-auto max-w-md rounded-lg bg-rose-800 p-2 text-center text-sm text-white pointer-events-none">{checkoutIssue}</div>}
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}

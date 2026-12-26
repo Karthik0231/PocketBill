@@ -18,7 +18,7 @@ export function reorderQuantity(stock: number, reserve: number, sold: number, da
 }
 
 export function stockUnits(line: { quantity: number; stockQuantitySold?: number; isLooseUnit?: boolean; packSize?: number }) {
-  if (line.stockQuantitySold && line.stockQuantitySold > 0) return line.stockQuantitySold;
+  if (line.stockQuantitySold) return line.stockQuantitySold;
   return line.isLooseUnit && line.packSize && line.packSize > 1 ? line.quantity / line.packSize : line.quantity;
 }
 

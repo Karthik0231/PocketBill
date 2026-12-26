@@ -49,7 +49,7 @@ const RecordDonationTab: React.FC = () => {
   const [inKindDetails, setInKindDetails] = useState('');
   const [payMethod, setPayMethod] = useState<'cash' | 'upi' | 'cheque'>('cash');
   const [payRef, setPayRef] = useState('');
-  const [is80G, setIs80G] = useState(true);
+
   const [date, setDate] = useState(TODAY);
   const [saving, setSaving] = useState(false);
 
@@ -74,13 +74,12 @@ const RecordDonationTab: React.FC = () => {
         paymentMethod: payMethod,
         paymentReference: payRef.trim() || undefined,
         date,
-        is80GEligible: is80G,
+        is80GEligible: false,
       });
 
       showToast(tLang('ui.donation_recorded'), 'success');
 
-      // Print 80G receipt
-      if (is80G) {
+      {
         const html = generateDonationReceiptHtml(donation, settings, settings.invoice.receiptSize || 'a4');
         const win = window.open('', '_blank', 'width=800,height=600');
         if (win) { win.document.write(html); win.document.close(); win.print(); }
@@ -90,7 +89,7 @@ const RecordDonationTab: React.FC = () => {
       // Reset
       setDevoteeName(''); setDevoteePhone(''); setDevoteeAddress('');
       setPanNumber(''); setAmountRs(''); setInKindDetails(''); setPayRef('');
-      setIsAnonymous(false); setIs80G(true); setHead('general');
+      setIsAnonymous(false); setHead('general');
     } catch (err: any) {
       showToast('Failed: ' + err.message, 'error');
     } finally {
@@ -205,12 +204,6 @@ const RecordDonationTab: React.FC = () => {
         <input type="date" className="mt-0.5 w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
           value={date} onChange={(e) => setDate(e.target.value)} />
       </div>
-
-      {/* 80G */}
-      <label className="flex items-center gap-2 cursor-pointer">
-        <input type="checkbox" checked={is80G} onChange={(e) => setIs80G(e.target.checked)} className="rounded border-border" />
-        <span className="text-sm text-content">{tLang('temple.is_80g_eligible')} {tLang('ui.issue_80g_receipt')}</span>
-      </label>
 
       <button
         onClick={handleSave}

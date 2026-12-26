@@ -1,3 +1,4 @@
+import { INDIAN_STATES, validSeller } from '@/lib/calculations/gst';
 import { Modal } from '@/components/ui/Modal';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import React, { useState, useEffect } from 'react';
@@ -67,6 +68,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
   const [shopName, setShopName] = useState<string>(
     settings.business.name === 'My Shop' ? '' : settings.business.name
   );
+  const [sellerState, setSellerState] = useState(settings.business.state || '');
   const [hasGst, setHasGst] = useState<boolean>(settings.tax.gstEnabled);
   const [gstin, setGstin] = useState<string>(settings.business.gstin || '');
   const [upiId, setUpiId] = useState<string>(settings.business.bankDetails?.upiId || '');
@@ -84,6 +86,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
       if (d.step) setStep(d.step);
       if (d.selectedPackId) setSelectedPackId(d.selectedPackId);
       if (d.shopName) setShopName(d.shopName);
+      if (d.sellerState) setSellerState(d.sellerState);
       if (d.hasGst !== undefined) setHasGst(d.hasGst);
       if (d.gstin) setGstin(d.gstin);
       if (d.upiId) setUpiId(d.upiId);
@@ -110,11 +113,8 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
     if (!shopName.trim()) {
       errs.shopName = 'Please enter your business or shop name';
     }
-    if (hasGst && gstin.trim()) {
-      if (gstin.trim().length !== 15) {
-        errs.gstin = 'Indian GSTIN must be exactly 15 characters (e.g. 27AABCU9603R1ZM)';
-      }
-    }
+    if (!sellerState) errs.state = uiText('settings.state');
+    if (hasGst && !validSeller(sellerState, gstin.trim().toUpperCase())) errs.gstin = uiText('ui.gstin_state_code');
     if (upiId.trim()) {
       if (!isValidVpa(upiId.trim())) {
         errs.upiId = 'Invalid UPI VPA format (e.g. shopname@okhdfcbank or 9822001122@upi)';
@@ -134,7 +134,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
       step: nextStep,
       selectedPackId,
       shopName,
-      hasGst,
+      sellerState, hasGst,
       gstin,
       upiId,
       printerWidth,
@@ -169,7 +169,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           business: {
             ...currentSettings.business,
             name: shopName.trim() || 'My Shop',
-            gstin: hasGst ? gstin.trim().toUpperCase() : '',
+            state: sellerState, gstin: hasGst ? gstin.trim().toUpperCase() : '',
             bankDetails: {
               ...(currentSettings.business.bankDetails || {
                 bankName: '',
@@ -181,7 +181,7 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
           },
           tax: {
             ...currentSettings.tax,
-            gstEnabled: hasGst,
+            sellerState, gstEnabled: hasGst,
             defaultGstRate: (hasGst ? 5 : 0) as any,
           },
           printer: {
@@ -311,7 +311,15 @@ export const FirstRunWizardModal: React.FC<FirstRunWizardModalProps> = ({
                 autoFocus
               />
 
-              <div className="p-3.5 rounded-xl border border-border bg-surface-subtle space-y-3">
+              <label className="block text-sm">{uiText('settings.state')} *
+              <select required className="mt-1 block w-full rounded-lg border border-border bg-surface p-3"
+                value={sellerState} onChange={e => setSellerState(e.target.value)}>
+                <option value="">—</option>
+                {INDIAN_STATES.map(state => <option key={state.code} value={state.name}>{state.name} ({state.code})</option>)}
+              </select>
+              {errors.state && !sellerState && <span role="alert" className="text-rose-600">{errors.state} *</span>}
+            </label>
+            <div className="p-3.5 rounded-xl border border-border bg-surface-subtle space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="font-bold text-xs text-content">{uiText('ui.registered_for_gst')}</span>

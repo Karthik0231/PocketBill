@@ -496,6 +496,11 @@ export const SettingsView: React.FC = () => {
               <button key={pack.id} type="button" aria-pressed={activePack.id === pack.id}
                 className="pack-choice" onClick={async () => {
                   try {
+                    if (activePack.id === pack.id) return setChoosingPack(false);
+                    const [products, invoices] = await Promise.all([db.products.count(), db.invoices.count()]);
+                    const preview = [activePack.name + ' / ' + pack.name, tLang('pack.shared'),
+                      tLang('nav.products') + ' ' + products, tLang('nav.invoices') + ' ' + invoices];
+                    if (!window.confirm(preview.join('\n'))) return;
                     await setActivePackId(pack.id);
                     setChoosingPack(false);
                     showToast(`${tLang('notice.business_type_changed')}: ${pack.name}`, 'success');
@@ -663,6 +668,7 @@ export const SettingsView: React.FC = () => {
                     })
                   }
                 >
+                  <option value="">—</option>
                   {INDIAN_STATES.map((s) => (
                     <option key={s.code} value={s.name}>
                       {s.name} ({s.code})

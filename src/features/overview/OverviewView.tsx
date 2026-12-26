@@ -1,3 +1,4 @@
+import { eachPosting } from '@/lib/calculations/posted-sales';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
@@ -125,10 +126,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
     const productSalesMap = new Map<string, { name: string; quantity: number; revenuePaise: number }>();
 
-    await db.invoices.where('date').between(start, end, true, true).each(inv => {
+    let refunds = 0;
+    await eachPosting(start, end, inv => {
+      if (inv.status === 'return') refunds -= inv.grandTotalPaise;
       if (inv.status === 'cancelled') return;
       totalSalesPaise += inv.grandTotalPaise;
-      totalBillsCount++;
+      if (inv.status !== 'return') totalBillsCount++;
       const day = byDate.get(days === 1 ? inv.time?.slice(0, 2) : inv.date);
       if (day) day.amount += inv.grandTotalPaise;
       pendingPaymentsPaise += inv.balanceDuePaise;
@@ -149,7 +152,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     });
 
     const avgBillValuePaise = totalBillsCount ? Math.round(totalSalesPaise / totalBillsCount) : 0;
-    const topProducts = Array.from(productSalesMap.values())
+    const topProducts = Array.from(productSalesMap.values()).filter(row => row.quantity > 1e-9)
       .sort((a, b) => b.revenuePaise - a.revenuePaise)
       .slice(0, 5);
 
@@ -158,7 +161,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     return {
       maxDailySales: Math.max(1, ...dailySales.map((day) => day.amount)),
       dailySales,
-      totalSalesPaise,
+      refunds, totalSalesPaise,
       totalBillsCount,
       avgBillValuePaise,
       cashCollectedPaise,
@@ -175,7 +178,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   if (!metrics) return <div className="pb-page text-sm text-content-muted" role="status">{tLang('common.loading')}</div>;
 
   const pct = (part: number) =>
-    metrics.collectedTotal > 0 ? Math.round((part / metrics.collectedTotal) * 100) : 0;
+    metrics.collectedTotal > 0 ? Math.min(100, Math.max(0, Math.round((part / metrics.collectedTotal) * 100))) : 0;
 
   const periodLabels: Array<{ id: 'today' | 'yesterday' | '7days' | '30days'; label: string }> = [
     { id: 'today', label: tLang('common.today') },
@@ -343,6 +346,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div>
             <div className="text-2xl font-bold text-content tabular-nums tracking-tight">
               {formatCurrency(metrics.totalSalesPaise)}
+              {metrics.refunds > 0 && <div className="text-xs font-normal">{tLang('reports.gross_sales')} {formatCurrency(metrics.totalSalesPaise + metrics.refunds)} · {tLang('ui.partial_return_credit_note')} {formatCurrency(-metrics.refunds)}</div>}
             </div>
             <p className="text-[11px] text-content-muted mt-1">
               {metrics.totalItemsCount} {tLang('ui.units_sold_across')} {metrics.totalBillsCount} {tLang('ui.bills')}
@@ -402,7 +406,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
       {(days > 1 || metrics.totalBillsCount > 0) && (
         <section className="pb-card space-y-4 p-5">
-          <h3 className="pb-section-title">{tLang('reports.gross_sales')}</h3>
+          <h3 className="pb-section-title">{tLang('reports.net_revenue')}</h3>
           <div className="flex h-24 items-end gap-1 border-b border-border" role="list">
             {metrics.dailySales.map((day) => {
               const date = days === 1 ? day.date + ':00' : new Date(day.date).toLocaleDateString(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' });

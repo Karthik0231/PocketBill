@@ -138,7 +138,7 @@ try {
     await db.products.update(id, { stockQuantity: 1 });
   }, seed.id);
   await dialogAction('Complete payment');
-  await page.waitForFunction(() => document.body.innerText.includes('Available: 1'));
+  await page.waitForFunction(() => /Available(:| quantity) 1\b/.test(document.body.innerText));
   const rejected = await page.evaluate(async id => {
     const { db } = await import('/src/lib/database/db.ts');
     const next = (await db.settings.get('current')).invoice.nextNumber;

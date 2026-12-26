@@ -75,6 +75,7 @@ export interface BatchAllocation {
 }
 
 export interface InvoiceItem {
+  saleCostPaise?: number | null;
   allocations?: BatchAllocation[];
   stockQuantitySold?: number;
   isLooseUnit?: boolean;

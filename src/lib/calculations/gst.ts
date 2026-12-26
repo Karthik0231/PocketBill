@@ -126,3 +126,8 @@ export function determineIsInterState(sellerState?: string, placeOfSupply?: stri
   return cleanSeller !== cleanSupply;
 }
 
+
+export function validSeller(state: string | undefined, gstin: string | undefined) {
+  const code = INDIAN_STATES.find(entry => entry.name === state)?.code;
+  return !!code && gstin?.slice(0, 2) === code && /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[A-Z0-9]$/.test(gstin);
+}

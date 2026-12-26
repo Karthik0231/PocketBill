@@ -34,6 +34,7 @@ export interface InvoiceCalculationInput {
 
 export interface InvoiceCalculationResult {
   items: InvoiceItem[];
+  validDiscounts: boolean;
   subtotalGrossPaise: number;
   totalLineDiscountsPaise: number;
   billDiscountPaise: number;
@@ -62,6 +63,10 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
     autoRoundOff,
   } = input;
 
+  const validDiscount = (type: string, value: number, base: number) =>
+    Number.isFinite(value) && value >= 0 && (type === 'percentage' ? value <= 100 :
+      type === 'fixed' && value <= base / 100);
+  let validDiscounts = true;
   let subtotalGrossPaise = 0;
   let totalLineDiscountsPaise = 0;
   let taxableTotalPaise = 0;
@@ -82,6 +87,7 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
     // Line gross paise = round(qty * unitPricePaise)
     const lineGrossPaise = Math.round(qty * unitPricePaise);
 
+    validDiscounts &&= validDiscount(raw.discountType, raw.discountValue, lineGrossPaise);
     const lineDiscountPaise = calculateDiscountPaise({
       type: raw.discountType,
       value: raw.discountValue,
@@ -92,7 +98,7 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
 
     const gstResult = calculateGst({
       netAmountPaise,
-      gstRate: raw.gstRate,
+      gstRate: gstEnabled ? raw.gstRate : 0,
       pricingType: raw.pricingType,
       isInterState,
       gstEnabled,
@@ -108,7 +114,7 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
     linesSumPaise += gstResult.finalLineTotalPaise;
 
     // Group tax summary by gst rate
-    const currentRate = raw.gstRate;
+    const currentRate = gstEnabled ? raw.gstRate : 0;
     const existing = taxSummaryMap.get(currentRate) || {
       gstRate: currentRate,
       taxablePaise: 0,
@@ -137,7 +143,7 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
       pricingType: raw.pricingType,
       discountType: raw.discountType,
       discountValue: raw.discountValue,
-      gstRate: raw.gstRate,
+      gstRate: gstEnabled ? raw.gstRate : 0,
       description: raw.description,
       lineGrossPaise,
       lineDiscountPaise,
@@ -247,6 +253,7 @@ export function calculateInvoice(input: InvoiceCalculationInput): InvoiceCalcula
   const taxSummary = Array.from(taxSummaryMap.values()).sort((a, b) => a.gstRate - b.gstRate);
 
   return {
+    validDiscounts: validDiscounts && validDiscount(billDiscountType, billDiscountValue, linesSumPaise),
     items: processedItems,
     subtotalGrossPaise,
     totalLineDiscountsPaise,

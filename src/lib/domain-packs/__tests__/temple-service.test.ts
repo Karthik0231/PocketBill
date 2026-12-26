@@ -224,7 +224,7 @@ describe('Temple Service Domain Logic & Atomicity', () => {
     expect(newBooking.amountPaise).toBe(100000);
   });
 
-  it('records donations and tracks 80G eligibility', async () => {
+  it('records ordinary donations without granting unverified 80G eligibility', async () => {
     const donation = await recordDonationAtomically({
       head: 'building_fund',
       devoteeName: 'Smt. Lakshmi Devi',
@@ -238,7 +238,7 @@ describe('Temple Service Domain Logic & Atomicity', () => {
 
     expect(donation.receiptNumber).toMatch(/^DON-\d{4}-\d{2}\/\d{4}$/);
     expect(donation.amountPaise).toBe(500000);
-    expect(donation.is80GEligible).toBe(true);
+    expect(donation.is80GEligible).toBe(false);
 
     const saved = await db.donations.get(donation.id!);
     expect(saved?.panNumber).toBe('ABCDE1234F');

@@ -1,3 +1,4 @@
+import { eachPosting } from '@/lib/calculations/posted-sales';
 import { DocumentJournal } from './DocumentJournal';
 import type { Product } from '@/types/models';
 import { useToast } from '@/context/ToastContext';
@@ -22,13 +23,7 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
   const visits = new Map<number, Visit>();
   const shortfalls = new Map<number, { name: string; amount: number }>();
   const sold = new Map<number, number>();
-  const productCostMap = new Map<number, number>();
-  if (allowCostMargin) {
-    await db.products.each(product => {
-      const cost = product.costPricePaise ?? (product.costPrice != null ? Math.round(product.costPrice * 100) : undefined);
-      if (product.id && cost != null) productCostMap.set(product.id, cost);
-    });
-  }
+  let costLines = 0;
   // Aggregated totals
   let grossSalesPaise = 0;
   let totalDiscountsPaise = 0;
@@ -64,12 +59,14 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
   >();
   let estimatedCogsPaise = 0;
   let itemsWithCostCount = 0;
-  await db.invoices.where('date').between(start, end, true, true).each(inv => {
+  let refunds = 0;
+    await eachPosting(start, end, inv => {
+      if (inv.status === 'return') refunds -= inv.grandTotalPaise;
     if (inv.status === 'cancelled') {
       cancelledCount++;
       return;
     }
-    activeCount++;
+    if (inv.status !== 'return') activeCount++;
     if (inv.customerId) recordVisit(visits, inv.customerId, inv.customerName, inv.date);
     grossSalesPaise += inv.subtotalGrossPaise;
     totalDiscountsPaise += inv.totalDiscountPaise;
@@ -129,15 +126,15 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
       existing.totalTaxPaise += it.totalTaxPaise;
       existing.totalValuePaise += it.lineTotalPaise;
       hsnMap.set(key, existing);
+      costLines++;
       if (it.productId) {
         const units = stockUnits(it);
         sold.set(it.productId, (sold.get(it.productId) ?? 0) + units);
-        const unitCost = productCostMap.get(it.productId);
-        const cost = it.recipeCostPaise ?? (unitCost == null ? undefined : Math.round(unitCost * units));
+        const cost = it.saleCostPaise ?? ('recipeCostPaise' in it ? it.recipeCostPaise : undefined);
         if (allowCostMargin && cost != null) {
           estimatedCogsPaise += cost;
           itemsWithCostCount++;
-          if (cost > it.taxablePaise) {
+          if (inv.status !== 'return' && cost > it.taxablePaise) {
             const amount = (shortfalls.get(it.productId)?.amount ?? 0) + cost - it.taxablePaise;
             shortfalls.set(it.productId, { name: it.name, amount });
           }
@@ -150,6 +147,7 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
     .sort((a, b) => a.rate - b.rate);
   const hsnList = Array.from(hsnMap.values()).sort((a, b) => a.hsn.localeCompare(b.hsn));
   return {
+    refunds, costLines,
     shortfalls: [...shortfalls.values()].sort((a, b) => b.amount - a.amount),
     forecasts: [...visits.values()].map(v => ({ name: v.name, date: nextVisit(v) }))
       .filter(v => v.date).sort((a, b) => a.date!.localeCompare(b.date!)),
@@ -244,6 +242,7 @@ export const ReportsView: React.FC = () => {
   const lowStockItems = inventory.filter(p => p.stockQuantity <= (p.lowStockThreshold ?? 5) || suggested(p) > 0);
   const page = Math.min(reorderPage, Math.max(0, Math.ceil(lowStockItems.length / 15) - 1));
   const pageItems = lowStockItems.slice(page * 15, page * 15 + 15);
+  const completeCost = summary.costLines > 0 && summary.costLines === itemsWithCostCount;
   const grossProfitPaise = taxableSalesPaise - estimatedCogsPaise;
   const grossMarginPct = taxableSalesPaise > 0 ? Math.round((grossProfitPaise / taxableSalesPaise) * 1000) / 10 : 0;
 
@@ -290,9 +289,9 @@ export const ReportsView: React.FC = () => {
         parts.push(new Blob(['\r\n' + rows.map(row => row.join(',')).join('\r\n')]));
         rows = [];
       };
-      await db.invoices.where('date').between(start, end, true, true).each(inv => {
+      await eachPosting(start, end, inv => {
         if (inv.status === 'cancelled') return;
-        const section = inv.customerGstin && inv.customerGstin.trim().length === 15 ? 'B2B' : 'B2CS';
+        const section = inv.status === 'return' ? 'CREDIT_NOTE' : inv.customerGstin && inv.customerGstin.trim().length === 15 ? 'B2B' : 'B2CS';
         (inv.items || []).forEach((it) => {
           rows.push([
             section,
@@ -409,6 +408,7 @@ export const ReportsView: React.FC = () => {
           <span className="pb-label">{tLang('reports.net_revenue')}</span>
           <div className="text-xl sm:text-2xl font-bold text-accent mt-1 tabular-nums">
             {formatCurrency(grandTotalPaise)}
+            {summary.refunds > 0 && <div className="text-xs font-normal">{tLang('reports.gross_sales')} {formatCurrency(grandTotalPaise + summary.refunds)} · {tLang('ui.partial_return_credit_note')} {formatCurrency(-summary.refunds)}</div>}
           </div>
           <span className="text-[11px] text-neutral-400 block mt-0.5">
             {activeCount} {tLang('nav.invoices').toLowerCase()} {cancelledCount > 0 ? `(${cancelledCount} ${tLang('invoices.cancelled').toLowerCase()})` : ''}
@@ -642,18 +642,18 @@ export const ReportsView: React.FC = () => {
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
                 <span>{tLang('ui.estimated_gross_profit_margin')}</span>
               </h3>
-              <span className="text-[11px] text-neutral-500">{itemsWithCostCount} {tLang('ui.cost_tracked_lines')}</span>
+              <span className="text-[11px] text-neutral-500">{itemsWithCostCount}/{summary.costLines} {tLang('ui.cost_tracked_lines')}</span>
             </div>
             <div className="flex items-baseline gap-3 pt-1">
               <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                {formatCurrency(grossProfitPaise)}
+                {completeCost ? formatCurrency(grossProfitPaise) : tLang('ui.not_available')}
               </span>
               <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
-                {grossMarginPct}{tLang('ui.margin')}
+                {completeCost && taxableSalesPaise > 0 ? grossMarginPct + tLang('ui.margin') : '—'}
               </span>
             </div>
             <p className="text-[11px] text-neutral-500">
-              {tLang('ui.taxable_sales')}{formatCurrency(taxableSalesPaise)}{tLang('ui.minus_cogs')}{formatCurrency(estimatedCogsPaise)}{tLang('ui.expenses')} {formatCurrency(operatingExpensesPaise)} • <strong>{tLang('ui.net_profit')} {formatCurrency(grossProfitPaise - operatingExpensesPaise)}</strong>
+              {tLang('ui.taxable_sales')}{formatCurrency(taxableSalesPaise)}{tLang('ui.minus_cogs')}{completeCost ? formatCurrency(estimatedCogsPaise) : '—'}{tLang('ui.expenses')} {formatCurrency(operatingExpensesPaise)} • <strong>{tLang('ui.net_profit')} {completeCost ? formatCurrency(grossProfitPaise - operatingExpensesPaise) : tLang('ui.not_available')}</strong>
             </p>
             <div className="pt-2 border-t border-border">
               {!showExpenseForm ? (

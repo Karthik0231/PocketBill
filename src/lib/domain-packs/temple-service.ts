@@ -404,7 +404,8 @@ export async function recordDonationAtomically(params: {
       paymentMethod: params.paymentMethod,
       paymentReference: params.paymentReference,
       date: params.date,
-      is80GEligible: params.is80GEligible,
+      // Statutory certification requires a separately verified workflow.
+      is80GEligible: false,
       notes: params.notes,
       createdAt: now.toISOString(),
     };

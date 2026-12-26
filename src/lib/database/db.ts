@@ -621,9 +621,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     showUpiQr: true,
   },
   tax: {
-    gstEnabled: true,
+    gstEnabled: false,
     defaultPricingType: 'exclusive',
-    sellerState: 'Maharashtra',
+    sellerState: '',
     defaultGstRate: 18,
     enableCompositionScheme: false,
   },

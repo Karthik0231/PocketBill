@@ -83,3 +83,24 @@ describe('Bill-level discount proportional GST reduction', () => {
     expect(res.taxableTotalPaise + res.taxTotalPaise).toBe(20000);
   });
 });
+
+describe('PB-001 and PB-005 checkout boundaries', () => {
+  const sale: Parameters<typeof calculateInvoice>[0] = {
+    items: [{ id: '1', name: 'Grain', unit: 'kg', quantity: 0.25, unitPrice: 155,
+      pricingType: 'inclusive', discountType: 'percentage', discountValue: 0, gstRate: 18 }],
+    gstEnabled: false, isInterState: false, billDiscountType: 'percentage', billDiscountValue: 0,
+    deliveryChargeRupees: 0, packagingChargeRupees: 0, serviceChargeRupees: 0, autoRoundOff: true,
+  };
+  it('rejects invalid discounts before the payment action', () => {
+    for (const value of [150, -1, NaN, Infinity]) {
+      expect(calculateInvoice({ ...sale, billDiscountValue: value }).validDiscounts).toBe(false);
+      expect(calculateInvoice({ ...sale, items: [{ ...sale.items[0], discountValue: value }] }).validDiscounts).toBe(false);
+    }
+    expect(calculateInvoice({ ...sale, billDiscountType: 'fixed', billDiscountValue: 38.76 }).validDiscounts).toBe(false);
+  });
+  it('keeps the exact loose price and excludes catalogue GST for a non-GST shop', () => {
+    const bill = calculateInvoice(sale);
+    expect(bill).toMatchObject({ validDiscounts: true, grandTotalPaise: 3900, roundOffPaise: 25, taxTotalPaise: 0 });
+    expect(bill.items[0]).toMatchObject({ gstRate: 0, lineTotalPaise: 3875 });
+  });
+});

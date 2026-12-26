@@ -75,6 +75,18 @@ try {
   await tap('.catalogue-grid button');
   await tap('.mobile-receipt button:first-child');
   await fit('.phone-cart');
+  const discount = '.phone-cart input[aria-label="Overall Discount"]';
+  await page.type(discount, '150');
+  await page.keyboard.press('F8');
+  await page.waitForFunction(() => document.querySelector('.phone-cart input[aria-invalid=true]'));
+  assert.equal(await page.$('.payment-submit'), null);
+  assert.equal(await page.evaluate(async () => (await import('/src/lib/database/db.ts')).db.invoices.count()), 0);
+  await page.focus(discount);
+  await page.keyboard.down('Control');
+  await page.keyboard.press('a');
+  await page.keyboard.up('Control');
+  await page.keyboard.press('Backspace');
+  console.log('PB-001 invalid overall discount blocked on mobile and keyboard');
   const quantity = '.cart-line input[type=number]';
   await page.focus(quantity);
   await page.keyboard.down('Control');

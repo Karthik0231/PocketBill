@@ -106,6 +106,9 @@ export async function issueCreditNote(params: {
       if (!stored || stored.status !== 'finalized' || stored.invoiceNumber !== invoice.invoiceNumber ||
           stored.updatedAt !== invoice.updatedAt) throw new Error('Invoice changed');
       const previous = await db.creditNotes.where('originalInvoiceId').equals(invoice.id!).toArray();
+      const paidBack = previous.reduce((sum, note) => sum + (note.refundMethod === 'khata_credit' ? 0 : note.totalRefundPaise), 0);
+      if (refundMethod !== 'khata_credit' && paidBack + totalRefundPaise > stored.totalPaidPaise)
+        throw new Error('Refund exceeds payment');
       const returned = previous.flatMap(note => note.items);
       if (previous.reduce((sum, note) => sum + note.totalRefundPaise, totalRefundPaise) > stored.grandTotalPaise) {
         throw new Error('Refund exceeds invoice');

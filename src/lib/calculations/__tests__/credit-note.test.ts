@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { db } from '@/lib/database/db';
+import { returnPosting, eachPosting } from '../posted-sales';
 import { issueCreditNote } from '../credit-note';
 import { exportDatabaseToJson } from '@/lib/export/json-backup';
 
@@ -107,6 +108,15 @@ describe('Partial Returns & Credit Notes + Dexie v7 Coverage', () => {
 
     expect(cn.totalRefundPaise).toBe(10000);
     expect(cn.taxTotalPaise).toBe(476);
+
+    const reversal = returnPosting(cn, savedInvoice);
+    expect(reversal).toMatchObject({ grandTotalPaise: -10000, totalPaidPaise: 0, balanceDuePaise: -10000 });
+    expect(reversal.items[0]).toMatchObject({ quantity: -1, totalTaxPaise: -476, saleCostPaise: null });
+    const cash = returnPosting({ ...cn, refundMethod: 'cash' }, savedInvoice);
+    expect(cash.payments).toEqual([{ method: 'cash', amountPaise: -10000 }]);
+    const postings: number[] = [];
+    await eachPosting(cn.date, cn.date, row => { if (row.status === 'return') postings.push(row.grandTotalPaise); });
+    expect(postings).toEqual([-10000]);
 
     const updatedProd = await db.products.get(productId);
     expect(updatedProd?.stockQuantity).toBe(11);

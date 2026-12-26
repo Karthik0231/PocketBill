@@ -204,7 +204,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     .filter((p) => p.method === 'credit')
     .reduce((acc, p) => acc + p.amountPaise, 0);
 
-  const allocationError = !selectedCustomer && (settings.billing.requireCustomer || prescriptionRequired)
+  const awaitingUpi = totalUpiPaise > 0 && !upiConfirmed;
+  const allocationError = awaitingUpi ? tLang('pay.confirm_upi') : !selectedCustomer && (settings.billing.requireCustomer || prescriptionRequired)
     ? tLang('pos.customer_select') + ' · F4'
     : prescriptionRequired && !prescriber.trim() ? tLang('service.doctor')
     : payments.some((entry) => entry.amountPaise < 0 || (grandTotalPaise > 0 && !entry.amountPaise))
@@ -309,12 +310,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <span className="text-xs text-brand-200">{tLang('pos.balance_due')}</span>
             <div
               className={`text-base font-bold ${
-                paymentStats.balanceDuePaise > 0 ? 'text-amber-300' : 'text-emerald-400'
+                awaitingUpi || paymentStats.balanceDuePaise > 0 ? 'text-amber-300' : 'text-emerald-400'
               }`}
             >
               {paymentStats.balanceDuePaise > 0
                 ? formatCurrency(paymentStats.balanceDuePaise)
-                : '₹0.00 (Settled)'}
+                : awaitingUpi ? tLang('pay.confirm_upi') : formatCurrency(0)}
             </div>
           </div>
         </div>
