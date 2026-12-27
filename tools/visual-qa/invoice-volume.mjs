@@ -1,5 +1,8 @@
 ﻿import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 const executablePath = process.env.CHROME_PATH || [
@@ -9,7 +12,11 @@ const executablePath = process.env.CHROME_PATH || [
   '/usr/bin/chromium',
 ].find(existsSync);
 const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
-const browser = await puppeteer.launch({ executablePath, headless: true, protocolTimeout: 3600000 });
+const userDataDir = await mkdtemp(join(tmpdir(), 'pb-volume-'));
+console.log('Isolated profile', userDataDir);
+const launch = () => puppeteer.launch({ executablePath, userDataDir, headless: true, protocolTimeout: 3600000 });
+let browser = await launch();
+let verified = false;
 
 try {
   const page = await browser.newPage();
@@ -90,10 +97,23 @@ try {
   console.log('Restored values', restored);
   assert.deepEqual(restored, [count, 'Customer 1', 10]);
   assert.deepEqual(errors, []);
+  await browser.close();
+  browser = await launch();
+  const reopened = await browser.newPage();
+  await reopened.goto(new URL('/settings', origin).href, { waitUntil: 'networkidle0' });
+  assert.deepEqual(await reopened.evaluate(async count => {
+    const { db } = await import('/src/lib/database/db.ts');
+    return [await db.invoices.count(), (await db.invoices.get(1))?.customerName,
+      (await db.invoices.where('invoiceNumber').equals('QA-' + count).first())?.items.length,
+      await db.invoices.where('date').equals('2022-01-01').count()];
+  }, count), [count, 'Customer 1', 10, 1000]);
+  verified = true;
+  console.log('Restored records and indexes verified after Chrome restart');
   console.log(count, 'invoices, archive restore, history lookup and date index passed');
 } catch (error) {
   console.log('Test failure', error.message.slice(0, 360));
   process.exitCode = 1;
 } finally {
   await browser.close();
+  if (verified) await rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 }

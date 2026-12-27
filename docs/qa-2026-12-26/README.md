@@ -16,6 +16,14 @@ The production build and 208 tests across 44 files passed. Browser checks covere
 
 The final build exported 1,000,000 synthetic invoices into a 3,178,808,080-byte archive. Restore attempts were interrupted, including a closed Chrome target and a development reload. The previous revision's million-invoice restore result does not certify this build. A separate run with PB_TEST_BLOCKS=1 restored 50,000 invoices from 158,720,570 bytes and verified the count, selected fields, history lookup and date index. Investigate browser exits and repeat on target hardware before relying on large restores.
 
+### Follow-up verification on 27 December
+
+The isolated desktop Chrome rerun completed the 3,178,808,080-byte PBAR restore. The test deliberately changed the first customer name after export. After restoring, it verified 1,000,000 invoices, the original first customer name and the last invoice's ten items. After closing and reopening Chrome with the same temporary profile it repeated the checks by invoice number and counted 1,000 rows in the first day’s date index. The previous interruptions remain relevant to reliability. This is a sampled recovery test on one desktop, not a full comparison or a phone capacity guarantee.
+
+Run tools/visual-qa/invoice-volume.mjs against a local Vite server with hot reload disabled. The test creates a fresh profile and deletes it on success. A failure retains the logged temporary profile for diagnosis. Allow several GB of free disk space.
+
+Revision 48a49df fixed direct navigation to Settings, which returned HTTP 404 before deployment. With the service worker bypassed, the public mobile page loaded the matching production entry and all 17 direct routes served it. Run node tools/visual-qa/deployment.mjs after deployment. The new temple test verified slot switching, cancelled booking exclusion, escaped names and seven printed column labels against the screen across nine locales. All 1,107 layout checks and 208 tests passed. Only virtual printers were installed. Physical output, native-language review and regulated sign-off remain open.
+
 ## Original release blockers
 
 ### 1. A full return can refund the wrong amount or fail
