@@ -1,3 +1,4 @@
+import { requireDataOwner } from '../security/audit-logger';
 import { db, DEFAULT_APP_SETTINGS } from './db';
 import { Customer, Product } from '@/types/models';
 
@@ -476,6 +477,7 @@ function unchangedSample<T extends Product | Customer>(row: T, samples: Omit<T, 
 }
 
 export async function clearDemoData(): Promise<number> {
+  requireDataOwner();
   return db.transaction('rw', db.tables, async () => {
     const linkedProducts = new Set<number>();
     const linkedCustomers = new Set<number>();
@@ -502,7 +504,14 @@ export async function clearDemoData(): Promise<number> {
 }
 
 export async function resetDatabase(): Promise<void> {
-  await db.transaction('rw', [db.products, db.customers, db.invoices, db.stockMovements, db.settings, db.drafts], async () => {
+  requireDataOwner();
+  await db.transaction('rw', db.tables, async () => {
+    const allowed = new Set(['products', 'customers', 'settings', 'staffUsers', 'auditLogs']);
+    for (const table of db.tables) {
+      if (!allowed.has(table.name) && await table.count()) throw new Error('Linked records prevent reset');
+    }
+    if (await db.customers.filter(c => !!(c.outstandingBalancePaise || c.outstandingBalance || c.totalPurchasesPaise || c.totalPurchases || c.loyaltyPoints)).first())
+      throw new Error('Customer balances prevent reset');
     await db.products.clear();
     await db.customers.clear();
     await db.invoices.clear();

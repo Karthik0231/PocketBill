@@ -116,7 +116,24 @@ export const BillingView: React.FC<BillingViewProps> = ({
   const { isLocked, currentUser, securitySettings } = useAuth();
   const managerDiscount = currentUser?.role === 'cashier' && securitySettings.requireManagerForDiscounts !== false;
   const managerPrice = currentUser?.role === 'cashier' && securitySettings.requireManagerForPriceOverride !== false;
-  const catalogue = useLiveQuery(() => db.products.toArray(), []);
+  // Bound the number of complete records held while building the POS search index.
+  const catalogue = useLiveQuery(() => db.transaction('r', db.products, async () => {
+    const rows: Product[] = [];
+    let after: number | undefined;
+    while (true) {
+      const query = after === undefined ? db.products.toCollection() : db.products.where('id').above(after);
+      const page: Product[] = await query.limit(1000).toArray();
+      for (const product of page) {
+        if (!product.isActive) continue;
+        // Recipes, descriptions and purchase costs are read at the write boundary.
+        const { recipe, description, costPrice, costPricePaise, ...sale } = product;
+        rows.push(sale);
+      }
+      if (page.length < 1000) break;
+      after = page[page.length - 1].id!;
+    }
+    return rows;
+  }), []);
   const products = catalogue ?? [];
   const productsById = useMemo(() => new Map(products.map(p => [p.id, p])), [catalogue]);
   const heldBillsCount = useLiveQuery(() => db.heldBills.count(), []) || 0;
@@ -1038,9 +1055,10 @@ export const BillingView: React.FC<BillingViewProps> = ({
                 (name, available) => tLang('checkout.stock', { name, available }));
             }
           }
+          const rawLines = new Map(billItems.map(item => [item.id, item]));
           for (const line of invoiceToSave.items) {
             if (!line.productId) continue;
-            const raw = billItems.find(item => item.id === line.id);
+            const raw = rawLines.get(line.id);
             line.isLooseUnit = raw?.isLooseUnit;
             line.packSize = raw?.packSize;
             const product = await db.products.get(line.productId);

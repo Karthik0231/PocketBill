@@ -1,3 +1,4 @@
+import { settledCredit } from './customer-ledger';
 import { db } from '@/lib/database/db';
 import type { Invoice } from '@/types/models';
 import type { UserRole } from '@/types/auth';
@@ -67,6 +68,7 @@ export async function cancelInvoice(invoice: Invoice, reason: string, role?: Use
       const credit = current.payments.reduce((sum, entry) =>
         entry.method === 'credit' ? sum + entry.amountPaise : sum, 0);
       if (current.customerId) {
+        if ((await settledCredit(current.customerId)).has(invoice.id!)) throw new Error('Invoice has collections');
         const customer = await db.customers.get(current.customerId);
         if (customer) {
           const balance = customer.outstandingBalancePaise ?? toPaise(customer.outstandingBalance ?? 0);

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '@/lib/database/db';
-import { allocateBatches, restoreBatch } from '../batches';
+import { allocateBatches, restoreBatch, registerLot } from '../batches';
 import { verifiedWeight } from '@/lib/domain-packs/supermarket-pack';
 import { issueCreditNote } from '../credit-note';
 import type { Invoice, Product } from '@/types/models';
@@ -39,7 +39,7 @@ it('rolls back a shortage, consumes earliest sellable lots and restores the orig
 it('restores loose units to the selected lot once across competing credit notes', async () => {
   const allocations = (await allocate(1.5))!;
   await db.products.put({ id:1, stockQuantity:0.5, trackInventory:true, name:'Tablets' } as Product);
-  const invoice = { id:1, status:'finalized', invoiceNumber:'B1', grandTotalPaise:1500, items:[{
+  const invoice = { id:1, status:'finalized', invoiceNumber:'B1', totalPaidPaise:1500, grandTotalPaise:1500, items:[{
     id:'a', productId:1, name:'Tablets', quantity:15, stockQuantitySold:1.5, allocations,
     unit:'pcs', lineTotalPaise:1500, taxablePaise:1500, cgstPaise:0, sgstPaise:0, igstPaise:0,
   }]} as Invoice;
@@ -51,4 +51,15 @@ it('restores loose units to the selected lot once across competing credit notes'
   expect(await stock()).toEqual([1,1,0]);
   expect((await db.products.get(1))?.stockQuantity).toBe(1);
   expect(await db.cashMovements.count()).toBe(1);
+});
+
+
+it('prevents unrelated and overallocated lots under concurrent assignment', async () => {
+  await db.products.put({id: 2, name: 'Test', stockQuantity: 5, isActive: true, trackInventory: true, sellingPrice: 10} as Product);
+  expect(await registerLot(2, 'A', '2030-01', 1)).toBe(false);
+  await db.products.update(2, {domainFields: {batchNumber:'A', expiryDate:'2030-01'}});
+  const saved = await Promise.all(['A','B'].map(code => registerLot(2, code, '2030-01', 3)));
+  expect(saved.filter(Boolean)).toHaveLength(1);
+  expect(await registerLot(2, saved[0] ? 'a' : 'b', '2030-01', 1)).toBe(false);
+  expect((await db.products.get(2))?.stockQuantity).toBe(5);
 });

@@ -1,3 +1,4 @@
+import { settledCredit } from '@/lib/calculations/customer-ledger';
 import { canCancelInvoice } from '@/lib/security/permissions';
 import { cancelInvoice } from '@/lib/calculations/cancel-invoice';
 import { useAuth } from '@/context/AuthContext';
@@ -6,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { BusinessProfile, CreditNote, Invoice, InvoiceSettings, PrinterSettings, DEFAULT_PRINTER_SETTINGS } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '@/lib/calculations/money';
-import { issueCreditNote } from '@/lib/calculations/credit-note';
+import { issueCreditNote, refundablePayment } from '@/lib/calculations/credit-note';
 import { printReceipt, printDeliveryChallan } from '@/lib/printing/receipt-templates';
 import { printerService } from '@/lib/printing/printer-service';
 import { downloadInvoicePdf, shareInvoicePdf } from '@/lib/printing/pdf-generator';
@@ -59,6 +60,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
   const [returnBatch, setReturnBatch] = useState<Record<string, number>>({});
   const [returnMethod, setReturnMethod] = useState<CreditNote['refundMethod']>('cash');
+  const [disposition, setDisposition] = useState<NonNullable<CreditNote['disposition']>>('restock');
   const [returnReason, setReturnReason] = useState('');
   const [isIssuingCn, setIsIssuingCn] = useState(false);
 
@@ -68,7 +70,13 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   ) || [];
   const [isPrinting, setIsPrinting] = useState(false);
 
+  const collections = useLiveQuery(async () => invoice?.customerId && invoice.id ?
+    (await settledCredit(invoice.customerId)).get(invoice.id) ?? 0 : 0, [invoice?.id, invoice?.customerId]) ?? 0;
   if (!invoice) return null;
+  const due = Math.max(0, invoice.balanceDuePaise - collections - existingCreditNotes
+    .filter(note => note.refundMethod === 'khata_credit').reduce((sum, note) => sum + note.totalRefundPaise, 0));
+  const refundable = refundablePayment(invoice, existingCreditNotes, collections);
+  const method = refundable <= 0 && due ? 'khata_credit' : !due && returnMethod === 'khata_credit' ? 'cash' : returnMethod;
   const returned = existingCreditNotes.flatMap(note => note.items);
   const remaining = (line: Invoice['items'][number]) => Math.max(0, Number((line.quantity -
     returned.filter(item => item.invoiceItemId ? item.invoiceItemId === line.id :
@@ -88,8 +96,8 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
         format
       );
       if (res.message) showToast(res.message, res.success ? 'success' : 'error');
-    } catch (err: any) {
-      showToast('Print failed: ' + err.message, 'error');
+    } catch {
+      showToast(tLang('common.print') + ' · ' + tLang('common.error'), 'error');
     } finally {
       setIsPrinting(false);
     }
@@ -99,16 +107,16 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
     try {
       await downloadInvoicePdf(invoice, business, invoiceSettings);
       showToast(tLang('ui.pdf_downloaded'), 'success');
-    } catch (e: any) {
-      showToast('Download error: ' + e.message, 'error');
+    } catch {
+      showToast(tLang('common.download') + ' · ' + tLang('common.error'), 'error');
     }
   };
 
   const handleShare = async () => {
     try {
       await shareInvoicePdf(invoice, business, invoiceSettings);
-    } catch (e: any) {
-      showToast('Share error: ' + e.message, 'error');
+    } catch {
+      showToast(tLang('common.share') + ' · ' + tLang('common.error'), 'error');
     }
   };
 
@@ -145,9 +153,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             <span className="text-xs text-neutral-500">{tLang('ui.status')}</span>
             {invoice.status === 'cancelled' ? (
               <Badge variant="danger" size="sm">{tLang('invoices.cancelled')}</Badge>
-            ) : invoice.paymentStatus === 'paid' ? (
+            ) : due === 0 ? (
               <Badge variant="success" size="sm">{tLang('ui.paid')}</Badge>
-            ) : invoice.paymentStatus === 'partially_paid' ? (
+            ) : collections > 0 || invoice.paymentStatus === 'partially_paid' ? (
               <Badge variant="warning" size="sm">{tLang('ui.partially_paid')}</Badge>
             ) : (
               <Badge variant="danger" size="sm">{tLang('ui.unpaid')}</Badge>
@@ -175,7 +183,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
           <div>
             <span className="text-neutral-500">{tLang('ui.tax_info')}</span>
             <div className="text-content mt-0.5">
-              {invoice.customerGstin ? `GSTIN: ${invoice.customerGstin}` : 'Consumer (Unregistered)'}
+              {invoice.customerGstin ? `GSTIN: ${invoice.customerGstin}` : tLang('return.consumer')}
             </div>
             <div className="text-neutral-500">POS: {invoice.placeOfSupply || business.state}</div>
           </div>
@@ -239,10 +247,10 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             <span className="text-neutral-500">{tLang('ui.paid_amount')}</span>
             <span className="font-medium">{formatCurrency(invoice.totalPaidPaise)}</span>
           </div>
-          {invoice.balanceDuePaise > 0 && (
+          {due > 0 && (
             <div className="flex justify-between text-xs font-semibold text-rose-600">
               <span>{tLang('ui.balance_due')}</span>
-              <span className="font-bold">{formatCurrency(invoice.balanceDuePaise)}</span>
+              <span className="font-bold">{formatCurrency(due)}</span>
             </div>
           )}
         </div>
@@ -333,7 +341,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
             </span>
             {existingCreditNotes.map((cn) => (
               <div key={cn.id} className="flex items-center justify-between text-neutral-700 dark:text-neutral-300">
-                <span>{cn.creditNoteNumber} • {cn.date} ({cn.reason})</span>
+                <span>{cn.creditNoteNumber} · {tLang('return.' + (cn.disposition ?? 'restock'))} • {cn.date} ({cn.reason})</span>
                 <span className="font-bold">-{formatCurrency(cn.totalRefundPaise)}</span>
               </div>
             ))}
@@ -356,7 +364,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  disabled={!canCancel || existingCreditNotes.length > 0} onClick={() => setShowCancelPrompt(true)}
+                  disabled={!canCancel || collections > 0 || existingCreditNotes.length > 0} onClick={() => setShowCancelPrompt(true)}
                   className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -388,6 +396,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                       <input
                         type="number"
                         min="0"
+                        aria-label={tLang('ui.quantity') + ' ' + it.name}
                         disabled={!remaining(it)} max={remaining(it)}
                         step="any"
                         placeholder="0"
@@ -403,16 +412,24 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     </div>
                   ))}
                 </div>
+                <label className="block font-medium">{tLang('return.stock')}
+                  <select className="mt-1 block w-full rounded border border-border bg-surface-raised p-2"
+                    value={disposition} onChange={e => setDisposition(e.target.value as typeof disposition)}>
+                    {(['restock', 'damaged', 'quarantine'] as const).map(value =>
+                      <option key={value} value={value}>{tLang('return.' + value)}</option>)}
+                  </select>
+                </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <select
-                    value={returnMethod}
-                    onChange={(e) => setReturnMethod(e.target.value as any)}
+                    aria-label={tLang('return.method')}
+                    value={method}
+                    onChange={(e) => setReturnMethod(e.target.value as CreditNote['refundMethod'])}
                     className="h-8 px-2 rounded border border-amber-300 dark:border-amber-800 bg-surface-raised text-content"
                   >
-                    <option value="cash">{tLang('ui.cash_refund')}</option>
-                    <option value="upi">{tLang('ui.upi_refund')}</option>
-                    {invoice.customerId && <option value="khata_credit">{tLang('ui.adjust_in_customer_khata')}</option>}
-                    <option value="other">{tLang('ui.other')}</option>
+                    <option disabled={refundable <= 0} value="cash">{tLang('ui.cash_refund')}</option>
+                    <option disabled={refundable <= 0} value="upi">{tLang('ui.upi_refund')}</option>
+                    {due > 0 && invoice.customerId && <option value="khata_credit">{tLang('ui.adjust_in_customer_khata')}</option>}
+                    <option disabled={refundable <= 0} value="other">{tLang('ui.other')}</option>
                   </select>
                   <input
                     type="text"
@@ -430,7 +447,9 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                     type="button"
                     variant="primary"
                     size="xs"
-                    disabled={isIssuingCn || fullyReturned || !invoice.items.some(it => returnQuantities[it.id] > 0) || invoice.items.some(it => returnQuantities[it.id] > remaining(it))}
+                    disabled={isIssuingCn || fullyReturned || (!due && refundable <= 0) ||
+                      invoice.items.some(it => returnQuantities[it.id] > 0 && (it.allocations?.length ?? 0) > 1 && !returnBatch[it.id]) ||
+                      !invoice.items.some(it => returnQuantities[it.id] > 0) || invoice.items.some(it => returnQuantities[it.id] > remaining(it))}
                     onClick={async () => {
                       setIsIssuingCn(true);
                       try {
@@ -442,22 +461,23 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           requireManager: securitySettings.requireManagerForRefunds,
                           invoice,
                           returnLines,
-                          refundMethod: returnMethod,
+                          disposition, refundMethod: method,
                           reason: returnReason,
                         });
                         showToast(`${tLang('notice.credit_note_issued')}: ${cn.creditNoteNumber} · ${formatCurrency(cn.totalRefundPaise)}`, 'success');
                         setShowReturnPanel(false);
+                        setDisposition('restock');
                         setReturnQuantities({});
                         setReturnBatch({});
                         setReturnReason('');
                       } catch (err: any) {
-                        showToast(tLang('service.changed'), 'error');
+                        showToast(err.message?.startsWith('Refund exceeds') ? tLang('return.limit') : tLang('service.changed'), 'error');
                       } finally {
                         setIsIssuingCn(false);
                       }
                     }}
                   >
-                    {isIssuingCn ? 'Issuing...' : 'Issue Credit Note'}
+                    {isIssuingCn ? tLang('ui.processing') : tLang('return.issue')}
                   </Button>
                 </div>
               </div>

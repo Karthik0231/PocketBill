@@ -1,3 +1,4 @@
+import { settledCredit } from './customer-ledger';
 import type { UserRole } from '@/types/auth';
 import { restoreBatch } from './batches';
 import { db } from '@/lib/database/db';
@@ -11,7 +12,15 @@ export interface ReturnLineRequest {
   quantity: number;
 }
 
+export function refundablePayment(invoice: Invoice, notes: CreditNote[], collections: number) {
+  const paid = invoice.totalPaidPaise ?? invoice.payments?.reduce((sum, payment) =>
+    sum + (payment.method === 'credit' ? 0 : payment.amountPaise), 0) ?? 0;
+  return paid + collections - notes.reduce((sum, note) =>
+    sum + (note.refundMethod === 'khata_credit' ? 0 : note.totalRefundPaise), 0);
+}
+
 export async function issueCreditNote(params: {
+  disposition?: CreditNote['disposition'];
   actorRole?: UserRole;
   requireManager?: boolean;
   invoice: Invoice;
@@ -28,56 +37,8 @@ export async function issueCreditNote(params: {
   if (validLines.length === 0) throw new Error('Select at least one item quantity to return');
 
   const cnItems: CreditNoteItem[] = [];
-  let taxableTotalPaise = 0;
-  let cgstTotalPaise = 0;
-  let sgstTotalPaise = 0;
-  let igstTotalPaise = 0;
-  let taxTotalPaise = 0;
   let totalRefundPaise = 0;
-
-  for (const req of validLines) {
-    const orig = invoice.items.find((it) => it.id === req.itemId);
-    if (!orig || orig.quantity <= 0) continue;
-    if (!Number.isFinite(req.quantity) || req.quantity > orig.quantity) throw new Error('Invalid return quantity');
-    const retQty = req.quantity;
-    const ratio = retQty / orig.quantity;
-
-    const lineTotalPaise = Math.round(orig.lineTotalPaise * ratio);
-    const taxablePaise = Math.round(orig.taxablePaise * ratio);
-    const cgstPaise = Math.round(orig.cgstPaise * ratio);
-    const sgstPaise = Math.round(orig.sgstPaise * ratio);
-    const igstPaise = Math.round(orig.igstPaise * ratio);
-    const totalTaxPaiseLine = cgstPaise + sgstPaise + igstPaise;
-
-    cnItems.push({
-      invoiceItemId: orig.id,
-      batchId: req.batchId ?? (orig.allocations?.length === 1 ? orig.allocations[0].batchId : undefined),
-      stockQuantityReturned: Number(((orig.stockQuantitySold ?? orig.quantity) * ratio).toFixed(4)),
-      productId: orig.productId,
-      name: orig.name,
-      quantity: retQty,
-      unit: orig.unit,
-      unitPricePaise: orig.unitPricePaise ?? Math.round((orig.unitPrice || 0) * 100),
-      gstRate: orig.gstRate,
-      taxablePaise,
-      cgstPaise,
-      sgstPaise,
-      igstPaise,
-      totalTaxPaise: totalTaxPaiseLine,
-      lineTotalPaise,
-    });
-
-    taxableTotalPaise += taxablePaise;
-    cgstTotalPaise += cgstPaise;
-    sgstTotalPaise += sgstPaise;
-    igstTotalPaise += igstPaise;
-    taxTotalPaise += totalTaxPaiseLine;
-    totalRefundPaise += lineTotalPaise;
-  }
-
-  if (cnItems.length === 0 || totalRefundPaise <= 0) {
-    throw new Error('No valid return amounts calculated');
-  }
+  const disposition = params.disposition ?? 'restock';
 
   const now = new Date();
   const dateStr = now.toLocaleDateString('sv-SE');
@@ -88,15 +49,9 @@ export async function issueCreditNote(params: {
     originalInvoiceId: invoice.id,
     originalInvoiceNumber: invoice.invoiceNumber,
     date: dateStr,
-    customerId: invoice.customerId,
-    customerName: invoice.customerName,
     items: cnItems,
-    taxableTotalPaise,
-    cgstTotalPaise,
-    sgstTotalPaise,
-    igstTotalPaise,
-    taxTotalPaise,
-    totalRefundPaise,
+    taxableTotalPaise: 0, cgstTotalPaise: 0, sgstTotalPaise: 0, igstTotalPaise: 0,
+    taxTotalPaise: 0, totalRefundPaise: 0, disposition,
     refundMethod,
     reason: reason.trim() || 'Customer return',
     createdAt: now.toISOString(),
@@ -109,21 +64,41 @@ export async function issueCreditNote(params: {
       const stored = await db.invoices.get(invoice.id!);
       if (!stored || stored.status !== 'finalized' || stored.invoiceNumber !== invoice.invoiceNumber ||
           stored.updatedAt !== invoice.updatedAt) throw new Error('Invoice changed');
+      creditNote.customerId = stored.customerId;
+      creditNote.customerName = stored.customerName;
       const previous = await db.creditNotes.where('originalInvoiceId').equals(invoice.id!).toArray();
-      const paidBack = previous.reduce((sum, note) => sum + (note.refundMethod === 'khata_credit' ? 0 : note.totalRefundPaise), 0);
-      if (refundMethod !== 'khata_credit' && paidBack + totalRefundPaise > stored.totalPaidPaise)
-        throw new Error('Refund exceeds payment');
+      const credited = previous.reduce((sum, note) =>
+        sum + (note.refundMethod === 'khata_credit' ? note.totalRefundPaise : 0), 0);
       const returned = previous.flatMap(note => note.items);
-      if (previous.reduce((sum, note) => sum + note.totalRefundPaise, totalRefundPaise) > stored.grandTotalPaise) {
-        throw new Error('Refund exceeds invoice');
-      }
-      for (const item of cnItems) {
-        const line = stored.items.find(row => row.id === item.invoiceItemId);
-        if (!line || line.productId !== item.productId) throw new Error('Invalid invoice line');
+      const goods = stored.items.reduce((sum, line) => sum + line.lineTotalPaise, 0);
+      const already = previous.reduce((sum, note) => sum + note.totalRefundPaise, 0);
+      if (goods <= 0) throw new Error('No refundable goods');
+      for (const req of validLines) {
+        const line = stored.items.find(row => row.id === req.itemId);
+        if (!line || !(line.quantity > 0) || !Number.isFinite(req.quantity)) throw new Error('Invalid invoice line');
         const prior = returned.filter(row => row.invoiceItemId ? row.invoiceItemId === line.id :
           line.productId ? row.productId === line.productId : row.name === line.name);
         const previousQty = prior.reduce((sum, row) => sum + row.quantity, 0);
-        if (previousQty + item.quantity > line.quantity + 1e-9) throw new Error('Return exceeds quantity sold');
+        if (previousQty + req.quantity > line.quantity + 1e-9) throw new Error('Return exceeds quantity sold');
+        // Round cumulative entitlements so the last partial return absorbs residual paise.
+        const ratio = Math.min(1, (previousQty + req.quantity) / line.quantity);
+        const portion = (field: 'lineTotalPaise' | 'taxablePaise' | 'cgstPaise' | 'sgstPaise' | 'igstPaise') =>
+          Math.round(line[field] * ratio) - prior.reduce((sum, row) => sum + row[field], 0);
+        const item: CreditNoteItem = {
+          invoiceItemId: line.id, productId: line.productId, name: line.name, quantity: req.quantity,
+          batchId: req.batchId ?? (line.allocations?.length === 1 ? line.allocations[0].batchId : undefined),
+          unit: line.unit, unitPricePaise: line.unitPricePaise ?? Math.round(line.unitPrice * 100),
+          gstRate: line.gstRate, taxablePaise: portion('taxablePaise'), cgstPaise: portion('cgstPaise'),
+          sgstPaise: portion('sgstPaise'), igstPaise: portion('igstPaise'), totalTaxPaise: 0,
+          lineTotalPaise: portion('lineTotalPaise'),
+        };
+        item.totalTaxPaise = item.cgstPaise + item.sgstPaise + item.igstPaise;
+        creditNote.taxableTotalPaise += item.taxablePaise;
+        creditNote.cgstTotalPaise += item.cgstPaise;
+        creditNote.sgstTotalPaise += item.sgstPaise;
+        creditNote.igstTotalPaise += item.igstPaise;
+        creditNote.taxTotalPaise += item.totalTaxPaise;
+        cnItems.push(item);
         const stock = line.stockQuantitySold ?? line.quantity;
         const alreadyRestored = prior.reduce((sum, row) => sum + (row.stockQuantityReturned ?? row.quantity), 0);
         const delta = Number((stock * (previousQty + item.quantity) / line.quantity - alreadyRestored).toFixed(4));
@@ -133,17 +108,32 @@ export async function issueCreditNote(params: {
           const used = prior.filter(row => row.batchId === item.batchId)
             .reduce((sum, row) => sum + (row.stockQuantityReturned ?? row.quantity), 0);
           if (!lot || used + delta > lot.quantity + 1e-9) throw new Error('Batch quantity exceeded');
-          await restoreBatch(line.productId!, lot, delta);
+          if (disposition === 'restock') await restoreBatch(line.productId!, lot, delta);
         }
         returned.push(item);
       }
-      if (refundMethod === 'khata_credit' && !invoice.customerId) throw new Error('Customer required');
+      // Retain service/delivery charges. Allocate only the bill rounding to returned goods.
+      const base = returned.reduce((sum, item) => sum + item.lineTotalPaise, 0);
+      const rounding = stored.roundOffPaise ?? 0;
+      const entitlement = base + Math.round(rounding * base / goods);
+      totalRefundPaise = entitlement - already;
+      if (!Number.isSafeInteger(totalRefundPaise) || totalRefundPaise <= 0 || entitlement > stored.grandTotalPaise)
+        throw new Error('Refund exceeds invoice');
+      creditNote.totalRefundPaise = totalRefundPaise;
+      creditNote.roundingPaise = totalRefundPaise - cnItems.reduce((sum, row) => sum + row.lineTotalPaise, 0);
+      const collected = stored.customerId ? (await settledCredit(stored.customerId)).get(invoice.id!) ?? 0 : 0;
+      if (refundMethod === 'khata_credit') {
+        if (!stored.customerId || credited + collected + totalRefundPaise > stored.balanceDuePaise)
+          throw new Error('Refund exceeds remaining invoice credit');
+      } else if (totalRefundPaise > refundablePayment(stored, previous, collected)) {
+        throw new Error('Refund exceeds payment');
+      }
       const id = await db.creditNotes.add(creditNote);
       creditNote.id = id;
 
       // 1. Restore stock
       for (const item of cnItems) {
-        if (!item.productId) continue;
+        if (disposition !== 'restock' || !item.productId) continue;
         const prod = await db.products.get(item.productId);
         if (item.batchId && !prod) throw new Error('Missing product');
         if (prod && item.stockQuantityReturned && (prod.trackInventory || item.batchId)) {
@@ -168,8 +158,8 @@ export async function issueCreditNote(params: {
       }
 
       // 2. Credit customer Khata or record cash refund
-      if (refundMethod === 'khata_credit' && invoice.customerId) {
-        const cust = await db.customers.get(invoice.customerId);
+      if (refundMethod === 'khata_credit' && stored.customerId) {
+        const cust = await db.customers.get(stored.customerId);
         if (!cust) throw new Error('Missing customer');
         const prevBal = cust.outstandingBalancePaise ?? Math.round((cust.outstandingBalance || 0) * 100);
         if (prevBal < totalRefundPaise) throw new Error('Refund exceeds balance');

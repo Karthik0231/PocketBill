@@ -12,6 +12,10 @@ export function setCurrentAuditActor(actor: { id: string; name: string; role: Us
   currentActor = actor;
 }
 
+export function requireDataOwner() {
+  if (currentActor.role !== 'owner') throw new Error('Owner authorization required');
+}
+
 export function getCurrentAuditActor() {
   return currentActor;
 }

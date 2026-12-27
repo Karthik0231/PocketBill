@@ -10,7 +10,7 @@ export function returnPosting(note: CreditNote, source?: Invoice) {
     return {
       ...row, hsnSac: original?.hsnSac, quantity: -row.quantity,
       stockQuantitySold: row.stockQuantityReturned ? -row.stockQuantityReturned : undefined,
-      saleCostPaise: cost == null || !original?.quantity ? null : -Math.round(cost * row.quantity / original.quantity),
+      saleCostPaise: note.disposition && note.disposition !== 'restock' ? 0 : cost == null || !original?.quantity ? null : -Math.round(cost * row.quantity / original.quantity),
       taxablePaise: -row.taxablePaise, lineTotalPaise: -row.lineTotalPaise,
       cgstPaise: -row.cgstPaise, sgstPaise: -row.sgstPaise, igstPaise: -row.igstPaise,
       totalTaxPaise: -row.totalTaxPaise,
@@ -35,6 +35,10 @@ export async function eachPosting(start: string, end: string, visit: (row: Invoi
   await db.transaction('r', db.invoices, db.creditNotes, async () => {
     await db.invoices.where('date').between(start, end, true, true).each(visit);
     const notes = await db.creditNotes.where('date').between(start, end, true, true).toArray();
-    for (const note of notes) visit(returnPosting(note, await db.invoices.get(note.originalInvoiceId)));
+    for (let i = 0; i < notes.length; i += 500) {
+      const page = notes.slice(i, i + 500);
+      const invoices = await db.invoices.bulkGet(page.map(note => note.originalInvoiceId));
+      page.forEach((note, index) => visit(returnPosting(note, invoices[index])));
+    }
   });
 }

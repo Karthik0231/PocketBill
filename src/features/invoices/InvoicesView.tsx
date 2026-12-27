@@ -91,6 +91,22 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({ onDuplicateInvoice }
         rows.push(registerRow(invoice));
       });
     }
+    const credit = new Map(rows.filter(row => row.balanceDuePaise > 0 && row.status === 'finalized')
+      .map(row => [row.id, row]));
+    if (credit.size) {
+      const apply = (id: number, amount: number) => {
+        const row = credit.get(id);
+        if (!row) return;
+        row.balanceDuePaise = Math.max(0, row.balanceDuePaise - amount);
+        row.paymentStatus = row.balanceDuePaise ? 'partially_paid' : 'paid';
+      };
+      await db.khataTransactions.each(row => {
+        for (const allocation of row.allocations ?? []) apply(allocation.invoiceId, allocation.amountPaise);
+      });
+      await db.creditNotes.each(note => {
+        if (note.refundMethod === 'khata_credit') apply(note.originalInvoiceId, note.totalRefundPaise);
+      });
+    }
     return { periodKey, rows };
   }, [periodKey]);
   const invoices = register?.periodKey === periodKey ? register.rows : undefined;

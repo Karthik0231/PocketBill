@@ -1,3 +1,4 @@
+import { registerLot, isTrackedMedicine } from '@/lib/calculations/batches';
 import { useAuth } from '@/context/AuthContext';
 import { canEditProductPrices } from '@/lib/security/permissions';
 import { STANDARD_GST_RATES } from '@/lib/calculations/gst';
@@ -53,7 +54,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const batches = useLiveQuery<MedicineBatch[]>(() => (activePack.id === 'pharmacy-retail' ? db.medicineBatches.toArray() : Promise.resolve([])), [activePack.id]) || [];
   const scheduleH = useLiveQuery<ScheduleHEntry[]>(() => (activePack.id === 'pharmacy-retail' ? db.scheduleHRegister.reverse().toArray() : Promise.resolve([])), [activePack.id]) || [];
   const medicines = useLiveQuery(async () => activePack.id === 'pharmacy-retail'
-    ? db.products.filter(product => !!product.isActive).toArray() : [], [activePack.id]) ?? [];
+    ? db.products.filter(isTrackedMedicine).toArray() : [], [activePack.id]) ?? [];
   const [batchProduct, setBatchProduct] = useState('');
   const [rxBatch, setRxBatch] = useState('');
   const [rxQuantity, setRxQuantity] = useState('1');
@@ -174,6 +175,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
               {tLang('ui.schedule_h_h1_compliance_verify_doctor_prescr')}
             </div>
 
+            <p className="text-content-muted">{tLang('lot.rule')}</p>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
               <select aria-label={tLang('product.name')} className="rounded-md border border-border bg-surface-raised p-2"
                 value={batchProduct} onChange={e => setBatchProduct(e.target.value)}>
@@ -190,20 +192,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                     showToast(tLang('common.error'), 'error');
                     return;
                   }
-                  const saved = await db.transaction('rw', db.medicineBatches, async () => {
-                    const exists = await db.medicineBatches.where('productId').equals(product.id!)
-                      .filter(batch => batch.batchNumber === batchNo.trim()).first();
-                    if (exists) return false;
-                    await db.medicineBatches.add({
-                      productId: product.id!, productName: product.name, batchNumber: batchNo.trim(),
-                      expiryDate: batchExpiry, stockQuantity: quantity,
-                      mrpPaise: product.mrpPaise ?? toPaise(product.mrp ?? product.sellingPrice),
-                      purchaseRatePaise: product.costPricePaise ?? toPaise(product.costPrice ?? 0),
-                      createdAt: new Date().toISOString(),
-                    });
-                    return true;
-                  });
-                  if (!saved) return showToast(tLang('service.changed'), 'warning');
+                  const saved = await registerLot(product.id, batchNo, batchExpiry, quantity);
+                  if (!saved) return showToast(tLang('lot.rule'), 'warning');
                   setBatchNo(''); setBatchQty(''); setBatchExpiry('');
                   showToast(tLang('ui.batch_added_to_fefo_inventory'), 'success');
                 }}

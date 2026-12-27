@@ -1,3 +1,4 @@
+import { periodCollections } from '@/lib/calculations/customer-ledger';
 import { eachPosting } from '@/lib/calculations/posted-sales';
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -134,7 +135,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       if (inv.status !== 'return') totalBillsCount++;
       const day = byDate.get(days === 1 ? inv.time?.slice(0, 2) : inv.date);
       if (day) day.amount += inv.grandTotalPaise;
-      pendingPaymentsPaise += inv.balanceDuePaise;
+      if (inv.status !== 'return') pendingPaymentsPaise += inv.balanceDuePaise;
       inv.payments.forEach((p) => {
         if (p.method === 'cash') cashCollectedPaise += p.amountPaise;
         else if (p.method === 'upi') upiCollectedPaise += p.amountPaise;
@@ -156,6 +157,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       .sort((a, b) => b.revenuePaise - a.revenuePaise)
       .slice(0, 5);
 
+    const collections = await periodCollections(start, end);
+    pendingPaymentsPaise -= collections.settled;
+    cashCollectedPaise += collections.payments.cash;
+    upiCollectedPaise += collections.payments.upi;
+    cardCollectedPaise += collections.payments.card;
+    otherCollectedPaise += collections.payments.bank_transfer + collections.payments.other;
     const collectedTotal = cashCollectedPaise + upiCollectedPaise + cardCollectedPaise + otherCollectedPaise;
 
     return {

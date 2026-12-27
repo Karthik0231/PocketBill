@@ -1,3 +1,4 @@
+import { periodCollections } from '@/lib/calculations/customer-ledger';
 import { eachPosting } from '@/lib/calculations/posted-sales';
 import { DocumentJournal } from './DocumentJournal';
 import type { Product } from '@/types/models';
@@ -77,7 +78,7 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
     totalTaxPaise += inv.taxTotalPaise;
     grandTotalPaise += inv.grandTotalPaise;
     totalCollectedPaise += inv.totalPaidPaise;
-    outstandingPaise += inv.balanceDuePaise;
+    if (inv.status !== 'return') outstandingPaise += inv.balanceDuePaise;
 
     // Rate breakdown
     inv.taxSummary.forEach((ts) => {
@@ -142,6 +143,12 @@ async function salesSummary(start: string, end: string, allowCostMargin: boolean
       }
     });
   });
+  const collections = await periodCollections(start, end);
+  outstandingPaise -= collections.settled;
+  totalCollectedPaise += collections.total;
+  for (const method of Object.keys(collections.payments) as (keyof typeof collections.payments)[]) {
+    paymentMethodMap[method] += collections.payments[method];
+  }
   const rateWiseList = Array.from(rateWiseMap.entries())
     .map(([rate, vals]) => ({ rate, ...vals }))
     .sort((a, b) => a.rate - b.rate);
@@ -437,12 +444,12 @@ export const ReportsView: React.FC = () => {
         </div>
 
         <div className="bg-surface-raised border border-border rounded-xl p-4 shadow-sm">
-          <span className="text-xs text-neutral-500 font-medium">{tLang('reports.cash_collected')}</span>
+          <span className="text-xs text-neutral-500 font-medium">{tLang('ui.collected')}</span>
           <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
             {formatCurrency(totalCollectedPaise)}
           </div>
           <span className="text-[11px] text-rose-500 block mt-0.5">
-            {tLang('reports.credit_issued')}: {formatCurrency(outstandingPaise)}
+            {tLang('ui.outstanding')}: {formatCurrency(outstandingPaise)}
           </span>
         </div>
       </div>

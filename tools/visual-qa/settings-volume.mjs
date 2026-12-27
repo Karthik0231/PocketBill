@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
@@ -33,12 +33,17 @@ try {
   await page.waitForSelector('dialog[open]');
   await page.keyboard.press('Escape');
   await page.waitForSelector('dialog[open]', { hidden: true });
-  const name = '.settings-layout input';
+  const name = '.settings-layout .grid input';
   await page.click(name, { clickCount: 3 });
   await page.keyboard.type('QA Grocer');
+  assert.equal(await page.$eval(name, el => el.value), 'QA Grocer');
   await page.click('.settings-identity');
   await page.waitForSelector('dialog[open] .pack-choice');
   assert.equal(await page.$$eval('.pack-choice', rows => rows.length), 10);
+  page.once('dialog', dialog => dialog.dismiss());
+  await clickButton('Restaurant, Cafe');
+  assert.ok(await page.$('dialog[open] .pack-choice'));
+  page.once('dialog', dialog => dialog.accept());
   await clickButton('Restaurant, Cafe');
   await page.waitForSelector('dialog[open]', { hidden: true });
   assert.equal(await page.$eval(name, el => el.value), 'QA Grocer');
@@ -58,6 +63,17 @@ try {
   assert.deepEqual(await readSettings(), ['QA Grocer', 'restaurant-qsr']);
   for (const width of [390, 820, 1440]) {
     await page.setViewport({ width, height: 850 });
+    if (width === 390) {
+      const select = '.settings-layout > label select';
+      const options = await page.$$eval(select+' option',rows=>rows.map(row=>row.value));
+      assert.equal(options.length,7);
+      for(const option of options){
+        await page.select(select,option);
+        assert.equal(await page.$eval(select,e=>e.value),option);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      }
+      continue;
+    }
     for (const tab of await page.$$('.settings-nav button')) {
       await tab.click();
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

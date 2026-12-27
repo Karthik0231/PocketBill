@@ -1,3 +1,4 @@
+import type { Product } from '@/types/models';
 import { db } from '@/lib/database/db';
 import type { BatchAllocation } from '@/types/models';
 
@@ -29,4 +30,31 @@ export async function restoreBatch(productId: number, allocation: BatchAllocatio
       batch.expiryDate !== allocation.expiryDate || !(quantity > 0) || quantity > allocation.quantity) throw new Error('Batch mismatch');
   const next = Number(((batch.stockQuantity ?? batch.qtyAvailable ?? 0) + quantity).toFixed(4));
   await db.medicineBatches.update(allocation.batchId, { stockQuantity: next, qtyAvailable: next });
+}
+
+
+export function isTrackedMedicine(product: Product) {
+  return product.isActive && product.trackInventory && !!String(product.domainFields?.batchNumber ?? '').trim()
+    && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(product.domainFields?.expiryDate ?? ''));
+}
+
+// Batches assign stock already received. They never increase the product balance.
+export function registerLot(productId: number, number: string, expiry: string, quantity: number) {
+  return db.transaction('rw', db.products, db.medicineBatches, async () => {
+    const product = await db.products.get(productId);
+    if (!product || !isTrackedMedicine(product) || !number.trim() || !/^\d{4}-(0[1-9]|1[0-2])$/.test(expiry)
+      || !Number.isFinite(quantity) || quantity <= 0 || Number(quantity.toFixed(4)) !== quantity) return false;
+    const lots = await db.medicineBatches.where('productId').equals(productId).toArray();
+    const assigned = lots.reduce((sum, lot) => sum + (lot.stockQuantity ?? lot.qtyAvailable ?? 0), 0);
+    if (!Number.isFinite(product.stockQuantity) || !Number.isFinite(assigned) ||
+      assigned + quantity > product.stockQuantity + 1e-9 ||
+      lots.some(lot => lot.batchNumber.trim().toLowerCase() === number.trim().toLowerCase())) return false;
+    await db.medicineBatches.add({
+      productId, productName: product.name, batchNumber: number.trim(), expiryDate: expiry,
+      stockQuantity: quantity, mrpPaise: product.mrpPaise ?? Math.round((product.mrp ?? product.sellingPrice) * 100),
+      purchaseRatePaise: product.costPricePaise ?? Math.round((product.costPrice ?? 0) * 100),
+      createdAt: new Date().toISOString(),
+    });
+    return true;
+  });
 }

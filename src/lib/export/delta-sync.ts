@@ -1,3 +1,4 @@
+import { requireDataOwner } from '../security/audit-logger';
 import { branch, scoped } from '@/lib/database/branch';
 import { db } from '@/lib/database/db';
 import { Invoice, CreditNote, Quotation, PurchaseEntry, Customer, Product } from '@/types/models';
@@ -20,6 +21,7 @@ export async function exportDeltaSyncPackage(
   sinceDate: string,
   sourceDeviceLabel = 'Counter-01'
 ): Promise<DeltaSyncPayload> {
+  requireDataOwner();
   const [invoices, creditNotes, quotations, purchaseEntries, customers] = await Promise.all([
     db.invoices.where('date').aboveOrEqual(sinceDate).toArray(),
     db.creditNotes.where('date').aboveOrEqual(sinceDate).toArray(),
@@ -66,6 +68,7 @@ export async function mergeDeltaSyncPackage(payload: DeltaSyncPayload): Promise<
   purchasesAdded: number;
   customersAdded: number;
 }> {
+  requireDataOwner();
   if ((payload?.branch ?? 'MAIN') !== branch || payload?.format !== 'pocketbill_delta_sync_v1') {
     throw new Error('Invalid delta sync package format.');
   }

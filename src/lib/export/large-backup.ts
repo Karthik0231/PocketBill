@@ -1,3 +1,4 @@
+import { requireDataOwner } from '../security/audit-logger';
 import { guardRestoredOwner } from './restore-access';
 import { branch } from '../database/branch';
 import Dexie from 'dexie';
@@ -31,6 +32,7 @@ async function digest(data: ArrayBuffer) {
 
 // Blobs can be backed by disk. No single string or ArrayBuffer contains the entire archive.
 export async function exportArchive() {
+  requireDataOwner();
   const manifest: Manifest = {
     branch, format: 'PocketBill/1', version: db.verno, exportedAt: new Date().toISOString(), counts: {}, blocks: [],
   };
@@ -101,6 +103,7 @@ async function decode(file: Blob, block: Block) {
 }
 
 export async function restoreArchive(file: Blob, progress?: RestoreProgressCallback) {
+  requireDataOwner();
   const manifest = await readManifest(file);
   const total = Object.values(manifest.counts).reduce((sum, n) => sum + n, 0);
   let processed = 0;

@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { branch } from '@/lib/database/branch';
 import { BranchPanel } from './BranchPanel';
 import { exportArchive, inspectArchive, restoreArchive } from '@/lib/export/large-backup';
@@ -76,6 +77,19 @@ interface StorageMetrics {
 }
 
 export const SettingsView: React.FC = () => {
+  const { currentUser, securitySettings, lockScreen } = useAuth();
+  const { t } = useTranslation();
+  if (currentUser && currentUser.role !== 'owner') {
+    return <section className="pb-page space-y-4">
+      <h1 className="pb-section-title">{t('nav.settings')}</h1>
+      <p role="status">{t('data.owner')}</p>
+      {securitySettings.pinLockEnabled && <Button onClick={lockScreen}>{t('ui.security_pin')}</Button>}
+    </section>;
+  }
+  return <OwnerSettings />;
+};
+
+const OwnerSettings: React.FC = () => {
   const { settings, updateSettings } = useSettings();
   const { showToast } = useToast();
   const { t: tLang } = useTranslation();
@@ -440,7 +454,12 @@ export const SettingsView: React.FC = () => {
     if (
       window.confirm(tLang('ui.factory_reset_this_will_wipe_all_local_produc'))
     ) {
-      await resetDatabase();
+      try {
+        await resetDatabase();
+      } catch {
+        showToast(tLang('data.linked'), 'error');
+        return;
+      }
       const fresh = await db.settings.get('current');
       if (fresh) setFormData(fresh);
       showToast(tLang('ui.application_reset_to_factory_defaults'), 'info');

@@ -1,3 +1,4 @@
+import { periodCollections } from '@/lib/calculations/customer-ledger';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/lib/database/db';
 import { CashDenomination, CashMovement } from '@/types/models';
@@ -118,6 +119,9 @@ export const DayCloseModal: React.FC<DayCloseModalProps> = ({ isOpen, onClose })
         grossTotal -= note.totalRefundPaise;
         if (note.refundMethod === 'upi') upiTotal -= note.totalRefundPaise;
       });
+      const { payments } = await periodCollections(todayStr, todayStr);
+      upiTotal += payments.upi;
+      cardTotal += payments.card;
       setCashSalesPaise(grossCashTotal);
       setUpiSalesPaise(upiTotal);
       setCardSalesPaise(cardTotal);

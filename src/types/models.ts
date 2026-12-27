@@ -213,6 +213,7 @@ export interface HeldBill {
 export type KhataTransactionType = 'debit' | 'credit';
 
 export interface KhataTransaction {
+  allocations?: { invoiceId: number; amountPaise: number }[];
   id?: number;
   customerId: number;
   customerName: string;
@@ -685,6 +686,8 @@ export interface CreditNoteItem {
 }
 
 export interface CreditNote {
+  roundingPaise?: number;
+  disposition?: 'restock' | 'damaged' | 'quarantine';
   id?: number;
   creditNoteNumber: string;
   originalInvoiceId: number;

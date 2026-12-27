@@ -39,7 +39,7 @@ export async function documentJournal(start: string, end: string, post?: Posting
     await db.creditNotes.where('date').between(start, end, true, true).each(n => {
       // Partial returns round each GST component independently from the refunded line total.
       const rounding = n.totalRefundPaise - n.taxableTotalPaise - n.taxTotalPaise;
-      if (Math.abs(rounding) > 2 * n.items.length) { invalid = true; return; }
+      if (Math.abs(rounding - (n.roundingPaise ?? 0)) > 4 * n.items.length) { invalid = true; return; }
       entry(n.date, n.creditNoteNumber, [
         ['journal.adjustment', rounding],
         ['ui.return', n.taxableTotalPaise], ['journal.output', n.taxTotalPaise],

@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { branch } from '@/lib/database/branch';
 import { Search } from 'lucide-react';
 import React from 'react';
@@ -99,6 +100,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
     ...baseNavItems.filter((i) => i.id !== 'overview'),
   ];
 
+  const { currentUser } = useAuth();
   const handleQuickBackup = async () => {
     try {
       const json = await exportDatabaseToJson();
@@ -285,7 +287,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleQuickBackup}
+              disabled={!!currentUser && currentUser.role !== 'owner'} onClick={handleQuickBackup}
               title={tLang('ui.download_full_json_backup_of_local_database')}
               aria-label={tLang('btn.download_backup')}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-content-muted hover:text-content hover:bg-surface-raised border border-transparent hover:border-border transition-colors"
@@ -320,7 +322,7 @@ export const ManagementSidebar: React.FC<ManagementSidebarProps> = ({
               </div>
               <button
                 type="button"
-                onClick={handleQuickBackup}
+                disabled={!!currentUser && currentUser.role !== 'owner'} onClick={handleQuickBackup}
                 title={tLang('ui.download_full_json_backup_of_local_database')}
                 aria-label={tLang('btn.download_backup')}
                 className="p-1.5 rounded-md text-content-muted hover:text-accent hover:bg-surface-subtle transition-colors shrink-0"

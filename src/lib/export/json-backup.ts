@@ -1,3 +1,4 @@
+import { requireDataOwner } from '../security/audit-logger';
 import { guardRestoredOwner } from './restore-access';
 import { branch, scoped } from '@/lib/database/branch';
 import { db } from '../database/db';
@@ -47,6 +48,7 @@ function openSnapshotDb(): Promise<IDBDatabase> {
  * Saves safety snapshot record in separate IndexedDB database.
  */
 export async function saveSafetySnapshotToStore(snapshotJson: string | Blob): Promise<void> {
+  requireDataOwner();
   const snapshotDb = await openSnapshotDb();
   return new Promise((resolve, reject) => {
     const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readwrite');
@@ -66,6 +68,7 @@ export async function saveSafetySnapshotToStore(snapshotJson: string | Blob): Pr
 }
 
 export async function getSafetyArchive(): Promise<{ data: Blob; createdAt: string } | null> {
+  requireDataOwner();
   const snapshotDb = await openSnapshotDb();
   try {
     const tx = snapshotDb.transaction(SAFETY_SNAPSHOT_STORE_NAME, 'readonly');
@@ -88,6 +91,7 @@ export async function getSafetySnapshotFromStore(): Promise<{
   sizeBytes: number;
   data: string;
 } | null> {
+  requireDataOwner();
   try {
     const snapshotDb = await openSnapshotDb();
     return new Promise((resolve, reject) => {
@@ -114,6 +118,7 @@ export function getRegisteredTableNames(): string[] {
  * Exports database table-by-table in chunks, avoiding monolithic JSON.stringify memory spikes.
  */
 export async function exportDatabaseToJson(chunkSize = 1000): Promise<string> {
+  requireDataOwner();
   const tableNames = getRegisteredTableNames();
   const exportedAt = new Date().toISOString();
 
@@ -265,6 +270,7 @@ export async function restoreDatabaseAtomically(
   chunkSize = 1000,
   onProgress?: RestoreProgressCallback
 ): Promise<{ success: boolean; message: string }> {
+  requireDataOwner();
   if ((backup.branch ?? 'MAIN') !== branch) return { success: false, message: 'Branch mismatch' };
   if (!Number.isSafeInteger(chunkSize) || chunkSize < 1) return { success: false, message: 'Invalid restore batch size' };
   const tableNames = getRegisteredTableNames();

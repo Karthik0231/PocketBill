@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { branch } from '@/lib/database/branch';
 import React, { useState, useEffect } from 'react';
 import {
@@ -75,6 +76,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
     updateSettings({ ui: { ...settings.ui, theme: next } });
   };
 
+  const { currentUser } = useAuth();
   const handleQuickBackup = async () => {
     try {
       const json = await exportDatabaseToJson();
@@ -230,7 +232,7 @@ export const PosTopUtilityBar: React.FC<PosTopUtilityBarProps> = ({
 
                   <div className="p-2 bg-surface-subtle/60 border-t border-border flex items-center justify-between">
                     <button
-                      onClick={handleQuickBackup}
+                      disabled={!!currentUser && currentUser.role !== 'owner'} onClick={handleQuickBackup}
                       className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium py-1 px-2 rounded hover:bg-neutral-200/50 dark:hover:bg-neutral-800 transition-colors"
                       title={tLang('ui.download_local_json_backup')}
                     >

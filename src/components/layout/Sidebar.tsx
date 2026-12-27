@@ -1,3 +1,4 @@
+import { useAuth } from '@/context/AuthContext';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import React from 'react';
 import {
@@ -49,6 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'help', label: uiText('ui.help_user_guide'), icon: HelpCircle },
   ];
 
+  const { currentUser } = useAuth();
   const handleQuickBackup = async () => {
     try {
       const json = await exportDatabaseToJson();
@@ -144,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="font-medium truncate max-w-[120px]">{settings.business.name}</span>
           </div>
           <button
-            onClick={handleQuickBackup}
+            disabled={!!currentUser && currentUser.role !== 'owner'} onClick={handleQuickBackup}
             title={uiText('ui.download_full_json_backup_of_local_database')}
             className="p-1 rounded text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 transition-colors"
           >
