@@ -107,3 +107,22 @@ it('separates paid and unpaid portions of a split sale across partial returns', 
   expect(await db.cashMovements.count()).toBe(1);
   expect(await periodCollections(date,date)).toMatchObject({settled:5000,total:0});
 });
+
+it.each([false, true])('reconciles GST and retained fees over three partial returns, interstate=%s', async interstate => {
+  const invoice = await sale(11801, 3);
+  const split = interstate ? [0, 0, 1800] : [900, 900, 0];
+  const [cgstPaise, sgstPaise, igstPaise] = split;
+  Object.assign(invoice.items[0], { taxablePaise:10001, gstRate:18, cgstPaise, sgstPaise, igstPaise, totalTaxPaise:1800 });
+  Object.assign(invoice, { isInterState:interstate, taxableTotalPaise:10001, taxTotalPaise:1800,
+    additionalChargesPaise:500, deliveryChargePaise:500, grandTotalPaise:12300, totalPaidPaise:12300, roundOffPaise:-1 });
+  invoice.payments[0].amountPaise = 12300;
+  await db.invoices.put(invoice);
+  const notes = [await refund(invoice), await refund(invoice), await refund(invoice)];
+  expect(notes.reduce((sum, n) => sum + n.totalRefundPaise, 0)).toBe(11800);
+  expect(notes.reduce((sum, n) => sum + n.taxableTotalPaise, 0)).toBe(10001);
+  expect((['cgstTotalPaise', 'sgstTotalPaise', 'igstTotalPaise'] as const).map(key =>
+    notes.reduce((sum, n) => sum + n[key], 0))).toEqual(split);
+  const journal = await documentJournal(date, date);
+  expect(journal.totals.find(row => row.account === 'journal.output')).toMatchObject({ debit:1800, credit:1800 });
+  expect(journal.totals.find(row => row.account === 'journal.salesControl')).toMatchObject({ debit:12300, credit:11800 });
+});

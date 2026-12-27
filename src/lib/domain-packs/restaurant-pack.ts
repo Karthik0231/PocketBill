@@ -1,3 +1,4 @@
+import { en } from '../i18n/locales/en';
 import { DomainPackConfig } from '@/types/domain-pack';
 import { INDUSTRY_PRESETS } from '@/lib/data/industry-presets';
 
@@ -74,28 +75,21 @@ export function getNextTokenNumber(
 /**
  * Formats a clean, standard Kitchen Order Ticket (KOT) for 58mm or 80mm thermal printers.
  */
-export function formatKotTicketText(kot: KotTicket): string {
-  const lines: string[] = [];
-  lines.push('================================');
-  lines.push(`     KITCHEN ORDER TICKET       `);
-  const roundInfo = kot.roundNumber ? `  (Round #${kot.roundNumber})` : '';
-  lines.push(`KOT #: ${kot.kotNumber}  Table: ${kot.tableNumber}${roundInfo}`);
-  lines.push(`Type: ${kot.orderType.toUpperCase()}  Time: ${kot.timestamp.substring(11, 16)}`);
-  if (kot.stewardName) {
-    lines.push(`Steward: ${kot.stewardName}`);
-  }
-  lines.push('--------------------------------');
-  lines.push('QTY  ITEM DESCRIPTION');
-  lines.push('--------------------------------');
-
+export function formatKotTicketText(kot: KotTicket, t: (key: string) => string = key => en[key]): string {
+  const time = new Date(kot.timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const lines = [
+    '================================',
+    t('receipt.kot'),
+    `KOT #: ${kot.kotNumber}  ${t('receipt.table')}: ${kot.tableNumber}`,
+  ];
+  if (kot.roundNumber) lines.push(`${t('receipt.round')} #${kot.roundNumber}`);
+  lines.push(`${t('ui.type')}: ${t('receipt.' + kot.orderType)}  ${t('ui.time')}: ${time}`);
+  if (kot.stewardName) lines.push(`${t('receipt.steward')}: ${kot.stewardName}`);
+  lines.push('--------------------------------', `${t('ui.qty')}   ${t('ui.item')}`, '--------------------------------');
   for (const it of kot.items) {
-    const qtyStr = String(it.quantity).padEnd(4, ' ');
-    lines.push(`${qtyStr} ${it.name}`);
-    if (it.notes) {
-      lines.push(`     >> Note: ${it.notes}`);
-    }
+    lines.push(`${String(it.quantity).padEnd(4, ' ')}  ${it.name}`);
+    if (it.notes) lines.push(`    >> ${t('ui.note')} ${it.notes}`);
   }
-
   lines.push('================================');
   return lines.join('\n');
 }

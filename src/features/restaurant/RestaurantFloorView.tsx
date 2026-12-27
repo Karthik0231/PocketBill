@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/lib/database/db';
 import { DiningTable, RunningOrder, RunningOrderItem, Product } from '@/types/models';
 import { formatCurrency } from '@/lib/calculations/money';
-import { formatKotTicketText, splitBillPaise } from '@/lib/domain-packs/restaurant-pack';
+import { type KotTicket, formatKotTicketText, splitBillPaise } from '@/lib/domain-packs/restaurant-pack';
 import { printerService } from '@/lib/printing/printer-service';
 import { EscPosBuilder } from '@/lib/printing/escpos';
 import { useTranslation } from '@/lib/i18n/i18n-context';
@@ -48,7 +48,8 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
   const [menuSearch, setMenuSearch] = useState('');
   const [modifierInput, setModifierInput] = useState('');
   const [splitCount, setSplitCount] = useState(2);
-  const [kotPreviewText, setKotPreviewText] = useState<string | null>(null);
+  const [previewTicket, setPreviewTicket] = useState<KotTicket | null>(null);
+  const kotPreviewText = previewTicket && formatKotTicketText(previewTicket, tLang);
 
   const selectedTable = useMemo(
     () => tables.find((t) => t.id === selectedTableId) || tables[0] || null,
@@ -251,7 +252,7 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
       return ticketNumber;
     });
     if (!ticketNumber) return showToast(tLang('service.changed'), 'warning');
-    const formatted = formatKotTicketText({
+    const ticket: KotTicket = {
       kotNumber: ticketNumber,
       tableNumber: selectedTable.tableNumber,
       timestamp: now,
@@ -261,11 +262,11 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
         quantity: i.quantity,
         notes: i.modifiers?.join(', '),
       })),
-    });
-    setKotPreviewText(formatted);
+    };
+    setPreviewTicket(ticket);
     if (printerService.getStatus() === 'connected') {
       try {
-        const bytes = new EscPosBuilder().init().text(formatted).feed(3).cut().toBytes();
+        const bytes = new EscPosBuilder().init().text(formatKotTicketText(ticket)).feed(3).cut().toBytes();
         const sent = await printerService.sendRawBytes(bytes);
         if (!sent) {
           showToast(tLang('notice.kitchen_ticket_saved_but_printing_failed'), 'error');
@@ -669,15 +670,15 @@ export const RestaurantFloorView: React.FC<RestaurantFloorViewProps> = ({ onNavi
               if (!ticket) return showToast(tLang('print.blocked'), 'error');
               ticket.document.title = 'KOT';
               const pre = ticket.document.createElement('pre');
-              pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;width:72mm;font:12px monospace';
+              pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;width:100%;font:12px monospace';
               pre.textContent = kotPreviewText;
               ticket.document.body.append(pre);
               ticket.focus();
               ticket.print();
             }}>{tLang('common.print')}</Button>
-            <Button variant="ghost" size="sm" onClick={() => setKotPreviewText(null)}>{tLang('btn.close')}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setPreviewTicket(null)}>{tLang('btn.close')}</Button>
           </div>
-          <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg overflow-x-auto text-content">
+          <pre className="text-xs font-mono bg-neutral-100 dark:bg-neutral-950 p-3 rounded-lg whitespace-pre-wrap break-words text-content">
             {kotPreviewText}
           </pre>
         </div>

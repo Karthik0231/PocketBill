@@ -111,6 +111,52 @@ try {
       await page.evaluate(lang => localStorage.setItem('pocketbill_locale', lang), locale);
       await visit('/temple/priest-list');
       await page.waitForSelector('main option[value="10:00"]');
+      await page.evaluate(async locale => {
+        const { generateReceiptHtml, printDeliveryChallan } = await import('/src/lib/printing/receipt-templates.ts');
+        const { formatKotTicketText } = await import('/src/lib/domain-packs/restaurant-pack.ts');
+        const messages = (await import('/src/lib/i18n/locales/' + locale + '.ts'))[locale];
+        const invoice = {
+          invoiceNumber: 'R-1', date: '2026-12-27', time: '14:25', status: 'cancelled',
+          items: [{name: 'QA & Tea', quantity: 1, unit: 'kg', unitPricePaise: 10000, taxablePaise: 10000,
+            lineTotalPaise: 11800, gstRate: 18, lineDiscountPaise: 0}],
+          payments: [{method: 'cash', amountPaise: 11800}], subtotalGrossPaise: 10000,
+          taxableTotalPaise: 10000, taxTotalPaise: 1800, taxSummary: [], cgstTotalPaise: 900,
+          sgstTotalPaise: 900, totalPaidPaise: 11800, grandTotalPaise: 11800, roundOffPaise: 0,
+        };
+        const open = window.open;
+        let challan;
+        try {
+          window.open = () => ({ document: {
+            open() {}, close() {},
+            write(html) { challan = new DOMParser().parseFromString(html, 'text/html'); },
+          } });
+          printDeliveryChallan(invoice, {name: 'QA'});
+        } finally { window.open = open; }
+        if (!challan.body.textContent.includes(messages['receipt.challan']) ||
+            !challan.body.textContent.includes(messages['receipt.receiver']) ||
+            !challan.body.textContent.includes('QA & Tea')) throw Error('Challan ' + locale);
+        const timestamp = '2026-12-27T10:15:00Z';
+        const ticket = formatKotTicketText({
+          kotNumber: 2, tableNumber: 'T1', timestamp, orderType: 'takeaway', items: invoice.items,
+        }, key => messages[key]);
+        const localTime = new Date(timestamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        if (!ticket.includes(messages['receipt.takeaway']) || !ticket.includes(localTime)) throw Error('KOT ' + locale);
+        for (const format of ['58mm', '80mm', 'a4']) {
+          const frame = document.createElement('iframe');
+          frame.width = '800';
+          document.body.append(frame);
+          frame.contentDocument.body.innerHTML = generateReceiptHtml(invoice, {name:'QA'}, {}, format);
+          const receipt = frame.contentDocument.querySelector('.print-container');
+          await frame.contentDocument.fonts.ready;
+          for (const key of ['receipt.void', 'receipt.cancelled', 'pos.grand_total', 'pay.cash', 'ui.price']) {
+            if (!receipt.textContent.includes(messages[key])) throw Error([locale, format, key].join(' '));
+          }
+          if (receipt.scrollWidth > receipt.clientWidth + 1) throw Error('Receipt overflow ' + locale + format + ' ' + receipt.scrollWidth + '/' + receipt.clientWidth + ' ' +
+            [...receipt.querySelectorAll('*')].filter(el => el.scrollWidth > el.clientWidth + 1)
+              .map(el => el.tagName + '.' + el.className + ':' + el.clientWidth).join(' '));
+          frame.remove();
+        }
+      }, locale);
       const slot = await page.$('main select:has(option[value="10:00"])');
       await slot.select('08:00');
       assert.deepEqual(await slot.evaluate(el => [...el.options].map(o => o.value)), ['', '08:00', '10:00']);
@@ -133,7 +179,7 @@ try {
       });
       assert.deepEqual(result, [locale, 7, true, 1, 'QA <Guest> 1']);
     }
-    console.log('Temple slots, cancelled bookings and localized print rows passed');
+    console.log('Temple slots, cancelled bookings, receipt sizes, challans and kitchen tickets passed');
   }
   assert.deepEqual(errors, []);
 } finally {

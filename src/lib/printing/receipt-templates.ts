@@ -1,8 +1,15 @@
+import { documentLabel } from '../i18n/i18n-context';
 import { batchText } from './batch-label';
 import { escapeHtml } from './escape';
 import { BusinessProfile, Invoice, InvoiceSettings } from '@/types/models';
 import { formatCurrency, formatPaiseToRupeeString } from '../calculations/money';
 import { buildUpiPayUri, generateQrDataUrl } from '../utils/qr';
+
+const label = (key: string) => escapeHtml(documentLabel(key));
+const methodLabels: Record<Invoice['payments'][number]['method'], string> = {
+  cash: 'pay.cash', upi: 'pay.upi', card: 'pay.card', credit: 'pay.credit',
+  bank_transfer: 'pay.netbanking', other: 'ui.other',
+};
 
 export function generateReceiptHtml(
   invoice: Invoice,
@@ -129,49 +136,50 @@ export function generateReceiptHtml(
         <div class="b-name">${escapeHtml(business.name)}</div>
         ${business.tagline ? `<div class="b-sub">${escapeHtml(business.tagline)}</div>` : ''}
         <div class="b-sub">${escapeHtml(business.address)}</div>
-        <div class="b-sub">Phone: ${escapeHtml(business.phone)} ${business.email ? `| Email: ${escapeHtml(business.email)}` : ''}</div>
-        ${business.gstin && invoiceSettings.showGstin ? `<div class="b-sub"><strong>GSTIN:</strong> ${escapeHtml(business.gstin)} | State: ${escapeHtml(business.state)}</div>` : ''}
+        <div class="b-sub">${label('ui.phone')} ${escapeHtml(business.phone)} ${business.email ? `| ${label('settings.email')}: ${escapeHtml(business.email)}` : ''}</div>
+        ${business.gstin && invoiceSettings.showGstin ? `<div class="b-sub"><strong>GSTIN:</strong> ${escapeHtml(business.gstin)} | ${label('settings.state')}: ${escapeHtml(business.state)}</div>` : ''}
       </div>
 
       ${invoice.status === 'cancelled' ? `
         <div style="border: 2px dashed #dc2626; color: #dc2626; font-weight: bold; text-align: center; padding: 6px; margin: 8px 0; font-size: ${isA4 ? '14px' : '11px'}; letter-spacing: 1px;">
-          *** CANCELLED INVOICE (VOID) ***
-          <div style="font-size: 9px; font-weight: normal; margin-top: 2px;">THIS TRANSACTION HAS BEEN CANCELLED AND VOIDED</div>
+          *** ${label('receipt.void')} ***
+          <div style="font-size: 9px; font-weight: normal; margin-top: 2px;">${label('receipt.cancelled')}</div>
         </div>
       ` : ''}
 
       <table class="meta-table">
         <tr>
-          <td><strong>Invoice:</strong> ${escapeHtml(invoice.invoiceNumber)}</td>
-          <td class="text-right"><strong>Date:</strong> ${escapeHtml(dateStr)} ${escapeHtml(timeStr)}</td>
+          <td><strong>${label('ui.invoice')}:</strong> ${escapeHtml(invoice.invoiceNumber)}</td>
+          <td class="text-right"><strong>${label('common.date')}:</strong> ${escapeHtml(dateStr)} ${escapeHtml(timeStr)}</td>
         </tr>
         <tr>
-          <td><strong>Customer:</strong> ${escapeHtml(invoice.customerName || 'Walk-in Customer')}</td>
-          <td class="text-right">${invoice.customerPhone ? `Ph: ${escapeHtml(invoice.customerPhone)}` : ''}</td>
+          <td><strong>${label('invoices.customer')}:</strong> ${escapeHtml(invoice.customerName || documentLabel('pos.walk_in'))}</td>
+          <td class="text-right">${invoice.customerPhone ? `${label('ui.phone')} ${escapeHtml(invoice.customerPhone)}` : ''}</td>
         </tr>
         ${invoice.customerGstin ? `
         <tr>
-          <td colspan="2"><strong>Customer GSTIN:</strong> ${escapeHtml(invoice.customerGstin)} ${invoice.placeOfSupply ? `(${escapeHtml(invoice.placeOfSupply)})` : ''}</td>
+          <td colspan="2"><strong>${label('invoices.customer')} GSTIN:</strong> ${escapeHtml(invoice.customerGstin)} ${invoice.placeOfSupply ? `(${escapeHtml(invoice.placeOfSupply)})` : ''}</td>
         </tr>` : ''}
       </table>
 
       <table class="items-table">
         <thead>
           <tr>
-            <th>Item</th>
-            <th class="text-right">Qty</th>
-            <th class="text-right">Price</th>
-            ${isA4 ? `<th class="text-right">Disc</th><th class="text-right">Taxable</th><th class="text-right">GST%</th>` : ''}
-            <th class="text-right">Total</th>
+            ${is58mm ? '' : `<th>${label('ui.item')}</th>`}
+            <th class="text-right">${label('ui.qty')}</th>
+            <th class="text-right">${label('ui.price')}</th>
+            ${isA4 ? `<th class="text-right">${label('pos.discount')}</th><th class="text-right">${label('pos.taxable_amount')}</th><th class="text-right">GST%</th>` : ''}
+            <th class="text-right">${label('common.total')}</th>
           </tr>
         </thead>
-        <tbody>
           ${invoice.items.map((it) => `
+            <tbody style="break-inside:avoid">
             <tr>
-              <td>
+              <td${is58mm ? ' colspan="3"' : ''}>
                 <div><strong>${escapeHtml([it.name, batchText(it)].filter(Boolean).join(' · '))}</strong></div>
                 ${it.hsnSac && invoiceSettings.showHsn ? `<span style="font-size:9px;color:#666;">HSN: ${escapeHtml(it.hsnSac)}</span>` : ''}
               </td>
+              ${is58mm ? '</tr><tr>' : ''}
               <td class="text-right">${escapeHtml(it.quantity)} ${escapeHtml(it.unit)}</td>
               <td class="text-right">${formatPaiseToRupeeString(it.unitPricePaise ?? Math.round(it.unitPrice * 100))}</td>
               ${isA4 ? `
@@ -181,24 +189,24 @@ export function generateReceiptHtml(
               ` : ''}
               <td class="text-right">${formatPaiseToRupeeString(it.lineTotalPaise)}</td>
             </tr>
+            </tbody>
           `).join('')}
-        </tbody>
       </table>
 
       <div class="divider"></div>
 
       <table class="totals-table">
         <tr>
-          <td>Subtotal (Gross)</td>
+          <td>${label('receipt.gross')}</td>
           <td class="text-right">${formatCurrency(invoice.subtotalGrossPaise)}</td>
         </tr>
         ${invoice.totalDiscountPaise > 0 ? `
         <tr>
-          <td>Total Discounts</td>
+          <td>${label('pos.discount')}</td>
           <td class="text-right">-${formatCurrency(invoice.totalDiscountPaise)}</td>
         </tr>` : ''}
         <tr>
-          <td>Taxable Value</td>
+          <td>${label('pos.taxable_amount')}</td>
           <td class="text-right">${formatCurrency(invoice.taxableTotalPaise)}</td>
         </tr>
         ${invoice.taxTotalPaise > 0 ? (invoice.isInterState ? `
@@ -218,46 +226,46 @@ export function generateReceiptHtml(
         `) : ''}
         ${invoice.additionalChargesPaise > 0 ? `
         <tr>
-          <td>Additional Charges</td>
+          <td>${label('receipt.charges')}</td>
           <td class="text-right">${formatCurrency(invoice.additionalChargesPaise)}</td>
         </tr>` : ''}
         ${invoice.roundOffPaise !== 0 ? `
         <tr>
-          <td>Round Off</td>
+          <td>${label('pos.round_off')}</td>
           <td class="text-right">${invoice.roundOffPaise > 0 ? '+' : ''}${formatCurrency(invoice.roundOffPaise)}</td>
         </tr>` : ''}
         <tr class="grand-total">
-          <td>GRAND TOTAL</td>
+          <td>${label('pos.grand_total')}</td>
           <td class="text-right">${formatCurrency(invoice.grandTotalPaise)}</td>
         </tr>
         <tr>
-          <td>Amount Paid</td>
+          <td>${label('ui.paid')}</td>
           <td class="text-right">${formatCurrency(invoice.totalPaidPaise)}</td>
         </tr>
         ${invoice.balanceDuePaise > 0 ? `
         <tr style="color: #b91c1c; font-weight: 600;">
-          <td>Balance Due</td>
+          <td>${label('pos.balance_due')}</td>
           <td class="text-right">${formatCurrency(invoice.balanceDuePaise)}</td>
         </tr>` : ''}
         ${invoice.changeReturnedPaise > 0 ? `
         <tr>
-          <td>Cash Change Returned</td>
+          <td>${label('receipt.change')}</td>
           <td class="text-right">${formatCurrency(invoice.changeReturnedPaise)}</td>
         </tr>` : ''}
       </table>
 
       ${invoice.taxSummary.length > 0 && isA4 ? `
         <div style="margin-top: 10px;">
-          <strong>Tax Breakdown Summary:</strong>
+          <strong>${label('receipt.summary')}:</strong>
           <table class="tax-table">
             <thead>
               <tr>
-                <th>GST Rate</th>
-                <th>Taxable (₹)</th>
+                <th>${label('product.gst_rate')}</th>
+                <th>${label('pos.taxable_amount')} (₹)</th>
                 <th>CGST (₹)</th>
                 <th>SGST (₹)</th>
                 <th>IGST (₹)</th>
-                <th>Total Tax (₹)</th>
+                <th>${label('receipt.tax')} (₹)</th>
               </tr>
             </thead>
             <tbody>
@@ -278,25 +286,25 @@ export function generateReceiptHtml(
 
       ${invoice.payments.length > 0 ? `
         <div style="font-size: 10px; margin-top: 6px;">
-          <strong>Payment Mode(s):</strong> ${invoice.payments.map((p) => `${escapeHtml(p.method.toUpperCase())} (${formatCurrency(p.amountPaise)})`).join(', ')}
+          <strong>${label('ui.payment_method')}:</strong> ${invoice.payments.map((p) => `${label(methodLabels[p.method] ?? 'ui.other')} (${formatCurrency(p.amountPaise)})`).join(', ')}
         </div>
       ` : ''}
 
       ${isA4 && invoiceSettings.showBankDetails && business.bankDetails ? `
         <div style="margin-top: 12px; padding: 6px; border: 1px solid #ddd; font-size: 11px;">
-          <strong>Bank Details:</strong> Bank: ${escapeHtml(business.bankDetails.bankName)} | A/C: ${escapeHtml(business.bankDetails.accountNumber)} | IFSC: ${escapeHtml(business.bankDetails.ifsc)} ${business.bankDetails.upiId ? `| UPI: ${escapeHtml(business.bankDetails.upiId)}` : ''}
+          <strong>${label('settings.bank_details')}:</strong> ${label('ui.bank_name')}: ${escapeHtml(business.bankDetails.bankName)} | ${label('ui.account_number')}: ${escapeHtml(business.bankDetails.accountNumber)} | IFSC: ${escapeHtml(business.bankDetails.ifsc)} ${business.bankDetails.upiId ? `| UPI: ${escapeHtml(business.bankDetails.upiId)}` : ''}
         </div>
       ` : ''}
 
       ${upiQrDataUrl && invoice.status !== 'cancelled' && invoice.balanceDuePaise > 0 ? `
         <div class="payment-code" style="margin-top: 10px; text-align: center;">
           <img src="${escapeHtml(upiQrDataUrl)}" alt="UPI QR" style="width: ${is58mm ? '88px' : '110px'}; height: ${is58mm ? '88px' : '110px'}; margin: 0 auto; display: block;" />
-          <div style="font-size: 9px; color: #444; margin-top: 2px;">Scan &amp; Pay via UPI (${escapeHtml(business.bankDetails?.upiId || '')})</div>
+          <div style="font-size: 9px; color: #444; margin-top: 2px;">${label('receipt.scan')} (${escapeHtml(business.bankDetails?.upiId || '')})</div>
         </div>
       ` : ''}
 
       <div class="footer">
-        <div>${escapeHtml(invoiceSettings.invoiceFooterText || 'Thank you for your business!')}</div>
+        <div>${escapeHtml(invoiceSettings.invoiceFooterText || documentLabel('ui.thank_you_for_your_business_please_visit_agai'))}</div>
         ${invoiceSettings.termsAndConditions ? `<div style="font-size: 9px; margin-top: 4px; white-space: pre-line;">${escapeHtml(invoiceSettings.termsAndConditions)}</div>` : ''}
       </div>
     </div>
@@ -335,7 +343,7 @@ export async function printReceipt(
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Print Invoice ${escapeHtml(invoice.invoiceNumber)}</title>
+        <title>${label('ui.invoice')} ${escapeHtml(invoice.invoiceNumber)}</title>
         <meta charset="utf-8" />
       </head>
       <body>
@@ -358,7 +366,7 @@ export async function printReceipt(
 export async function printShopQrStandee(business: BusinessProfile): Promise<{ success: boolean; error?: string }> {
   const upiId = business.bankDetails?.upiId?.trim();
   if (!upiId) {
-    return { success: false, error: 'Set your UPI ID in Settings > Store Profile first.' };
+    return { success: false, error: documentLabel('receipt.upiSetup') };
   }
   const uriRes = buildUpiPayUri({
     upiId,
@@ -370,21 +378,21 @@ export async function printShopQrStandee(business: BusinessProfile): Promise<{ s
   const qrDataUrl = await generateQrDataUrl(uriRes.uri, { width: 320, errorCorrectionLevel: 'H' });
   const w = window.open('', '_blank', 'width=600,height=800');
   if (!w) {
-    return { success: false, error: 'Please allow popups to print Shop QR standee.' };
+    return { success: false, error: documentLabel('print.blocked') };
   }
   w.document.open();
   w.document.write(`
     <!doctype html>
     <html>
-      <head><title>Shop UPI QR Standee - ${escapeHtml(business.name)}</title><meta charset="utf-8" /></head>
+      <head><title>UPI QR - ${escapeHtml(business.name)}</title><meta charset="utf-8" /></head>
       <body style="font-family: system-ui, -apple-system, sans-serif; display:flex; justify-content:center; align-items:center; min-height:95vh; margin:0; background:#fff;">
         <div style="border: 3px solid #162d24; border-radius: 16px; padding: 28px 36px; text-align: center; max-width: 360px;">
-          <div style="font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #162d24; text-transform: uppercase;">Scan &amp; Pay via Any UPI App</div>
+          <div style="font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #162d24; text-transform: uppercase;">${label('receipt.scan')}</div>
           <h1 style="margin: 8px 0 4px; font-size: 22px; color: #111;">${escapeHtml(business.name)}</h1>
           ${business.tagline ? `<div style="font-size: 12px; color: #555; margin-bottom: 14px;">${escapeHtml(business.tagline)}</div>` : '<div style="height:10px"></div>'}
-          <img src="${escapeHtml(qrDataUrl)}" alt="Shop UPI QR" style="width: 260px; height: 260px; display:block; margin: 0 auto;" />
+          <img src="${escapeHtml(qrDataUrl)}" alt="UPI QR" style="width: 260px; height: 260px; display:block; margin: 0 auto;" />
           <div style="margin-top: 12px; padding: 8px 12px; background: #f4f7f5; border-radius: 8px; font-family: monospace; font-size: 14px; font-weight: 700; color: #162d24;">
-            ${upiId}
+            ${escapeHtml(upiId)}
           </div>
           <div style="margin-top: 10px; font-size: 11px; color: #666;">GPay • PhonePe • Paytm • BHIM</div>
         </div>
@@ -399,7 +407,7 @@ export async function printShopQrStandee(business: BusinessProfile): Promise<{ s
 export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile): void {
   const w = window.open('', '_blank', 'width=800,height=900');
   if (!w) {
-    alert('Please allow popups to print Delivery Challan.');
+    alert(documentLabel('print.blocked'));
     return;
   }
   w.document.open();
@@ -407,7 +415,7 @@ export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile
     <!doctype html>
     <html>
       <head>
-        <title>Delivery Challan - ${escapeHtml(invoice.invoiceNumber)}</title>
+        <title>${label('receipt.challan')} - ${escapeHtml(invoice.invoiceNumber)}</title>
         <meta charset="utf-8" />
         <style>
           @page { margin: 12mm; size: A4 portrait; }
@@ -421,16 +429,16 @@ export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile
       <body>
         <div style="text-align:center; border-bottom: 2px solid #162d24; padding-bottom: 8px;">
           <h2 style="margin:0;">${escapeHtml(business.name)}</h2>
-          <div>${escapeHtml(business.address)} • Ph: ${escapeHtml(business.phone)}</div>
-          <h3 style="margin:8px 0 0; letter-spacing:1px;">DELIVERY CHALLAN (NOT A TAX INVOICE)</h3>
+          <div>${escapeHtml(business.address)} • ${label('ui.phone')} ${escapeHtml(business.phone)}</div>
+          <h3 style="margin:8px 0 0; letter-spacing:1px;">${label('receipt.challan')}</h3>
         </div>
         <div style="display:flex; justify-content:space-between; margin-top: 10px;">
-          <div><strong>To:</strong> ${escapeHtml(invoice.customerName || 'Walk-in Customer')} ${invoice.customerPhone ? `(${escapeHtml(invoice.customerPhone)})` : ''}</div>
-          <div><strong>Ref #:</strong> ${escapeHtml(invoice.invoiceNumber)} • <strong>Date:</strong> ${escapeHtml(invoice.date)}</div>
+          <div><strong>${label('invoices.customer')}</strong> ${escapeHtml(invoice.customerName || documentLabel('pos.walk_in'))} ${invoice.customerPhone ? `(${escapeHtml(invoice.customerPhone)})` : ''}</div>
+          <div><strong>${label('ui.invoice')}</strong> ${escapeHtml(invoice.invoiceNumber)} • <strong>${label('common.date')}</strong> ${escapeHtml(invoice.date)}</div>
         </div>
         <table>
           <thead>
-            <tr><th>#</th><th>Item Description</th><th>HSN/SAC</th><th style="text-align:right">Quantity</th><th>Unit</th></tr>
+            <tr><th>#</th><th>${label('ui.item')}</th><th>HSN/SAC</th><th style="text-align:right">${label('ui.qty')}</th><th>${label('ui.unit')}</th></tr>
           </thead>
           <tbody>
             ${invoice.items
@@ -448,8 +456,8 @@ export function printDeliveryChallan(invoice: Invoice, business: BusinessProfile
           </tbody>
         </table>
         <div style="display:flex; justify-content:space-between; margin-top: 40px; font-size: 11px;">
-          <div>Receiver's Signature</div>
-          <div>Authorized Signatory (${escapeHtml(business.name)})</div>
+          <div>${label('receipt.receiver')}</div>
+          <div>${label('receipt.signer')} (${escapeHtml(business.name)})</div>
         </div>
         <script>window.onload = function(){ window.focus(); window.print(); };</script>
       </body>

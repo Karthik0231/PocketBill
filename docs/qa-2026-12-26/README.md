@@ -24,6 +24,21 @@ Run tools/visual-qa/invoice-volume.mjs against a local Vite server with hot relo
 
 Revision 48a49df fixed direct navigation to Settings, which returned HTTP 404 before deployment. With the service worker bypassed, the public mobile page loaded the matching production entry and all 17 direct routes served it. Run node tools/visual-qa/deployment.mjs after deployment. The new temple test verified slot switching, cancelled booking exclusion, escaped names and seven printed column labels against the screen across nine locales. All 1,107 layout checks and 208 tests passed. Only virtual printers were installed. Physical output, native-language review and regulated sign-off remain open.
 
+### Print and finance follow-up
+
+The new receipt checks compare the current dictionary with cancellation, price, payment and grand total labels on 58 mm, 80 mm and A4 layouts. A Tamil 58 mm header exceeded the 181 px print area by 5 px. The narrow layout now places the product description on a separate line and groups each pair of rows for pagination. Browser printing and the HTML invoice PDF path share these labels. Raw ESC/POS uses English labels. Verify the printer code page and item names before relying on that path. Browser kitchen tickets use device-local time.
+
+Run the constrained mobile check in PowerShell with `$env:PB_CONSTRAINED='1'` and `node tools/visual-qa/mobile.mjs http://127.0.0.1:4179`. It uses a 4× CPU slowdown and 128 MiB V8 old-space limit. This does not constrain total device RAM or reproduce Android storage eviction.
+
+The settlement tests include a three-part return with ₹100.01 taxable value, ₹18 GST, ₹5 retained delivery fee and −₹0.01 rounding. The original ₹123 payment produces ₹118 in cumulative refunds. Both the ₹9 CGST plus ₹9 SGST case and the ₹18 IGST case reverse the tax in full. A ₹5 debit remains in sales control. This tests the specified fee policy without establishing the tax treatment of the fee.
+
+### Remaining evidence required for release
+
+- On the shop's 58 mm and 80 mm printers, record model, connection, paper width and character support. Verify long names, cancellation, totals, barcode scanning, QR readability, feed, cut, disconnect and reprint. Check A4 page breaks on a physical print. Use a test account without sending money.
+- On the lowest supported phone, record OS, browser, free storage and catalogue size. Complete an offline sale, restart, check stock and payment, issue a return and restore a disposable backup. Confirm that no invoice was duplicated.
+- Native reviewers should check each supported language against actual shop terminology, including cancellation notices, tax labels, kitchen order types, delivery challans and error messages.
+- A qualified reviewer should sign off on fee taxation, refund rounding, charge allocation, GST classification and applicable regulatory records. Keep tax certificates disabled until eligibility is established.
+
 ## Original release blockers
 
 ### 1. A full return can refund the wrong amount or fail

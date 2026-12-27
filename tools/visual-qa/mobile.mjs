@@ -9,14 +9,22 @@ const executablePath = process.env.CHROME_PATH || [
   '/usr/bin/chromium',
 ].find(existsSync);
 const origin = process.argv[2] ?? 'http://127.0.0.1:5173';
-const browser = await puppeteer.launch({ executablePath, headless: true });
+const constrained = process.env.PB_CONSTRAINED === '1';
+const browser = await puppeteer.launch({
+  executablePath, headless: true,
+  args: constrained ? ['--js-flags=--max-old-space-size=128'] : [],
+});
 
 try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const visit = (path) => page.goto(new URL(path, origin).href, { waitUntil: 'networkidle0' });
-  page.setDefaultTimeout(8000);
+  if (constrained) {
+    await page.emulateCPUThrottling(4);
+    console.log('4x CPU slowdown and 128 MiB V8 old-space limit');
+  }
+  page.setDefaultTimeout(constrained ? 30000 : 8000);
   const pause = () => new Promise(resolve => setTimeout(resolve, 250));
   const tap = async selector => {
     const element = await page.waitForSelector(selector, { visible: true });

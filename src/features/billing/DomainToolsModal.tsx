@@ -12,7 +12,7 @@ import { useTranslation } from '@/lib/i18n/i18n-context';
 import { formatCurrency, parseRupeesToPaise, toRupees, toPaise } from '@/lib/calculations/money';
 import { sortBatchesFefo, getExpiryAlertLevel, formatScheduleHPrintText } from '@/lib/domain-packs/pharmacy-pack';
 import { MedicineBatch, ScheduleHEntry, DiningTable, ElectronicJobCard, RunningOrder } from '@/types/models';
-import { splitBillPaise, formatKotTicketText } from '@/lib/domain-packs/restaurant-pack';
+import { type KotTicket, splitBillPaise, formatKotTicketText } from '@/lib/domain-packs/restaurant-pack';
 import { isValidImei } from '@/lib/domain-packs/electronics-pack';
 import { buildGarmentMatrix, GARMENT_SIZES } from '@/lib/domain-packs/garments-pack';
 import { calculateCuttingWaste } from '@/lib/domain-packs/hardware-pack';
@@ -69,7 +69,8 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
   const openOrders = useLiveQuery<RunningOrder[]>(() => (activePack.id === 'restaurant-qsr' ? db.runningOrders.where('status').anyOf(['open', 'billed']).toArray() : Promise.resolve([])), [activePack.id]) || [];
   const [splitWays, setSplitWays] = useState(2);
   const [kotTable, setKotTable] = useState('');
-  const [kotText, setKotText] = useState('');
+  const [ticket, setTicket] = useState<KotTicket | null>(null);
+  const kotText = ticket && formatKotTicketText(ticket, tLang);
 
   // Electronics states
   const jobCards = useLiveQuery<ElectronicJobCard[]>(() => (activePack.id === 'electronics-mobile' ? db.jobCards.reverse().toArray() : Promise.resolve([])), [activePack.id]) || [];
@@ -394,10 +395,10 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                         });
                         return number;
                       });
-                      setKotText(formatKotTicketText({
+                      setTicket({
                         kotNumber: ticketNum, tableNumber: kotTable.trim(), orderType: 'dine-in',
                         timestamp: nowIso, roundNumber: 1, items,
-                      }));
+                      });
                     } catch {
                       showToast(tLang('common.error'), 'error');
                       return;
@@ -408,7 +409,7 @@ export const DomainToolsModal: React.FC<DomainToolsModalProps> = ({
                   <Printer className="w-3.5 h-3.5 mr-1" /> {tLang('ui.generate_kot')}
                 </Button>
                 {kotText && (
-                  <pre className="p-2 rounded bg-surface-subtle text-[11px] overflow-x-auto">{kotText}</pre>
+                  <pre className="p-2 rounded bg-surface-subtle text-[11px] whitespace-pre-wrap break-words">{kotText}</pre>
                 )}
               </div>
 

@@ -2,6 +2,10 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { SupportedLocale, SUPPORTED_LOCALES } from './types';
 import { en } from './locales/en';
 
+// Synchronous print templates share the dictionary already loaded by the provider.
+let activeMessages = en;
+export const documentLabel = (key: string) => activeMessages[key] ?? en[key] ?? activeMessages['common.error'];
+
 const loaders = {
   hi: () => import('./locales/hi').then(module => module.hi),
   kn: () => import('./locales/kn').then(module => module.kn),
@@ -41,6 +45,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let stale = false;
     const apply = (locale: SupportedLocale, messages: typeof en) => {
       if (stale) return;
+      activeMessages = messages;
       setActive({ locale, messages });
       document.documentElement.lang = locale;
       try {
