@@ -1,50 +1,36 @@
 import { useToast } from '@/context/ToastContext';
 import { escapeHtml } from '@/lib/printing/escape';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Printer, Share2 } from 'lucide-react';
 import { db } from '@/lib/database/db';
-import { SevaBooking, SevaItem } from '@/types/models';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { useSettings } from '@/context/SettingsContext';
 
-const TODAY = new Date().toLocaleDateString('sv-SE');
+
 
 export const PriestsDailyListView: React.FC = () => {
   const { showToast } = useToast();
-  const { t: tLang } = useTranslation();
+  const { t: tLang, locale } = useTranslation();
   const { settings } = useSettings();
-  const [date, setDate] = useState(TODAY);
+  const [date, setDate] = useState(() => new Date().toLocaleDateString('sv-SE'));
   const [filterSeva, setFilterSeva] = useState('');
   const [filterSlot, setFilterSlot] = useState('');
-  const [bookings, setBookings] = useState<SevaBooking[]>([]);
-  const [sevas, setSevas] = useState<SevaItem[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [all, allSevas] = await Promise.all([
-        db.sevaBookings.where('date').equals(date).toArray(),
-        db.sevas.toArray(),
-      ]);
-      setSevas(allSevas);
-      let filtered = all.filter((b) => b.status === 'booked');
-      if (filterSeva) filtered = filtered.filter((b) => String(b.sevaId) === filterSeva);
-      if (filterSlot) filtered = filtered.filter((b) => b.slot === filterSlot);
-      filtered.sort((a, b) => a.tokenNo - b.tokenNo);
-      setBookings(filtered);
-    } finally {
-      setLoading(false);
-    }
-  }, [date, filterSeva, filterSlot]);
-
-  useEffect(() => { load(); }, [load]);
-
-  const slots = [...new Set(bookings.map((b) => b.slot))].sort();
+  const sevas = useLiveQuery(() => db.sevas.toArray(), []) ?? [];
+  const records = useLiveQuery(async () => ({
+    date, rows: await db.sevaBookings.where('date').equals(date).filter(b => b.status === 'booked').sortBy('tokenNo'),
+  }), [date]);
+  const loading = records?.date !== date;
+  const matching = records?.date === date ? records.rows.filter(b => !filterSeva || String(b.sevaId) === filterSeva) : [];
+  const slots = [...new Set(matching.map(b => b.slot))].sort();
+  const slot = slots.includes(filterSlot) ? filterSlot : '';
+  const bookings = slot ? matching.filter(b => b.slot === slot) : matching;
+  const day = date ? new Date(date + 'T00:00:00').toLocaleDateString(locale + '-IN') : '';
+  const title = [settings.business.name, tLang('ui.priest_daily_list')].filter(Boolean).join(' — ');
 
   const printList = () => {
-    const temple = settings.business.name || 'Temple';
-    const html = `<!DOCTYPE html><html><head><title>Priest Daily List</title>
+    const columns = ['temple.token', 'ui.devotee', 'temple.seva', 'temple.slot', 'temple.gothra', 'temple.nakshatra', 'temple.sankalpa'];
+    const html = `<!DOCTYPE html><html lang="${locale}"><head><title>${escapeHtml(title)}</title>
 <style>
 body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
 h1 { font-size: 16px; margin-bottom: 4px; }
@@ -55,11 +41,11 @@ th, td { overflow-wrap: anywhere; border: 1px solid #ccc; padding: 6px 8px; text
 th { background: #f5f5f5; font-weight: bold; }
 @media print { @page { margin: 15mm; } }
 </style></head><body>
-<h1>${escapeHtml(temple)} — ${tLang('temple.daily_list')}</h1>
-<h2>${escapeHtml(date)}${filterSeva ? ` | Seva: ${escapeHtml(sevas.find((s) => String(s.id) === filterSeva)?.name || '')}` : ''}</h2>
-<table>
-<thead><tr><th>Token</th><th>Devotee</th><th>Seva</th><th>Slot</th><th>Gothra</th><th>Nakshatra</th><th>Sankalpa</th></tr></thead>
-<tbody>
+<h1>${escapeHtml(title)}</h1>
+        <h2>${escapeHtml(day)}${filterSeva ? ' | ' + escapeHtml(sevas.find(s => String(s.id) === filterSeva)?.name || '') : ''}</h2>
+        <table>
+          <thead><tr>${columns.map(key => `<th>${escapeHtml(tLang(key))}</th>`).join('')}</tr></thead>
+          <tbody>
 ${bookings.map((b) => `<tr>
 <td>${escapeHtml(b.tokenNo)}</td>
 <td>${escapeHtml(b.devoteeName)}</td>
@@ -71,47 +57,50 @@ ${bookings.map((b) => `<tr>
 </tr>`).join('')}
 </tbody>
 </table>
-<p style="margin-top:16px;font-size:10px;color:#888">Total: ${bookings.length} bookings | Printed: ${new Date().toLocaleString()}</p>
+<p style="margin-top:16px;font-size:10px;color:#888">${escapeHtml(tLang('common.total'))}: ${bookings.length} | ${new Date().toLocaleString(locale + '-IN')}</p>
 </body></html>`;
     const win = window.open('', '_blank', 'width=900,height=600');
     if (win) { win.document.write(html); win.document.close(); win.print(); }
     else showToast(tLang('print.blocked'), 'error');
   };
 
-  const shareAsText = () => {
-    const temple = settings.business.name || 'Temple';
+  const shareAsText = async () => {
     const text = [
-      `${temple} - Priest Daily List`,
-      `Date: ${date}`,
+      title,
+      `${tLang('common.date')}: ${day}`,
       '',
       ...bookings.map((b) =>
-        `${b.tokenNo}. ${b.devoteeName} | ${b.sevaName} | ${b.slot} | Gothra: ${b.gothra || '-'} | Nakshatra: ${b.nakshatra || '-'}`
+        `${b.tokenNo}. ${b.devoteeName} | ${b.sevaName} | ${b.slot} | ${tLang('temple.gothra')}: ${b.gothra || '-'} | ${tLang('temple.nakshatra')}: ${b.nakshatra || '-'}`
       ),
       '',
-      `Total: ${bookings.length}`,
+      `${tLang('common.total')}: ${bookings.length}`,
     ].join('\n');
 
-    if (navigator.share) {
-      navigator.share({ title: tLang('ui.priest_daily_list'), text }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(text).then(() => {});
+    try {
+      if (navigator.share) await navigator.share({ title, text });
+      else {
+        await navigator.clipboard.writeText(text);
+        showToast(tLang('common.copied'), 'success');
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) showToast(tLang('common.error'), 'error');
     }
   };
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-wrap gap-3 items-center justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold text-content">{tLang('temple.daily_list')}</h1>
-          <p className="text-xs text-content-muted mt-0.5">{bookings.length} {tLang('ui.bookings_for')} {date}</p>
+          <p className="text-xs text-content-muted mt-0.5">{bookings.length} {tLang('ui.bookings_for')} {day}</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={printList}
+        <div className="flex flex-wrap gap-2">
+          <button disabled={!bookings.length} onClick={printList}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-content text-xs font-medium hover:bg-surface-subtle">
             <Printer className="w-3.5 h-3.5" />
             {tLang('temple.print_list')}
           </button>
-          <button onClick={shareAsText}
+          <button disabled={!bookings.length} onClick={shareAsText}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-content text-xs font-medium hover:bg-surface-subtle">
             <Share2 className="w-3.5 h-3.5" />
             {tLang('temple.share_text')}
@@ -122,17 +111,17 @@ ${bookings.map((b) => `<tr>
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mb-4">
         <input type="date"
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-          value={date} onChange={(e) => setDate(e.target.value)} />
+          className="max-w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+          aria-label={tLang('common.date')} value={date} onChange={e => { setDate(e.target.value); setFilterSlot(''); }} />
         <select
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-          value={filterSeva} onChange={(e) => setFilterSeva(e.target.value)}>
+          className="max-w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+          aria-label={tLang('temple.seva')} value={filterSeva} onChange={e => { setFilterSeva(e.target.value); setFilterSlot(''); }}>
           <option value="">{tLang('ui.all_sevas')}</option>
           {sevas.map((s) => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
         </select>
         <select
-          className="px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-          value={filterSlot} onChange={(e) => setFilterSlot(e.target.value)}>
+          className="max-w-full px-3 py-2 rounded-lg border border-border bg-surface text-content text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+          aria-label={tLang('temple.slot')} value={slot} onChange={(e) => setFilterSlot(e.target.value)}>
           <option value="">{tLang('ui.all_slots')}</option>
           {slots.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>

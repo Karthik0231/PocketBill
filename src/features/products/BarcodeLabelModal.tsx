@@ -41,7 +41,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
       <!doctype html>
       <html>
         <head>
-          <title>Barcode Labels</title>
+          <title>${escapeHtml(tLang('product.barcode'))}</title>
           <style>
             @page { margin: 4mm; }
             body { overflow-wrap: anywhere; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 8px; }
@@ -67,7 +67,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
                   <div class="label">
                     <div class="name">${escapeHtml(p.name)}</div>
                     ${meta ? `<div class="meta">${escapeHtml(meta)}</div>` : ''}
-                    <div class="price">Rs.${formatPaiseToRupeeString(sellPaise)}${mrpPaise && mrpPaise > sellPaise ? ` <span style="font-size:9px;text-decoration:line-through;color:#777">MRP Rs.${formatPaiseToRupeeString(mrpPaise)}</span>` : ''}</div>
+                    <div class="price">₹${formatPaiseToRupeeString(sellPaise)}${mrpPaise && mrpPaise > sellPaise ? ` <span style="font-size:9px;text-decoration:line-through;color:#777">${escapeHtml(tLang('product.mrp'))} ₹${formatPaiseToRupeeString(mrpPaise)}</span>` : ''}</div>
                     ${image ? `<img src="${image}" alt="" />` : ''}
                     <div class="code">${escapeHtml(text)}</div>
                   </div>
@@ -106,7 +106,7 @@ export const BarcodeLabelModal: React.FC<BarcodeLabelModalProps> = ({
                   ₹{formatPaiseToRupeeString(sellPaise)}
                   {mrpPaise && mrpPaise > sellPaise && (
                     <span className="ml-1.5 text-[10px] line-through text-neutral-400 font-normal">
-                      MRP ₹{formatPaiseToRupeeString(mrpPaise)}
+                      {tLang('product.mrp')} ₹{formatPaiseToRupeeString(mrpPaise)}
                     </span>
                   )}
                 </div>

@@ -96,6 +96,45 @@ try {
     }
     console.log(pack, checked, errors.slice(0, 5));
   }
+  if (!process.env.QA_PACKS || process.env.QA_PACKS.split(' ').includes('temple-trust')) {
+    await page.evaluate(async () => {
+      const { db } = await import('/src/lib/database/db.ts');
+      await db.settings.update('current', { activeDomainPackId: 'temple-trust' });
+      const date = new Date().toLocaleDateString('sv-SE');
+      const sevaId = await db.sevas.add({ name: 'Test seva', isActive: true });
+      await db.sevaBookings.bulkAdd(['08:00', '10:00', '12:00'].map((slot, i) => ({
+        date, slot, sevaId, sevaName: 'Test seva', tokenNo: i + 1,
+        devoteeName: 'QA <Guest> ' + i, status: i === 2 ? 'cancelled' : 'booked',
+      })));
+    });
+    for (const locale of (process.env.QA_LANGS || 'en hi kn ta te mr ml gu bn').split(' ')) {
+      await page.evaluate(lang => localStorage.setItem('pocketbill_locale', lang), locale);
+      await visit('/temple/priest-list');
+      await page.waitForSelector('main option[value="10:00"]');
+      const slot = await page.$('main select:has(option[value="10:00"])');
+      await slot.select('08:00');
+      assert.deepEqual(await slot.evaluate(el => [...el.options].map(o => o.value)), ['', '08:00', '10:00']);
+      await slot.select('10:00');
+      await page.waitForFunction(() => document.querySelector('main tbody')?.rows.length === 1);
+      const result = await page.evaluate(() => {
+        let printed;
+        const open = window.open;
+        window.open = () => ({
+          document: { write: html => { printed = new DOMParser().parseFromString(html, 'text/html'); }, close() {} },
+          print() {},
+        });
+        try {
+          document.querySelector('main button:has(svg.lucide-printer)').click();
+          const headers = root => [...root.querySelectorAll('thead th')].map(th => th.textContent);
+          return [printed.documentElement.lang, headers(printed).length,
+            JSON.stringify(headers(printed)) === JSON.stringify(headers(document.querySelector('main'))),
+            printed.querySelector('tbody').rows.length, printed.querySelector('tbody tr').cells[1].textContent];
+        } finally { window.open = open; }
+      });
+      assert.deepEqual(result, [locale, 7, true, 1, 'QA <Guest> 1']);
+    }
+    console.log('Temple slots, cancelled bookings and localized print rows passed');
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

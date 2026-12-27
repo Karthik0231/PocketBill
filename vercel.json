@@ -1,0 +1,21 @@
+{
+  "rewrites": [
+    { "source": "/pos", "destination": "/index.html" },
+    { "source": "/overview", "destination": "/index.html" },
+    { "source": "/products", "destination": "/index.html" },
+    { "source": "/customers", "destination": "/index.html" },
+    { "source": "/invoices", "destination": "/index.html" },
+    { "source": "/reports", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" },
+    { "source": "/help", "destination": "/index.html" },
+    { "source": "/temple/booking", "destination": "/index.html" },
+    { "source": "/temple/seva", "destination": "/index.html" },
+    { "source": "/temple/donations", "destination": "/index.html" },
+    { "source": "/temple/devotees", "destination": "/index.html" },
+    { "source": "/temple/priest-list", "destination": "/index.html" },
+    { "source": "/temple/reports", "destination": "/index.html" },
+    { "source": "/restaurant/floor", "destination": "/index.html" },
+    { "source": "/salon/appointments", "destination": "/index.html" },
+    { "source": "/suppliers", "destination": "/index.html" }
+  ]
+}

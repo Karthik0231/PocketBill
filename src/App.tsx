@@ -112,41 +112,26 @@ function resolveViewFromPath(pathname: string): string {
 }
 
 class ViewErrorBoundary extends React.Component<
-  { viewKey: string; children: React.ReactNode },
-  { hasError: boolean; message: string }
+  { viewKey: string; children: React.ReactNode; fallback: React.ReactNode },
+  { hasError: boolean }
 > {
-  constructor(props: { viewKey: string; children: React.ReactNode }) {
+  constructor(props: { viewKey: string; children: React.ReactNode; fallback: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, message: error?.message || 'Unexpected view error' };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   componentDidUpdate(prevProps: { viewKey: string }) {
     if (prevProps.viewKey !== this.props.viewKey && this.state.hasError) {
-      this.setState({ hasError: false, message: '' });
+      this.setState({ hasError: false });
     }
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="max-w-md mx-auto mt-12 p-6 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30 text-center space-y-3">
-          <h3 className="font-bold text-sm text-rose-900 dark:text-rose-200">Unable to load this screen</h3>
-          <p className="text-xs text-rose-700 dark:text-rose-300">{this.state.message}</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold"
-          >
-            Reload App
-          </button>
-        </div>
-      );
-    }
-    return this.props.children;
+    return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }
 
@@ -464,7 +449,18 @@ export const App: React.FC = () => {
             />
 
             <main key={currentView} data-view={currentView} className="management-content flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 lg:p-6 pb-20 sm:pb-6">
-              <ViewErrorBoundary viewKey={currentView}>
+              <ViewErrorBoundary viewKey={currentView} fallback={(
+                <div className="max-w-md mx-auto mt-12 p-6 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/60 dark:bg-rose-950/30 text-center space-y-3">
+                  <h3 className="font-bold text-sm text-rose-900 dark:text-rose-200">{tLang('screen.failed')}</h3>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold"
+                  >
+                    {tLang('screen.reload')}
+                  </button>
+                </div>
+              )}>
               <Suspense
                 fallback={
                   <div className="h-64 w-full flex items-center justify-center text-content-muted">
